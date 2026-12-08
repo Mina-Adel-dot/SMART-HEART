@@ -32,7 +32,7 @@ PowerShell terminal 3 — send a message:
 
 ```powershell
 $env:API_TOKEN = "the-api-token-from-cloud-worker-dev-vars"
-$headers = @{ Authorization = "Bearer $env:API_TOKEN" }
+$headers = @{ Authorization = "Bearer $env:API_TOKEN"; "Idempotency-Key" = [guid]::NewGuid().ToString() }
 $body = @{ sender = "Web App"; content = "Every message brings you closer." } | ConvertTo-Json
 Invoke-RestMethod -Method Post -Uri http://localhost:8787/api/devices/demo-heart/messages -Headers $headers -ContentType "application/json" -Body $body
 ```
