@@ -54,6 +54,7 @@ export class DeviceRoom {
       CREATE TABLE IF NOT EXISTS messages (
         event_id TEXT PRIMARY KEY,
         message_id TEXT NOT NULL UNIQUE,
+        idempotency_key TEXT NOT NULL UNIQUE,
         device_id TEXT NOT NULL,
         created_at TEXT NOT NULL,
         sender TEXT,
@@ -109,6 +110,38 @@ export class DeviceRoom {
       return json({ error: "invalid_message_payload" }, 400);
     }
 
+    const idempotencyKey = request.headers.get("Idempotency-Key");
+    if (!idempotencyKey || !UUID_PATTERN.test(idempotencyKey)) {
+      return json({ error: "valid_idempotency_key_required" }, 400);
+    }
+
+    const existing = this.state.storage.sql
+      .exec<StoredMessage>(
+        `SELECT event_id AS eventId, message_id AS messageId, device_id AS deviceId,
+                created_at AS createdAt, sender, content, delivery, ack_status AS ackStatus
+         FROM messages WHERE idempotency_key = ? AND device_id = ? LIMIT 1`,
+        idempotencyKey,
+        deviceId,
+      )
+      .toArray()[0];
+
+    if (existing) {
+      return json({
+        command: {
+          schemaVersion: 1,
+          eventId: existing.eventId,
+          deviceId: existing.deviceId,
+          messageId: existing.messageId,
+          createdAt: existing.createdAt,
+          sender: existing.sender ?? undefined,
+          content: existing.content,
+          delivery: existing.delivery,
+        },
+        queued: existing.ackStatus === null,
+        duplicateRequest: true,
+      }, 200);
+    }
+
     const now = new Date().toISOString();
     const command: MessageCommand = {
       schemaVersion: 1,
@@ -123,10 +156,11 @@ export class DeviceRoom {
 
     this.state.storage.sql.exec(
       `INSERT INTO messages
-       (event_id, message_id, device_id, created_at, sender, content, delivery)
-       VALUES (?, ?, ?, ?, ?, ?, 'pending')`,
+       (event_id, message_id, idempotency_key, device_id, created_at, sender, content, delivery)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')`,
       command.eventId,
       command.messageId,
+      idempotencyKey,
       command.deviceId,
       command.createdAt,
       command.sender ?? null,
