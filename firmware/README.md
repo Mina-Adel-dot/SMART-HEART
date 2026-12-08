@@ -10,13 +10,14 @@ Target: ESP32-2432S024R CYD, 240×320 display, no external PSRAM.
 - Serial boot confirmation at 115200 baud.
 - Hardware-independent message domain model and protocol-v1 validation.
 - Hardware-independent RGB lighting effects and 8-bit PWM level conversion.
-- Native C++ tests for message validation and lighting behavior.
+- Hardware-independent lighting controller with non-blocking time-based updates.
+- Native C++ tests for message validation, lighting behavior, and controller timing.
 
 ## Planned modules
 
 - runtime lifecycle and diagnostics
 - bounded message archive and persistence adapter
-- RGB hardware driver with non-blocking animation
+- RGB hardware output adapter with non-blocking animation
 - Wi-Fi provisioning and reconnect manager
 - Cloud Worker WebSocket client and command acknowledgement queue
 - display driver and partial-render UI engine
