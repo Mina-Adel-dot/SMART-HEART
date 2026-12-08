@@ -9,6 +9,7 @@ Target: ESP32-2432S024R CYD, 240×320 display, no external PSRAM.
 - Generic ESP32 compile baseline using the `esp32dev` PlatformIO profile.
 - Serial boot confirmation at 115200 baud.
 - Hardware-independent message domain model and protocol-v1 validation.
+- Bounded in-memory message archive with duplicate detection and delivery/read state transitions.
 - Hardware-independent RGB lighting effects and 8-bit PWM level conversion.
 - Hardware-independent lighting controller with non-blocking time-based updates.
 - Main runtime starts a RubyRed breathing effect and reports calculated RGB levels once per second over Serial.
@@ -17,7 +18,7 @@ Target: ESP32-2432S024R CYD, 240×320 display, no external PSRAM.
 ## Planned modules
 
 - runtime lifecycle and diagnostics
-- bounded message archive and persistence adapter
+- persistent message storage adapter (the current archive is RAM-only)
 - RGB hardware output adapter with non-blocking animation
 - Wi-Fi provisioning and reconnect manager
 - Cloud Worker WebSocket client and command acknowledgement queue
