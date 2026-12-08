@@ -1,4 +1,5 @@
 #include "smart_heart/message_codec.hpp"
+#include <cstddef>
 #include <limits>
 #include <string>
 namespace smart_heart {
@@ -7,7 +8,7 @@ namespace {
 const std::uint8_t kMagic[] = {'S', 'H', 'M', '1'};
 const std::uint8_t kFormatVersion = 1;
 const std::size_t kHeaderSize = 9;
-const std::size_t kMaximumEncodedSize = 8500;
+const std::size_t kMaximumEncodedSize = 9000;
 void appendU16(std::vector<std::uint8_t>& out, std::uint16_t v) {
     out.push_back(static_cast<std::uint8_t>((v >> 8) & 0xFF));
     out.push_back(static_cast<std::uint8_t>(v & 0xFF));
@@ -49,6 +50,16 @@ bool readString(const std::vector<std::uint8_t>& in, std::size_t& pos, std::stri
 MessageEncodeResult encodeMessage(const Message& message) {
     MessageEncodeResult result;
     if (!validateMessage(message).isValid()) {
+        result.error = MessageCodecError::InvalidMessage;
+        return result;
+    }
+    const std::size_t maxFieldLength = std::numeric_limits<std::uint16_t>::max();
+    if (message.eventId.size() > maxFieldLength ||
+        message.deviceId.size() > maxFieldLength ||
+        message.messageId.size() > maxFieldLength ||
+        message.createdAt.size() > maxFieldLength ||
+        message.sender.size() > maxFieldLength ||
+        message.content.size() > maxFieldLength) {
         result.error = MessageCodecError::InvalidMessage;
         return result;
     }
