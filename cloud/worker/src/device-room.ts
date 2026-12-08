@@ -54,7 +54,7 @@ export class DeviceRoom {
       CREATE TABLE IF NOT EXISTS messages (
         event_id TEXT PRIMARY KEY,
         message_id TEXT NOT NULL UNIQUE,
-        idempotency_key TEXT NOT NULL UNIQUE,
+        idempotency_key TEXT NOT NULL,
         device_id TEXT NOT NULL,
         created_at TEXT NOT NULL,
         sender TEXT,
@@ -65,6 +65,8 @@ export class DeviceRoom {
       );
       CREATE INDEX IF NOT EXISTS idx_messages_created_at
       ON messages(created_at DESC);
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_messages_idempotency
+      ON messages(device_id, idempotency_key);
     `);
   }
 
