@@ -5,11 +5,7 @@
 namespace smart_heart {
 namespace core {
 
-enum class DeliveryState {
-    Pending,
-    Delivered,
-    Read
-};
+enum class DeliveryState { Pending, Delivered, Read };
 
 struct Message {
     unsigned int schemaVersion = 1;
@@ -23,24 +19,15 @@ struct Message {
 };
 
 enum class MessageValidationError {
-    None,
-    UnsupportedSchemaVersion,
-    InvalidEventId,
-    InvalidDeviceId,
-    InvalidMessageId,
-    InvalidCreatedAt,
-    SenderTooLong,
-    EmptyContent,
-    ContentTooLong,
-    InvalidDeliveryState
+    None, UnsupportedSchemaVersion, InvalidEventId, InvalidDeviceId,
+    InvalidMessageId, InvalidCreatedAt, SenderTooLong, InvalidUtf8,
+    EmptyContent, ContentTooLong, InvalidDeliveryState
 };
 
 struct MessageValidationResult {
     MessageValidationResult(MessageValidationError value = MessageValidationError::None)
         : error(value) {}
-
     MessageValidationError error;
-
     bool isValid() const { return error == MessageValidationError::None; }
 };
 

@@ -51,5 +51,20 @@ int main() {
     message.delivery = static_cast<DeliveryState>(99);
     assert(validateMessage(message).error == MessageValidationError::InvalidDeliveryState);
 
+    message = validMessage();
+    message.content.assign(2000, 'x');
+    assert(validateMessage(message).isValid());
+
+    message = validMessage();
+    message.content.clear();
+    for (int i = 0; i < 2000; ++i) message.content += "\xD9\x85";
+    assert(validateMessage(message).isValid());
+    message.content += "\xD9\x85";
+    assert(validateMessage(message).error == MessageValidationError::ContentTooLong);
+
+    message = validMessage();
+    message.content = std::string("\xC0\xAF", 2);
+    assert(validateMessage(message).error == MessageValidationError::InvalidUtf8);
+
     return 0;
 }

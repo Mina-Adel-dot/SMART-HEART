@@ -9,13 +9,14 @@
 
 ## Message validation
 
-The core validates the message contract in `protocol/schemas/message.schema.json`:
+The core follows `protocol/schemas/message.schema.json`:
 - schema version must be 1
 - event and message identifiers must be UUID-shaped
-- device ID must contain 1–64 letters, digits, underscores, or hyphens
+- device ID must contain 1–64 ASCII letters, digits, underscores, or hyphens
 - timestamp must be a valid RFC 3339-style date-time
-- sender is optional and limited to 80 bytes
-- content is required and limited to 2,000 bytes
+- sender is optional and limited to 80 Unicode code points
+- content is required and limited to 2,000 Unicode code points
+- malformed UTF-8 is rejected
 - delivery state must be pending, delivered, or read
 
 ## Hardware safety
