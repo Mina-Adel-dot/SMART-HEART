@@ -28,9 +28,27 @@ int main() {
     assert(frame.color.red == 255 && frame.color.green == 214 && frame.color.blue == 170);
     assert(near(frame.brightness, 0.0f));
 
+    RgbColor pwm = toPwmColor(frame);
+    assert(pwm.red == 0 && pwm.green == 0 && pwm.blue == 0);
+
     config.effect = LightingEffect::Solid;
     frame = evaluateLighting(config, 1500);
     assert(near(frame.brightness, 1.0f));
+
+    pwm = toPwmColor(frame);
+    assert(pwm.red == 255 && pwm.green == 214 && pwm.blue == 170);
+
+    frame.brightness = 0.5f;
+    pwm = toPwmColor(frame);
+    assert(pwm.red == 128 && pwm.green == 107 && pwm.blue == 85);
+
+    frame.brightness = -0.25f;
+    pwm = toPwmColor(frame);
+    assert(pwm.red == 0 && pwm.green == 0 && pwm.blue == 0);
+
+    frame.brightness = 1.5f;
+    pwm = toPwmColor(frame);
+    assert(pwm.red == 255 && pwm.green == 214 && pwm.blue == 170);
 
     config.effect = LightingEffect::Breathing;
     config.periodMs = 4000;
