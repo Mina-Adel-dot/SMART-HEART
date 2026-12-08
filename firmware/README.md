@@ -1,23 +1,44 @@
 # ESP32 Firmware
 
-**Status:** STARTER BASELINE EXISTS OUTSIDE THIS REPOSITORY — migration/refactor and automated tests pending.
+**Status:** PlatformIO baseline builds successfully. Hardware integration remains pending physical board verification.
 
 Target: ESP32-2432S024R CYD, 240×320 display, no external PSRAM.
 
-Planned modules:
-- board abstraction and runtime capability detection where possible
+## Current implementation
+
+- Generic ESP32 compile baseline using the `esp32dev` PlatformIO profile.
+- Serial boot confirmation at 115200 baud.
+- Hardware-independent message domain model and protocol-v1 validation.
+- Native C++ tests for message validation.
+
+## Planned modules
+
+- runtime lifecycle and diagnostics
+- bounded message archive and persistence adapter
+- RGB lighting controller with non-blocking animation
+- Wi-Fi provisioning and reconnect manager
+- Cloud Worker WebSocket client and command acknowledgement queue
 - display driver and partial-render UI engine
 - touch input abstraction
 - HOME / MOOD / ARCHIVE screens
-- RGB lighting controller with non-blocking animation
-- Wi-Fi provisioning and reconnect manager
-- cloud protocol client and command acknowledgement queue
 - bounded media downloader and SD archive
-- diagnostics, watchdog strategy, and OTA update path
+- watchdog strategy and OTA update path
 
-Rules:
-- Keep UI and network operations non-blocking.
+## Engineering rules
+
+- Keep UI, animation, and network operations non-blocking.
+- Keep hardware behind interfaces so business logic can be host-tested.
 - Avoid full-screen framebuffer assumptions.
-- Do not freeze GPIO assignments until board revision and exposed pins are physically checked.
-- Keep display, touch, SD, and RGB hardware behind interfaces so host-side tests and mocks can exercise business logic.
-- Physical behavior remains HARDWARE PENDING until tested on the ordered board.
+- Do not freeze GPIO assignments until the exact CYD revision and exposed pins are physically checked.
+- Never log credentials, access tokens, or private URLs.
+- Physical behavior remains **HARDWARE PENDING** until tested on the actual board.
+
+## Run native core tests
+
+From this directory, with CMake and a C++ compiler installed:
+
+```powershell
+cmake -S .\tests -B .\tests\build
+cmake --build .\tests\build
+ctest --test-dir .\tests\build --output-on-failure
+```
