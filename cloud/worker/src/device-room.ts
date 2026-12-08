@@ -258,7 +258,32 @@ export class DeviceRoom {
     }
 
     const ackEvent = ack as unknown as AckEvent;
-    const result = this.state.storage.sql.exec(
+    const existing = this.state.storage.sql
+      .exec<{ ackStatus: string | null }>(
+        `SELECT ack_status AS ackStatus
+         FROM messages WHERE event_id = ? AND device_id = ? LIMIT 1`,
+        ackEvent.eventId,
+        deviceId,
+      )
+      .toArray()[0];
+
+    if (!existing) {
+      ws.send(JSON.stringify({ type: "error", code: "unknown_command" }));
+      return;
+    }
+
+    if (existing.ackStatus !== null) {
+      const isAllowedProgression =
+        existing.ackStatus === "accepted" &&
+        (ackEvent.status === "applied" || ackEvent.status === "failed");
+      if (existing.ackStatus === ackEvent.status) return;
+      if (!isAllowedProgression) {
+        ws.send(JSON.stringify({ type: "error", code: "ack_state_conflict" }));
+        return;
+      }
+    }
+
+    this.state.storage.sql.exec(
       `UPDATE messages
        SET ack_status = ?, ack_received_at = ?,
            delivery = CASE WHEN ? IN ('accepted', 'applied') THEN 'delivered' ELSE delivery END
@@ -269,11 +294,6 @@ export class DeviceRoom {
       ackEvent.eventId,
       deviceId,
     );
-
-    if (result.rowsWritten === 0) {
-      ws.send(JSON.stringify({ type: "error", code: "unknown_command" }));
-      return;
-    }
 
     const update = {
       type: "message.acknowledged",
