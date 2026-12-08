@@ -106,10 +106,6 @@ MessageDecodeResult decodeMessage(const std::vector<std::uint8_t>& bytes) {
         result.error = MessageCodecError::TruncatedData;
         return result;
     }
-    if (schemaVersion > std::numeric_limits<unsigned int>::max()) {
-        result.error = MessageCodecError::InvalidMessageData;
-        return result;
-    }
     result.message.schemaVersion = static_cast<unsigned int>(schemaVersion);
     const std::uint8_t delivery = bytes[offset++];
     if (delivery > static_cast<std::uint8_t>(DeliveryState::Read)) {
