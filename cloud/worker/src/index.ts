@@ -31,7 +31,7 @@ function authorized(request: Request, expected: string | undefined): boolean {
 }
 
 function deviceIdFromPath(pathname: string): string | null {
-  const match = pathname.match(/^\\/(?:api\\/|ws\\/)?devices\\/([A-Za-z0-9_-]{1,64})(?:\\/|$)/);
+  const match = pathname.match(/^\/(?:api\/|ws\/)?devices\/([A-Za-z0-9_-]{1,64})(?:\/|$)/);
   return match?.[1] ?? null;
 }
 
