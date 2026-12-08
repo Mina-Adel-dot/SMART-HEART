@@ -74,7 +74,10 @@ export default {
       const headers = new Headers(request.headers);
       headers.set("X-SH-Device-Id", deviceId);
       headers.set("X-SH-Client-Role", role);
-      return stub.fetch(new Request(request, { headers }));
+      const roomUrl = new URL(request.url);
+      roomUrl.pathname = "/ws";
+      roomUrl.search = "";
+      return stub.fetch(new Request(roomUrl, { method: "GET", headers }));
     }
 
     if (isMessagesRoute) {
