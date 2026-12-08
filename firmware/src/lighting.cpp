@@ -48,5 +48,27 @@ LightingFrame evaluateLighting(const LightingConfig& config, std::uint32_t elaps
     return {color, 0.0f};
 }
 
+RgbColor toPwmColor(const LightingFrame& frame) {
+    float brightness = frame.brightness;
+
+    // Treat negative values and NaN as off; cap values above full brightness.
+    if (!(brightness > 0.0f)) {
+        brightness = 0.0f;
+    } else if (brightness > 1.0f) {
+        brightness = 1.0f;
+    }
+
+    const auto scaleChannel = [brightness](std::uint8_t channel) {
+        return static_cast<std::uint8_t>(
+            std::lround(static_cast<float>(channel) * brightness));
+    };
+
+    return {
+        scaleChannel(frame.color.red),
+        scaleChannel(frame.color.green),
+        scaleChannel(frame.color.blue)
+    };
+}
+
 }  // namespace core
 }  // namespace smart_heart
