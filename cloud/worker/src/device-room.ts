@@ -1,0 +1,283 @@
+interface MessageCommand {
+  schemaVersion: 1;
+  eventId: string;
+  deviceId: string;
+  messageId: string;
+  createdAt: string;
+  sender?: string;
+  content: string;
+  delivery: "pending" | "delivered" | "read";
+}
+
+interface AckEvent {
+  schemaVersion: 1;
+  eventId: string;
+  deviceId: string;
+  receivedAt: string;
+  status: "accepted" | "rejected" | "applied" | "failed";
+  errorCode?: string;
+}
+
+interface StoredMessage extends MessageCommand {
+  ackStatus: string | null;
+}
+
+interface Env {}
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function json(data: unknown, status = 200): Response {
+  return Response.json(data, {
+    status,
+    headers: { "Cache-Control": "no-store" },
+  });
+}
+
+function isMessageInput(value: unknown): value is { content: string; sender?: string } {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.content === "string" &&
+    candidate.content.trim().length > 0 &&
+    candidate.content.length <= 2000 &&
+    (candidate.sender === undefined ||
+      (typeof candidate.sender === "string" && candidate.sender.length <= 80))
+  );
+}
+
+export class DeviceRoom {
+  private readonly state: DurableObjectState;
+
+  constructor(state: DurableObjectState, _env: Env) {
+    this.state = state;
+    this.state.storage.sql.exec(`
+      CREATE TABLE IF NOT EXISTS messages (
+        event_id TEXT PRIMARY KEY,
+        message_id TEXT NOT NULL UNIQUE,
+        device_id TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        sender TEXT,
+        content TEXT NOT NULL,
+        delivery TEXT NOT NULL DEFAULT 'pending',
+        ack_status TEXT,
+        ack_received_at TEXT
+      );
+      CREATE INDEX IF NOT EXISTS idx_messages_created_at
+      ON messages(created_at DESC);
+    `);
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    const deviceId = request.headers.get("X-SH-Device-Id");
+    const role = request.headers.get("X-SH-Client-Role") ?? "web";
+
+    if (!deviceId) return json({ error: "missing_device_id" }, 400);
+
+    if (url.pathname.endsWith("/ws")) {
+      return this.handleWebSocket(request, deviceId, role);
+    }
+
+    if (request.method === "POST" && url.pathname.endsWith("/messages")) {
+      return this.createMessage(request, deviceId);
+    }
+
+    if (request.method === "GET" && url.pathname.endsWith("/messages")) {
+      const rows = this.state.storage.sql
+        .exec<StoredMessage>(
+          `SELECT event_id AS eventId, message_id AS messageId, device_id AS deviceId,
+                  created_at AS createdAt, sender, content, delivery, ack_status AS ackStatus
+           FROM messages WHERE device_id = ? ORDER BY created_at DESC LIMIT 100`,
+          deviceId,
+        )
+        .toArray();
+      return json({ messages: rows });
+    }
+
+    return json({ error: "not_found" }, 404);
+  }
+
+  private async createMessage(request: Request, deviceId: string): Promise<Response> {
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return json({ error: "invalid_json" }, 400);
+    }
+
+    if (!isMessageInput(body)) {
+      return json({ error: "invalid_message_payload" }, 400);
+    }
+
+    const now = new Date().toISOString();
+    const command: MessageCommand = {
+      schemaVersion: 1,
+      eventId: crypto.randomUUID(),
+      deviceId,
+      messageId: crypto.randomUUID(),
+      createdAt: now,
+      sender: body.sender ?? "Web App",
+      content: body.content.trim(),
+      delivery: "pending",
+    };
+
+    this.state.storage.sql.exec(
+      `INSERT INTO messages
+       (event_id, message_id, device_id, created_at, sender, content, delivery)
+       VALUES (?, ?, ?, ?, ?, ?, 'pending')`,
+      command.eventId,
+      command.messageId,
+      command.deviceId,
+      command.createdAt,
+      command.sender ?? null,
+      command.content,
+    );
+
+    this.sendToDevices({ type: "command.message", payload: command });
+
+    return json({ command, queued: true }, 201);
+  }
+
+  private handleWebSocket(request: Request, deviceId: string, role: string): Response {
+    if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
+      return json({ error: "websocket_upgrade_required" }, 426);
+    }
+    if (role !== "device" && role !== "web") {
+      return json({ error: "invalid_role" }, 400);
+    }
+
+    const pair = new WebSocketPair();
+    const client = pair[0];
+    const server = pair[1];
+
+    this.state.acceptWebSocket(server, [role]);
+    server.serializeAttachment({ deviceId, role });
+
+    if (role === "device") {
+      const pending = this.state.storage.sql
+        .exec<StoredMessage>(
+          `SELECT event_id AS eventId, message_id AS messageId, device_id AS deviceId,
+                  created_at AS createdAt, sender, content, delivery
+           FROM messages WHERE device_id = ? AND ack_status IS NULL
+           ORDER BY created_at ASC LIMIT 100`,
+          deviceId,
+        )
+        .toArray();
+
+      for (const command of pending) {
+        server.send(JSON.stringify({
+          type: "command.message",
+          payload: {
+            schemaVersion: 1,
+            eventId: command.eventId,
+            deviceId: command.deviceId,
+            messageId: command.messageId,
+            createdAt: command.createdAt,
+            sender: command.sender ?? undefined,
+            content: command.content,
+            delivery: "pending",
+          },
+        }));
+      }
+    }
+
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): void {
+    const attachment = ws.deserializeAttachment() as { deviceId?: string; role?: string } | null;
+    if (attachment?.role !== "device" || typeof message !== "string") {
+      return;
+    }
+
+    let frame: unknown;
+    try {
+      frame = JSON.parse(message);
+    } catch {
+      ws.send(JSON.stringify({ type: "error", code: "invalid_json" }));
+      return;
+    }
+
+    if (!frame || typeof frame !== "object") return;
+    const record = frame as Record<string, unknown>;
+    if (record.type !== "ack" || !record.payload || typeof record.payload !== "object") {
+      ws.send(JSON.stringify({ type: "error", code: "unsupported_frame" }));
+      return;
+    }
+
+    const ack = record.payload as Record<string, unknown>;
+    const deviceId = attachment.deviceId;
+    if (
+      !deviceId ||
+      ack.schemaVersion !== 1 ||
+      ack.deviceId !== deviceId ||
+      typeof ack.eventId !== "string" ||
+      !UUID_PATTERN.test(ack.eventId) ||
+      typeof ack.receivedAt !== "string" ||
+      !Number.isFinite(Date.parse(ack.receivedAt)) ||
+      !["accepted", "rejected", "applied", "failed"].includes(String(ack.status))
+    ) {
+      ws.send(JSON.stringify({ type: "error", code: "invalid_ack" }));
+      return;
+    }
+
+    const ackEvent = ack as unknown as AckEvent;
+    const result = this.state.storage.sql.exec(
+      `UPDATE messages
+       SET ack_status = ?, ack_received_at = ?,
+           delivery = CASE WHEN ? IN ('accepted', 'applied') THEN 'delivered' ELSE delivery END
+       WHERE event_id = ? AND device_id = ?`,
+      ackEvent.status,
+      ackEvent.receivedAt,
+      ackEvent.status,
+      ackEvent.eventId,
+      deviceId,
+    );
+
+    if (result.rowsWritten === 0) {
+      ws.send(JSON.stringify({ type: "error", code: "unknown_command" }));
+      return;
+    }
+
+    const update = {
+      type: "message.acknowledged",
+      payload: {
+        schemaVersion: 1,
+        eventId: ackEvent.eventId,
+        deviceId,
+        receivedAt: ackEvent.receivedAt,
+        status: ackEvent.status,
+        ...(typeof ack.errorCode === "string" ? { errorCode: ack.errorCode } : {}),
+      },
+    };
+    this.sendToWebClients(update);
+  }
+
+  webSocketClose(ws: WebSocket): void {
+    ws.close();
+  }
+
+  webSocketError(_ws: WebSocket): void {
+    // The client is expected to reconnect and restore state from the HTTPS API.
+  }
+
+  private sendToDevices(frame: unknown): void {
+    for (const socket of this.state.getWebSockets("device")) {
+      try {
+        socket.send(JSON.stringify(frame));
+      } catch {
+        socket.close(1011, "delivery_failed");
+      }
+    }
+  }
+
+  private sendToWebClients(frame: unknown): void {
+    for (const socket of this.state.getWebSockets("web")) {
+      try {
+        socket.send(JSON.stringify(frame));
+      } catch {
+        socket.close(1011, "delivery_failed");
+      }
+    }
+  }
+}
