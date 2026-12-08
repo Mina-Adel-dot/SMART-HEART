@@ -54,6 +54,13 @@ target_include_directories(message_codec_test PRIVATE ../include)
 target_compile_features(message_codec_test PRIVATE cxx_std_11)
 target_compile_options(message_codec_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
 
+add_executable(archive_storage_test
+    archive_storage_test.cpp
+)
+target_include_directories(archive_storage_test PRIVATE ../include)
+target_compile_features(archive_storage_test PRIVATE cxx_std_11)
+target_compile_options(archive_storage_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+
 add_executable(archive_codec_test
     archive_codec_test.cpp
     ../src/message.cpp
@@ -69,6 +76,7 @@ enable_testing()
 add_test(NAME message_validation COMMAND message_test)
 add_test(NAME message_codec COMMAND message_codec_test)
 add_test(NAME archive_codec COMMAND archive_codec_test)
+add_test(NAME archive_storage COMMAND archive_storage_test)
 add_test(NAME message_archive COMMAND message_archive_test)
 add_test(NAME lighting_engine COMMAND lighting_test)
 add_test(NAME lighting_controller COMMAND lighting_controller_test)
