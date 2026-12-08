@@ -34,7 +34,7 @@ Invoke-RestMethod http://localhost:8787/health
 Create a message (use the API_TOKEN value from your local .dev.vars):
 
 ```powershell
-$headers = @{ Authorization = "Bearer YOUR_API_TOKEN" }
+$headers = @{ Authorization = "Bearer YOUR_API_TOKEN"; "Idempotency-Key" = [guid]::NewGuid().ToString() }
 $body = @{ sender = "Mina"; content = "Every message brings you closer." } | ConvertTo-Json
 Invoke-RestMethod -Method Post -Uri http://localhost:8787/api/devices/demo-heart/messages -Headers $headers -ContentType "application/json" -Body $body
 ```
