@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smart-heart.local/schemas/pulse.schema.json",
+  "title": "SMART HEART Pulse Control",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "eventId", "deviceId", "createdAt", "enabled", "periodMs", "brightness"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "eventId": { "type": "string", "format": "uuid" },
+    "deviceId": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "enabled": { "type": "boolean" },
+    "periodMs": { "type": "integer", "minimum": 500, "maximum": 10000 },
+    "brightness": { "type": "integer", "minimum": 0, "maximum": 255 },
+    "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+  }
+}
