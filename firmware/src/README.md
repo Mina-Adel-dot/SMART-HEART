@@ -1,12 +1,22 @@
 # Firmware source
 
-This is the initial PlatformIO/Arduino build baseline.
-
 ## Current scope
 
-- Build target: generic ESP32 (esp32dev) for the ESP32-WROOM-32 class MCU.
+- Build target: generic ESP32 (`esp32dev`) as a reproducible compile baseline.
 - Serial boot confirmation at 115200 baud.
+- Hardware-independent protocol-v1 message model and validation in `message.cpp`.
 - No display, touch, SD, RGB, or Wi-Fi hardware is initialized yet.
+
+## Message validation
+
+The core validates the message contract in `protocol/schemas/message.schema.json`:
+- schema version must be 1
+- event and message identifiers must be UUID-shaped
+- device ID must contain 1–64 letters, digits, underscores, or hyphens
+- timestamp must be a valid RFC 3339-style date-time
+- sender is optional and limited to 80 bytes
+- content is required and limited to 2,000 bytes
+- delivery state must be pending, delivered, or read
 
 ## Hardware safety
 
