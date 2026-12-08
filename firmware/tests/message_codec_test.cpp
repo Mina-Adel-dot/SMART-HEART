@@ -31,7 +31,7 @@ int main() {
     assert(decoded.message.delivery == original.delivery);
     Message maximum = original;
     maximum.content.clear();
-    for (int i = 0; i < 2000; ++i) maximum.content += "\\xF0\\x9F\\x92\\x96";
+    for (int i = 0; i < 2000; ++i) maximum.content += "\xF0\x9F\x92\x96";
     const auto maximumEncoded = encodeMessage(maximum);
     assert(maximumEncoded.isSuccess());
     const auto maximumDecoded = decodeMessage(maximumEncoded.bytes);
