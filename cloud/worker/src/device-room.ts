@@ -18,7 +18,14 @@ interface AckEvent {
   errorCode?: string;
 }
 
-interface StoredMessage extends MessageCommand, Record<string, SqlStorageValue> {
+interface StoredMessage extends Record<string, SqlStorageValue> {
+  eventId: string;
+  deviceId: string;
+  messageId: string;
+  createdAt: string;
+  sender: string | null;
+  content: string;
+  delivery: "pending" | "delivered" | "read";
   ackStatus: string | null;
 }
 
