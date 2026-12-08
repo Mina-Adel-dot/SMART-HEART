@@ -29,6 +29,15 @@ int main() {
     assert(decoded.message.sender == original.sender);
     assert(decoded.message.content == original.content);
     assert(decoded.message.delivery == original.delivery);
+    Message maximum = original;
+    maximum.content.clear();
+    for (int i = 0; i < 2000; ++i) maximum.content += "\\xF0\\x9F\\x92\\x96";
+    const auto maximumEncoded = encodeMessage(maximum);
+    assert(maximumEncoded.isSuccess());
+    const auto maximumDecoded = decodeMessage(maximumEncoded.bytes);
+    assert(maximumDecoded.isSuccess());
+    assert(maximumDecoded.message.content == maximum.content);
+
     std::vector<std::uint8_t> truncated(encoded.bytes.begin(), encoded.bytes.end() - 1);
     assert(decodeMessage(truncated).error == MessageCodecError::TruncatedData);
     std::vector<std::uint8_t> badHeader = encoded.bytes;
