@@ -53,7 +53,7 @@ int main() {
     invalid.content.clear();
     assert(encodeMessage(invalid).error == MessageCodecError::InvalidMessage);
     std::vector<std::uint8_t> badDelivery = encoded.bytes;
-    badDelivery[8] = 9;
+    badDelivery[9] = 9;
     assert(decodeMessage(badDelivery).error == MessageCodecError::InvalidDeliveryState);
     std::cout << "Message codec tests passed\n";
     return 0;
