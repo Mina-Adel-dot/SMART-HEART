@@ -11,6 +11,7 @@ Target: ESP32-2432S024R CYD, 240×320 display, no external PSRAM.
 - Hardware-independent message domain model and protocol-v1 validation.
 - Hardware-independent RGB lighting effects and 8-bit PWM level conversion.
 - Hardware-independent lighting controller with non-blocking time-based updates.
+- Main runtime starts a RubyRed breathing effect and reports calculated RGB levels once per second over Serial.
 - Native C++ tests for message validation, lighting behavior, and controller timing.
 
 ## Planned modules
@@ -32,6 +33,7 @@ Target: ESP32-2432S024R CYD, 240×320 display, no external PSRAM.
 - Keep hardware behind interfaces so business logic can be host-tested.
 - Avoid full-screen framebuffer assumptions.
 - Do not freeze GPIO assignments until the exact CYD revision and exposed pins are physically checked.
+- Do not enable RGB GPIO output until the LED driver circuit and pin assignments are verified.
 - Never log credentials, access tokens, or private URLs.
 - Physical behavior remains **HARDWARE PENDING** until tested on the actual board.
 
