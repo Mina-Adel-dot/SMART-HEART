@@ -10,11 +10,11 @@ Target: ESP32-2432S024R CYD, 240×320 display, no external PSRAM.
 - Serial boot confirmation at 115200 baud.
 - Hardware-independent message domain model and protocol-v1 validation.
 - Bounded in-memory message archive with duplicate detection and delivery/read state transitions.
-- Platform-independent binary message codec (SHM1) with strict bounds, validation, and corruption/truncation rejection.
+- Platform-independent binary message codec (SHM1) with strict bounds, validation, and corruption/truncation rejection.\n- Platform-independent archive snapshot codec (SHAR) with record framing, CRC32 integrity checks, and restore validation.
 - Hardware-independent RGB lighting effects and 8-bit PWM level conversion.
 - Hardware-independent lighting controller with non-blocking time-based updates.
 - Main runtime starts a RubyRed breathing effect and reports calculated RGB levels once per second over Serial.
-- Native C++ tests for message validation, message encoding/decoding, lighting behavior, and controller timing.
+- Native C++ tests for message validation, message and archive encoding/decoding, lighting behavior, and controller timing.
 
 ## Planned modules
 
