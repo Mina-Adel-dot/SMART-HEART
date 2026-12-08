@@ -25,6 +25,17 @@ target_include_directories(lighting_test PRIVATE ../include)
 target_compile_features(lighting_test PRIVATE cxx_std_11)
 target_compile_options(lighting_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
 
+add_executable(lighting_controller_test
+    lighting_controller_test.cpp
+    ../src/lighting.cpp
+    ../src/lighting_controller.cpp
+)
+
+target_include_directories(lighting_controller_test PRIVATE ../include)
+target_compile_features(lighting_controller_test PRIVATE cxx_std_11)
+target_compile_options(lighting_controller_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+
 enable_testing()
 add_test(NAME message_validation COMMAND message_test)
 add_test(NAME lighting_engine COMMAND lighting_test)
+add_test(NAME lighting_controller COMMAND lighting_controller_test)
