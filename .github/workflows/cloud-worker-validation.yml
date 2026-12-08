@@ -14,7 +14,7 @@ on:
 
 jobs:
   worker-typecheck:
-    name: Cloud Worker typecheck
+    name: Cloud Worker validation
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -22,14 +22,22 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: cloud/worker/package-lock.json
+
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
+
       - name: Typecheck
         run: npm run typecheck
+      - name: Test
+        run: npm test
+
 
   simulator-syntax:
     name: Mock device syntax check
@@ -40,11 +48,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
+
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
+
       - name: Check JavaScript syntax
         run: node --check src/device.js

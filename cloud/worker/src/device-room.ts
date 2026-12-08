@@ -134,7 +134,19 @@ export class DeviceRoom {
       )
       .toArray()[0];
 
+    const normalizedSender = body.sender ?? "Web App";
+    const normalizedContent = body.content.trim();
+
     if (existing) {
+      if (
+        (existing.sender ?? "Web App") !== normalizedSender ||
+        existing.content !== normalizedContent
+      ) {
+        return json({
+          error: "idempotency_key_reused_with_different_payload",
+        }, 409);
+      }
+
       return json({
         command: {
           schemaVersion: 1,
