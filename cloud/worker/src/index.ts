@@ -3,7 +3,7 @@ import { DeviceRoom } from "./device-room";
 export { DeviceRoom };
 
 interface Env {
-  DEVICE_ROOMS: DurableObjectNamespace<DeviceRoom>;
+  DEVICE_ROOMS: DurableObjectNamespace;
   API_TOKEN: string;
   DEVICE_TOKEN: string;
 }
