@@ -1,0 +1,11 @@
+name = "smart-heart-cloud"
+main = "src/index.ts"
+compatibility_date = "2026-12-08"
+
+[[durable_objects.bindings]]
+name = "DEVICE_ROOMS"
+class_name = "DeviceRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DeviceRoom"]
