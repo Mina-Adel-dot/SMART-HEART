@@ -54,9 +54,21 @@ target_include_directories(message_codec_test PRIVATE ../include)
 target_compile_features(message_codec_test PRIVATE cxx_std_11)
 target_compile_options(message_codec_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
 
-add_executable(archive_codec_test\n    archive_codec_test.cpp\n    ../src/message.cpp\n    ../src/message_codec.cpp\n    ../src/message_archive.cpp\n    ../src/archive_codec.cpp\n)\ntarget_include_directories(archive_codec_test PRIVATE ../include)\ntarget_compile_features(archive_codec_test PRIVATE cxx_std_11)\ntarget_compile_options(archive_codec_test PRIVATE ${SMART_HEART_WARNING_FLAGS})\n\nenable_testing()
+add_executable(archive_codec_test
+    archive_codec_test.cpp
+    ../src/message.cpp
+    ../src/message_codec.cpp
+    ../src/message_archive.cpp
+    ../src/archive_codec.cpp
+)
+target_include_directories(archive_codec_test PRIVATE ../include)
+target_compile_features(archive_codec_test PRIVATE cxx_std_11)
+target_compile_options(archive_codec_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+
+enable_testing()
 add_test(NAME message_validation COMMAND message_test)
-add_test(NAME message_codec COMMAND message_codec_test)\nadd_test(NAME archive_codec COMMAND archive_codec_test)
+add_test(NAME message_codec COMMAND message_codec_test)
+add_test(NAME archive_codec COMMAND archive_codec_test)
 add_test(NAME message_archive COMMAND message_archive_test)
 add_test(NAME lighting_engine COMMAND lighting_test)
 add_test(NAME lighting_controller COMMAND lighting_controller_test)
