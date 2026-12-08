@@ -18,7 +18,7 @@ interface AckEvent {
   errorCode?: string;
 }
 
-interface StoredMessage extends MessageCommand {
+interface StoredMessage extends MessageCommand, Record<string, SqlStorageValue> {
   ackStatus: string | null;
 }
 
@@ -259,7 +259,7 @@ export class DeviceRoom {
 
     const ackEvent = ack as unknown as AckEvent;
     const existing = this.state.storage.sql
-      .exec<{ ackStatus: string | null }>(
+      .exec<Record<string, SqlStorageValue> & { ackStatus: string | null }>(
         `SELECT ack_status AS ackStatus
          FROM messages WHERE event_id = ? AND device_id = ? LIMIT 1`,
         ackEvent.eventId,
