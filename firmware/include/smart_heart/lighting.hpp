@@ -42,5 +42,8 @@ constexpr float kMinimumBreathingBrightness = 0.08f;
 RgbColor colorForPreset(HeartColorPreset preset);
 LightingFrame evaluateLighting(const LightingConfig& config, std::uint32_t elapsedMs);
 
+// Convert a lighting frame into 8-bit RGB PWM channel levels (0-255).
+RgbColor toPwmColor(const LightingFrame& frame);
+
 }  // namespace core
 }  // namespace smart_heart
