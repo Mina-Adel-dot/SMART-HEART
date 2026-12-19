@@ -393,6 +393,19 @@ export class DeviceRoom {
   ): void {
     const content = QUICK_ACTIONS[payload.quickActionId];
     const idempotencyKey = `device-event:${payload.eventId}`;
+    const eventIdCollision = this.state.storage.sql
+      .exec<Record<string, SqlStorageValue> & { idempotencyKey: string }>(
+        `SELECT idempotency_key AS idempotencyKey
+         FROM messages WHERE event_id = ? LIMIT 1`,
+        payload.eventId,
+      )
+      .toArray()[0];
+
+    if (eventIdCollision && eventIdCollision.idempotencyKey !== idempotencyKey) {
+      ws.send(JSON.stringify({ type: "error", code: "event_id_conflict" }));
+      return;
+    }
+
     const existing = this.state.storage.sql
       .exec<StoredMessage>(
         `SELECT event_id AS eventId, message_id AS messageId, device_id AS deviceId,
