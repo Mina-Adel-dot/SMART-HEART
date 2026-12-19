@@ -51,7 +51,9 @@
 - [ ] Introduce a runtime composition root and explicit application lifecycle.
 - [x] Add a transport-independent quick-action outbox service and native test coverage for send failure, retry, persistence, and acceptance-only acknowledgement (CI verification pending).
 - [ ] Wire the outbox into the authenticated WebSocket network adapter and validate Cloud acceptance frames before acknowledging queue entries.
-- [ ] Add inbound message validation, bounded dispatch and delivery acknowledgements.
+- [x] Add a validated device connection configuration and ESP32 CA-verified WSS transport adapter (runtime wiring and production trust material still pending).
+- [x] Add a tested inbound-message handler seam that persists idempotently before sending `accepted`; production durable storage and runtime wiring still pending.
+- [ ] Add inbound Cloud-frame parsing, bounded dispatch and end-to-end delivery acknowledgements.
 - [ ] Add reconnect/backoff, heartbeat, sync cursor and idempotent replay behavior.
 - [ ] Implement NVS/LittleFS settings and recovery metadata adapters only; do not implement SD archive yet.
 - [ ] Add device credential provisioning/storage with no credential logging.
