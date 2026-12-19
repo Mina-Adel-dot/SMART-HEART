@@ -45,6 +45,25 @@ async function requireOwner(request: Request, env: Env): Promise<string | Respon
   return email ?? json({ error: "unauthorized" }, 401);
 }
 
+async function disconnectDeviceSockets(env: Env, deviceId: string): Promise<boolean> {
+  const id = env.DEVICE_ROOMS.idFromName(deviceId);
+  const stub = env.DEVICE_ROOMS.get(id);
+  const headers = new Headers({
+    "X-SH-Device-Id": deviceId,
+    "X-SH-Client-Role": "worker",
+    "X-SH-Disconnect-Role": "device",
+  });
+  try {
+    const response = await stub.fetch(new Request("https://device-room.internal/disconnect", {
+      method: "POST",
+      headers,
+    }));
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -130,6 +149,9 @@ export default {
       }
 
       if (url.pathname === `/api/v1/devices/${deviceId}/credential/rotate` && request.method === "POST") {
+        if (!await disconnectDeviceSockets(env, deviceId)) {
+          return json({ error: "device_disconnect_failed" }, 503);
+        }
         const credential = randomToken();
         const credentialHash = await sha256Hex(credential);
         await env.DB.prepare(
@@ -137,18 +159,27 @@ export default {
            SET credential_hash = ?, credential_version = credential_version + 1, last_seen_at = NULL
            WHERE id = ? AND revoked_at IS NULL`,
         ).bind(credentialHash, deviceId).run();
+        const activeConnectionsDisconnected = await disconnectDeviceSockets(env, deviceId);
         return json({
           device: { id: deviceId },
           credential,
+          activeConnectionsDisconnected,
           credentialNotice: "The previous credential is now invalid. Store this new credential securely; it is shown only once.",
         }, 201);
       }
 
       if (url.pathname === `/api/v1/devices/${deviceId}/revoke` && request.method === "POST") {
+        if (!await disconnectDeviceSockets(env, deviceId)) {
+          return json({ error: "device_disconnect_failed" }, 503);
+        }
         await env.DB.prepare(
           "UPDATE devices SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL",
         ).bind(new Date().toISOString(), deviceId).run();
-        return json({ device: { id: deviceId, status: "revoked" } });
+        const activeConnectionsDisconnected = await disconnectDeviceSockets(env, deviceId);
+        return json({
+          device: { id: deviceId, status: "revoked" },
+          activeConnectionsDisconnected,
+        });
       }
 
       if (url.pathname === `/api/v1/devices/${deviceId}/messages`) {
