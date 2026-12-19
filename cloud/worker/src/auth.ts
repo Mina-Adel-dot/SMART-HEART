@@ -16,7 +16,6 @@ interface AccessClaims {
 
 interface AccessJwk extends JsonWebKey {
   kid?: string;
-  kty?: string;
 }
 
 interface JwkSet {
