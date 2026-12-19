@@ -132,4 +132,59 @@ describe("SMART HEART Cloud Worker", () => {
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ error: "device_not_found" });
   });
+  it("rotates and revokes an individual device credential", async () => {
+    await seedOwner();
+    const deviceId = `lifecycle-${crypto.randomUUID()}`;
+    const oldCredential = await seedDevice(deviceId);
+    const rotate = await exports.default.fetch(
+      `http://localhost/api/v1/devices/${deviceId}/credential/rotate`,
+      { method: "POST", headers: await ownerHeaders() },
+    );
+    expect(rotate.status).toBe(201);
+    const rotated = await rotate.json() as { credential: string };
+    expect(rotated.credential).toBeTruthy();
+
+    const oldAccess = await exports.default.fetch(
+      `http://localhost/api/devices/${deviceId}/quick-actions`,
+      { headers: { Authorization: `Bearer ${oldCredential}` } },
+    );
+    expect(oldAccess.status).toBe(401);
+
+    const newAccess = await exports.default.fetch(
+      `http://localhost/api/devices/${deviceId}/quick-actions`,
+      { headers: { Authorization: `Bearer ${rotated.credential}` } },
+    );
+    expect(newAccess.status).toBe(200);
+
+    const revoke = await exports.default.fetch(
+      `http://localhost/api/v1/devices/${deviceId}/revoke`,
+      { method: "POST", headers: await ownerHeaders() },
+    );
+    expect(revoke.status).toBe(200);
+
+    const revokedAccess = await exports.default.fetch(
+      `http://localhost/api/devices/${deviceId}/quick-actions`,
+      { headers: { Authorization: `Bearer ${rotated.credential}` } },
+    );
+    expect(revokedAccess.status).toBe(401);
+  });
+
+  it("rejects cross-origin state-changing owner requests", async () => {
+    await seedOwner();
+    const response = await exports.default.fetch(
+      "http://localhost/api/v1/devices",
+      {
+        method: "POST",
+        headers: {
+          ...(await ownerHeaders()),
+          Origin: "https://attacker.example",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ displayName: "Injected device" }),
+      },
+    );
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: "cross_origin_request_denied" });
+  });
+
 });
