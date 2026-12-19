@@ -5,6 +5,7 @@ on:
     paths:
       - "cloud/worker/**"
       - "simulator/mock-device/**"
+      - "web-app/**"
       - ".github/workflows/cloud-worker-validation.yml"
   pull_request:
     paths:
@@ -59,3 +60,18 @@ jobs:
 
       - name: Check JavaScript syntax
         run: node --check src/device.js
+
+  dashboard-syntax:
+    name: Owner dashboard syntax check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check dashboard JavaScript syntax
+        run: node --check web-app/public/app.js
