@@ -77,6 +77,7 @@ describe("SMART HEART WebSocket delivery", () => {
   it("replays pending messages when the device reconnects", async () => {
     await seedOwner();
     const deviceId = `replay-${crypto.randomUUID()}`;
+    await seedDevice(deviceId);
     const createdResponse = await postMessage(deviceId, "Offline replay test");
     expect(createdResponse.status).toBe(201);
     const created = await createdResponse.json() as { command: { eventId: string } };
@@ -161,6 +162,7 @@ describe("SMART HEART WebSocket delivery", () => {
   it("rejects a device event ID that collides with an existing owner message", async () => {
     await seedOwner();
     const deviceId = `quick-action-collision-${crypto.randomUUID()}`;
+    await seedDevice(deviceId);
     const ownerResponse = await postMessage(deviceId, "Owner-originated message");
     const ownerResult = await ownerResponse.json() as { command: { eventId: string } };
     const device = await connectSocket(deviceId, "device");
