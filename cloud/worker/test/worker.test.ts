@@ -2,11 +2,11 @@ import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { ownerHeaders, seedDevice, seedOwner } from "./test-helpers";
 
-function createMessage(deviceId: string, idempotencyKey: string, content: string, sender = "Test User") {
+async function createMessage(deviceId: string, idempotencyKey: string, content: string, sender = "Test User") {
   return exports.default.fetch(`http://localhost/api/v1/devices/${deviceId}/messages`, {
     method: "POST",
     headers: {
-      ...(ownerHeaders()),
+      ...(await ownerHeaders()),
       "Content-Type": "application/json",
       "Idempotency-Key": idempotencyKey,
     },
@@ -14,9 +14,9 @@ function createMessage(deviceId: string, idempotencyKey: string, content: string
   });
 }
 
-function getMessages(deviceId: string) {
+async function getMessages(deviceId: string) {
   return exports.default.fetch(`http://localhost/api/v1/devices/${deviceId}/messages`, {
-    headers: ownerHeaders(),
+    headers: await ownerHeaders(),
   });
 }
 
