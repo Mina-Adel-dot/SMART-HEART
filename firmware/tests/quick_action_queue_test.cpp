@@ -60,13 +60,13 @@ int main() {
     std::string frame;
     assert(encodeQuickActionFrame(first, frame));
     assert(frame ==
-        "{\\"type\\":\\"device.quick_action\\",\\"payload\\":{"
-        "\\"schemaVersion\\":1,"
-        "\\"eventId\\":\\"123e4567-e89b-12d3-a456-426614174000\\","
-        "\\"deviceId\\":\\"smart-heart-01\\","
-        "\\"quickActionId\\":\\"miss_you\\","
-        "\\"catalogVersion\\":1,"
-        "\\"createdAt\\":\\"2026-12-19T21:00:00.000Z\\""
+        "{\"type\":\"device.quick_action\",\"payload\":{"
+        "\"schemaVersion\":1,"
+        "\"eventId\":\"123e4567-e89b-12d3-a456-426614174000\","
+        "\"deviceId\":\"smart-heart-01\","
+        "\"quickActionId\":\"miss_you\","
+        "\"catalogVersion\":1,"
+        "\"createdAt\":\"2026-12-19T21:00:00.000Z\""
         "}}");
     QuickActionEvent invalidFrame = first;
     invalidFrame.quickActionId = "free_text";
