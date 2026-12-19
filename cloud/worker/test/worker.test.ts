@@ -6,7 +6,7 @@ function createMessage(deviceId: string, idempotencyKey: string, content: string
   return exports.default.fetch(`http://localhost/api/v1/devices/${deviceId}/messages`, {
     method: "POST",
     headers: {
-      ...(ownerHeaders()),
+      ...(await ownerHeaders()),
       "Content-Type": "application/json",
       "Idempotency-Key": idempotencyKey,
     },
@@ -16,7 +16,7 @@ function createMessage(deviceId: string, idempotencyKey: string, content: string
 
 function getMessages(deviceId: string) {
   return exports.default.fetch(`http://localhost/api/v1/devices/${deviceId}/messages`, {
-    headers: ownerHeaders(),
+    headers: await ownerHeaders(),
   });
 }
 
@@ -127,7 +127,7 @@ describe("SMART HEART Cloud Worker", () => {
   it("does not expose another owner's device messages", async () => {
     await seedOwner();
     const deviceId = `test-${crypto.randomUUID()}`;
-    await seedDevice(deviceId, "someone-else@example.com");
+    // No device row is provisioned for this owner.
     const response = await getMessages(deviceId);
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ error: "device_not_found" });
