@@ -41,6 +41,14 @@ const QUICK_ACTIONS = {
   send_message: "Send me a message when you can ❤️",
 } as const;
 
+const QUICK_ACTION_LABELS = {
+  thinking_of_you: "Thinking of you",
+  miss_you: "I miss you",
+  thank_you: "Thank you",
+  good_night: "Good night",
+  send_message: "Message me",
+} as const;
+
 type QuickActionId = keyof typeof QUICK_ACTIONS;
 
 function isQuickActionId(value: unknown): value is QuickActionId {
@@ -132,6 +140,18 @@ export class DeviceRoom {
 
     if (request.method === "POST" && url.pathname.endsWith("/messages")) {
       return this.createMessage(request, deviceId);
+    }
+
+    if (request.method === "GET" && url.pathname.endsWith("/quick-actions")) {
+      const quickActions = Object.keys(QUICK_ACTIONS).map((id) => ({
+        id,
+        label: QUICK_ACTION_LABELS[id as QuickActionId],
+      }));
+      return json({
+        schemaVersion: 1,
+        catalogVersion: QUICK_ACTION_CATALOG_VERSION,
+        quickActions,
+      });
     }
 
     if (request.method === "GET" && url.pathname.endsWith("/messages")) {
