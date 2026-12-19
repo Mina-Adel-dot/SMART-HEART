@@ -169,13 +169,13 @@ bool encodeQuickActionFrame(const QuickActionEvent& event, std::string& output) 
     }
     // All interpolated fields are strictly validated ASCII tokens/timestamps;
     // no user-authored text is accepted in this protocol frame.
-    output = "{\\"type\\":\\"device.quick_action\\",\\"payload\\":{" 
-             "\\"schemaVersion\\":1,"
-             "\\"eventId\\":\\"" + event.eventId + "\\","
-             "\\"deviceId\\":\\"" + event.deviceId + "\\","
-             "\\"quickActionId\\":\\"" + event.quickActionId + "\\","
-             "\\"catalogVersion\\":" + std::to_string(event.catalogVersion) + ","
-             "\\"createdAt\\":\\"" + event.createdAt + "\\""
+    output = "{\"type\":\"device.quick_action\",\"payload\":{"
+             "\"schemaVersion\":1,"
+             "\"eventId\":\"" + event.eventId + "\","
+             "\"deviceId\":\"" + event.deviceId + "\","
+             "\"quickActionId\":\"" + event.quickActionId + "\","
+             "\"catalogVersion\":" + std::to_string(event.catalogVersion) + ","
+             "\"createdAt\":\"" + event.createdAt + "\""
              "}}";
     return true;
 }
