@@ -52,8 +52,6 @@ public:
     }
 };
 
-const char* kEventId = "11111111-1111-4111-8111-111111111111";
-const char* kMessageId = "22222222-2222-4222-8222-222222222222";
 const char* kDeviceId = "device_01";
 const char* kNow = "2026-12-20T10:00:00.000Z";
 
