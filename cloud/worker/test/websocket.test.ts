@@ -330,6 +330,46 @@ describe("SMART HEART WebSocket delivery", () => {
     }
   }, 10000);
 
+  it("rejects a device event ID that collides with an existing owner message", async () => {
+    const deviceId = `quick-action-collision-${crypto.randomUUID()}`;
+    const ownerResponse = await postMessage(deviceId, "Owner-originated message");
+    expect(ownerResponse.status).toBe(201);
+    const ownerResult = await ownerResponse.json() as {
+      command: { eventId: string };
+    };
+
+    const device = await connectSocket(deviceId, "device");
+    try {
+      device.socket.send(JSON.stringify({
+        type: "device.quick_action",
+        payload: {
+          schemaVersion: 1,
+          eventId: ownerResult.command.eventId,
+          deviceId,
+          quickActionId: "miss_you",
+          catalogVersion: 1,
+          createdAt: new Date().toISOString(),
+        },
+      }));
+
+      const error = JSON.parse((await device.firstMessage).data as string) as {
+        type: string;
+        code: string;
+      };
+      expect(error.type).toBe("error");
+      expect(error.code).toBe("event_id_conflict");
+
+      const historyResponse = await getMessages(deviceId);
+      const history = await historyResponse.json() as {
+        messages: Array<{ content: string }>;
+      };
+      expect(history.messages).toHaveLength(1);
+      expect(history.messages[0].content).toBe("Owner-originated message");
+    } finally {
+      closeSocket(device.socket);
+    }
+  }, 10000);
+
   it("rejects unknown quick actions and stale catalog versions", async () => {
     for (const invalidPayload of [
       { quickActionId: "arbitrary_text", catalogVersion: 1 },
