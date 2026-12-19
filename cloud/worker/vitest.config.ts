@@ -15,4 +15,5 @@ export default defineConfig({
       remoteBindings: false,
     }),
   ],
+  test: { setupFiles: ["./test/setup.ts"] },
 });
