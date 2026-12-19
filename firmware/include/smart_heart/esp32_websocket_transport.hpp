@@ -16,7 +16,7 @@ public:
     // Fails closed when any connection material is missing or malformed.
     bool begin(const core::DeviceConnectionConfig& config);
     void loop();
-    bool isConnected() const;
+    bool isConnected();
     void disconnect();
     void onEvent(WebSocketsClient::WebSocketClientEvent callback);
 
