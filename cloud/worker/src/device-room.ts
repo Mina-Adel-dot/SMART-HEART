@@ -33,6 +33,8 @@ interface Env {}
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const QUICK_ACTION_CATALOG_VERSION = 1;
+const MAX_WEBSOCKET_FRAME_BYTES = 8_192;
+const MAX_MESSAGE_REQUEST_BYTES = 16_384;
 const QUICK_ACTIONS = {
   thinking_of_you: "I'm thinking of you ❤️",
   miss_you: "I miss you ❤️",
@@ -170,9 +172,25 @@ export class DeviceRoom {
   }
 
   private async createMessage(request: Request, deviceId: string): Promise<Response> {
+    const contentLength = request.headers.get("Content-Length");
+    if (contentLength && Number.isFinite(Number(contentLength)) &&
+        Number(contentLength) > MAX_MESSAGE_REQUEST_BYTES) {
+      return json({ error: "request_body_too_large" }, 413);
+    }
+
+    let rawBody: string;
+    try {
+      rawBody = await request.text();
+    } catch {
+      return json({ error: "invalid_json" }, 400);
+    }
+    if (new TextEncoder().encode(rawBody).byteLength > MAX_MESSAGE_REQUEST_BYTES) {
+      return json({ error: "request_body_too_large" }, 413);
+    }
+
     let body: unknown;
     try {
-      body = await request.json();
+      body = JSON.parse(rawBody);
     } catch {
       return json({ error: "invalid_json" }, 400);
     }
@@ -303,7 +321,13 @@ export class DeviceRoom {
 
   webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): void {
     const attachment = ws.deserializeAttachment() as { deviceId?: string; role?: string } | null;
-    if (attachment?.role !== "device" || typeof message !== "string") {
+    if (attachment?.role !== "device") return;
+    if (typeof message !== "string") {
+      ws.close(1003, "text_frames_only");
+      return;
+    }
+    if (new TextEncoder().encode(message).byteLength > MAX_WEBSOCKET_FRAME_BYTES) {
+      ws.close(1009, "frame_too_large");
       return;
     }
 
