@@ -21,8 +21,9 @@
 - [x] Reuse authenticated message history for dashboard reconnect/reload.
 - [x] Add WebSocket integration tests for live delivery, persistence, retry deduplication, invalid catalog entries, and event-ID collision.
 - [x] Document the v1 frame and fixed action catalog in `docs/protocol/DEVICE-QUICK-ACTIONS-V1.md`.
+- [x] Extend the mock device to send a stable quick-action event when `QUICK_ACTION_ID` is configured, and retry after reconnect until Cloud acceptance.
 
-**Validation:** GitHub Actions run [#12](https://github.com/Mina-Adel-dot/SMART-HEART/actions/runs/50543280511) passed typecheck, Worker tests, and simulator syntax validation for the initial quick-action implementation. The follow-up event-ID collision guard and its test are in a newer run and remain pending final validation.
+**Validation:** GitHub Actions run [#15](https://github.com/Mina-Adel-dot/SMART-HEART/actions/runs/50543439137) passed typecheck, all 23 Worker tests, and simulator syntax validation, including the event-ID collision regression test. The simulator quick-action option was added afterward and is being validated in [run #16](https://github.com/Mina-Adel-dot/SMART-HEART/actions/runs/50543473601).
 
 **Not implemented yet:** firmware outbound queue, local durable retry storage, touchscreen quick-action UI, live dashboard UI rendering, and deployed end-to-end hardware verification. No firmware has been flashed.
 
