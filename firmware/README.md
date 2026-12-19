@@ -13,19 +13,25 @@ Target: ESP32-2432S024R CYD, **landscape 320×240 logical display**, no external
 - Platform-independent binary message codec (SHM1) with strict bounds, validation, and corruption/truncation rejection.
 - Platform-independent archive snapshot codec (SHAR) with record framing, CRC32 integrity checks, and restore validation.
 - Bounded outbound quick-action queue with atomic storage persistence, stable event IDs, catalog-v1 validation, CRC32-protected snapshots, and protocol-v1 JSON frame encoding.
-- Transport-independent quick-action outbox that sends the oldest queued event and retains it after send failure or successful socket write until an authenticated Cloud acceptance is validated by the network adapter and acknowledged to the queue.
+- Transport-independent quick-action outbox that retains events until authenticated Cloud acceptance is validated.
+- Validated device connection configuration: hostname, device ID, 64-character Cloud-issued device token, TLS CA certificate and fixed device WebSocket path.
+- ESP32 WebSocket transport adapter using WebSockets 2.4.1, bearer authorization headers, CA-verified WSS, heartbeat and reconnect interval. It is not yet wired into the runtime composition root.
 - Hardware-independent RGB lighting effects and 8-bit PWM level conversion.
 - Hardware-independent lighting controller with non-blocking time-based updates.
 - Main runtime starts a RubyRed breathing effect and reports calculated RGB levels once per second over Serial.
-- Native C++ tests for message validation, message and archive encoding/decoding, lighting behavior, and controller timing.
+- Native C++ tests for message validation, message and archive encoding/decoding, lighting behavior, controller timing, quick-action queue/outbox, and connection configuration.
+
+## Integration status
+
+The transport adapter is a compile-time integration slice, not a connected product yet. Wi-Fi provisioning, secure credential storage, CA trust provisioning, authenticated acceptance-frame parsing, inbound command handling, and runtime composition remain outstanding. No credentials or production host are embedded in the repository. The adapter fails closed unless a valid host, Cloud-issued device token and trusted CA PEM are supplied.
 
 ## Planned modules
 
 - runtime lifecycle and diagnostics
-- persistent message storage adapter (the current archive is RAM-only)
+- persistent message storage adapter (the current archive is RAM-only; SD archive remains deferred to the final phase)
 - RGB hardware output adapter with non-blocking animation
 - Wi-Fi provisioning and reconnect manager
-- Cloud Worker WebSocket client, authenticated acceptance-frame validation, and command acknowledgement integration
+- authenticated Cloud acceptance-frame validation and command acknowledgement integration
 - landscape display driver and partial-render UI engine
 - touch input abstraction with rotation-aware coordinate transformation and calibration
 - HOME / INBOX / QUICK ACTIONS / LIGHTING / TIMELINE screens
@@ -41,6 +47,7 @@ Target: ESP32-2432S024R CYD, **landscape 320×240 logical display**, no external
 - Do not freeze GPIO assignments until the exact CYD revision and exposed pins are physically checked.
 - Do not enable RGB GPIO output until the LED driver circuit and pin assignments are verified.
 - Never log credentials, access tokens, or private URLs.
+- Never use insecure TLS or disable certificate verification.
 - Physical behavior remains **HARDWARE PENDING** until tested on the actual board.
 
 See [Device Landscape UI Specification](../docs/ui/DEVICE-LANDSCAPE-UI.md) for the screen layout and interaction rules.
