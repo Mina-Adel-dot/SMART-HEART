@@ -20,11 +20,11 @@ Required Worker bindings/secrets:
 - `OWNER_BOOTSTRAP_SECRET`: random, high-entropy secret used once to initialize the owner
 
 Cloudflare Access application:
-1. Protect the Worker API hostname.
+1. Protect `/api/v1/*` and `/ws/owner/*` on the Worker hostname.
 2. Enable Email OTP as the login method.
 3. Add a narrowly scoped Allow policy for the single intended owner email.
 4. Copy the application's exact Audience (AUD) tag into `ACCESS_AUD`.
-5. Ensure the Access application covers the API and WebSocket paths.
+5. Exclude `/api/devices/*` and `/ws/device/*` from the interactive Access application. Device requests must reach the Worker directly so its individual bearer-credential check can run; those paths are not anonymous because the Worker enforces device authentication.
 
 ## Bootstrap and provisioning
 
