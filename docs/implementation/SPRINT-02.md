@@ -12,8 +12,9 @@
 - [x] Preserve the in-memory queue when a storage write fails.
 - [x] Reject invalid UUIDs, device IDs, quick-action IDs, catalog versions, and timestamps.
 - [x] Add a versioned binary format with CRC32 integrity checking.
+- [x] Encode the queued event into the exact protocol-v1 `device.quick_action` JSON frame using only validated fixed fields.
 - [x] Add native tests for reload persistence, deduplication, capacity, acknowledgement, failed writes, and corrupt storage.
-- [x] Validate with GitHub Actions [Firmware Core Validation run #71](https://github.com/Mina-Adel-dot/SMART-HEART/actions/runs/50543599047).
+- [x] Validate the queue, frame serializer, and native tests with GitHub Actions [Firmware Core Validation run #76](https://github.com/Mina-Adel-dot/SMART-HEART/actions/runs/50543729869).
 
 ## Still required
 
