@@ -93,6 +93,17 @@ target_include_directories(device_connection_config_test PRIVATE ../include)
 target_compile_features(device_connection_config_test PRIVATE cxx_std_11)
 target_compile_options(device_connection_config_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
 
+
+add_executable(incoming_message_handler_test
+    incoming_message_handler_test.cpp
+    ../src/incoming_message_handler.cpp
+    ../src/message.cpp
+)
+
+target_include_directories(incoming_message_handler_test PRIVATE ../include)
+target_compile_features(incoming_message_handler_test PRIVATE cxx_std_11)
+target_compile_options(incoming_message_handler_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+
 add_executable(archive_codec_test
     archive_codec_test.cpp
     ../src/message.cpp
@@ -113,6 +124,7 @@ add_test(NAME archive_storage COMMAND archive_storage_test)
 add_test(NAME quick_action_queue COMMAND quick_action_queue_test)
 add_test(NAME quick_action_outbox COMMAND quick_action_outbox_test)
 add_test(NAME device_connection_config COMMAND device_connection_config_test)
+add_test(NAME incoming_message_handler COMMAND incoming_message_handler_test)
 add_test(NAME message_archive COMMAND message_archive_test)
 add_test(NAME lighting_engine COMMAND lighting_test)
 add_test(NAME lighting_controller COMMAND lighting_controller_test)
