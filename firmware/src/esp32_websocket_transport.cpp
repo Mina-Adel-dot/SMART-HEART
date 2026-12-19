@@ -44,8 +44,8 @@ void Esp32WebSocketTransport::loop() {
     if (configured_) client_.loop();
 }
 
-bool Esp32WebSocketTransport::isConnected() const {
-    return configured_ && const_cast<WebSocketsClient&>(client_).isConnected();
+bool Esp32WebSocketTransport::isConnected() {
+    return configured_ && client_.isConnected();
 }
 
 void Esp32WebSocketTransport::disconnect() {
