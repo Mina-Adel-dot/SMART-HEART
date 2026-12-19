@@ -41,14 +41,19 @@ int main() {
     assert(archive.insert(second) == ArchiveInsertResult::Inserted);
     assert(archive.size() == 2);
 
+    assert(archive.insert(second) == ArchiveInsertResult::Duplicate);
+
     Message duplicateEvent = second;
     duplicateEvent.messageId = "123e4567-e89b-12d3-a456-426614174006";
-    assert(archive.insert(duplicateEvent) == ArchiveInsertResult::Duplicate);
+    assert(archive.insert(duplicateEvent) == ArchiveInsertResult::IdentityConflict);
 
     Message duplicateMessage = third;
-    duplicateMessage.eventId = second.eventId;
     duplicateMessage.messageId = second.messageId;
-    assert(archive.insert(duplicateMessage) == ArchiveInsertResult::Duplicate);
+    assert(archive.insert(duplicateMessage) == ArchiveInsertResult::IdentityConflict);
+
+    Message changedPayload = second;
+    changedPayload.content = "Different content with the same IDs";
+    assert(archive.insert(changedPayload) == ArchiveInsertResult::IdentityConflict);
 
     assert(archive.markRead(first.messageId) == false);
     assert(archive.markDelivered(first.messageId));
@@ -57,11 +62,15 @@ int main() {
     assert(archive.markRead(first.messageId));
     assert(archive.findByMessageId(first.messageId)->delivery == DeliveryState::Read);
 
-    assert(archive.insert(third) == ArchiveInsertResult::Inserted);
+    // A replay of an already stored message is still a duplicate after local state changes.
+    assert(archive.insert(first) == ArchiveInsertResult::Duplicate);
+
+    // A full archive rejects new messages without deleting existing memories.
+    assert(archive.insert(third) == ArchiveInsertResult::Full);
     assert(archive.size() == 2);
-    assert(archive.at(0)->messageId == second.messageId);
-    assert(archive.at(1)->messageId == third.messageId);
-    assert(archive.findByMessageId(first.messageId) == nullptr);
+    assert(archive.at(0)->messageId == first.messageId);
+    assert(archive.at(1)->messageId == second.messageId);
+    assert(archive.findByMessageId(first.messageId) != nullptr);
     assert(archive.at(2) == nullptr);
 
     Message invalid = makeMessage(
@@ -75,9 +84,9 @@ int main() {
     MessageArchive zeroCapacity(0);
     assert(zeroCapacity.capacity() == 1);
     assert(zeroCapacity.insert(first) == ArchiveInsertResult::Inserted);
-    assert(zeroCapacity.insert(second) == ArchiveInsertResult::Inserted);
+    assert(zeroCapacity.insert(second) == ArchiveInsertResult::Full);
     assert(zeroCapacity.size() == 1);
-    assert(zeroCapacity.at(0)->messageId == second.messageId);
+    assert(zeroCapacity.at(0)->messageId == first.messageId);
 
     return 0;
 }
