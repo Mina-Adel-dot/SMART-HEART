@@ -57,7 +57,10 @@ export async function verifyAccessIdentity(
     const issuer = issuerFor(env.ACCESS_TEAM_DOMAIN);
     if (claims.iss !== issuer) return null;
     const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
-    if (!audiences.includes(env.ACCESS_AUD)) return null;
+    const acceptedAudiences = env.ACCESS_AUD.split(",").map((value) => value.trim()).filter(Boolean);
+    if (!acceptedAudiences.length || !acceptedAudiences.some((audience) => audiences.includes(audience))) {
+      return null;
+    }
 
     const now = Math.floor(Date.now() / 1000);
     if (typeof claims.exp !== "number" || !Number.isFinite(claims.exp) || claims.exp <= now) return null;

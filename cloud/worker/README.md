@@ -21,10 +21,10 @@ Before remote use, create the D1 database and replace the placeholder `database_
 
 ## Cloudflare Access setup
 
-1. Create a self-hosted Access application protecting `/api/v1/*` and `/ws/owner/*` on the Worker hostname. Do not put `/api/devices/*` or `/ws/device/*` behind the interactive Access login: those device routes are authenticated by the Worker using the individual device credential.
+1. Create path-scoped self-hosted Access applications on the Worker hostname for `/`, `/api/v1/*`, and `/ws/owner/*`. Apply the same single-owner Email OTP Allow policy to each. Put the exact AUD tag from all three applications into `ACCESS_AUD` as a comma-separated list. The dashboard shell is protected at `/`; its static JS/CSS assets contain no owner data. Do not protect `/api/devices/*` or `/ws/device/*` with interactive Access: those device routes are authenticated by the Worker using the individual device credential.
 2. Enable Email OTP.
 3. Add an Allow policy for the one intended owner email only.
-4. Set `ACCESS_TEAM_DOMAIN` and the application's exact `ACCESS_AUD` as Worker secrets/vars.
+4. Set `ACCESS_TEAM_DOMAIN` and the comma-separated exact `ACCESS_AUD` values for the three owner-facing Access applications as Worker secrets/vars.
 5. Set `OWNER_BOOTSTRAP_SECRET` as a Worker secret.
 6. Keep the Access policy narrow; do not allow public sign-up or wildcard email domains.
 
