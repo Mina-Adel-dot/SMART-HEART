@@ -30,7 +30,7 @@ function sameOrigin(request: Request): boolean {
 }
 
 function deviceIdFromPath(pathname: string): string | null {
-  const match = pathname.match(/^\/(?:api\/v1\/|ws\/)devices\/([A-Za-z0-9_-]{1,64})(?:\/|$)/);
+  const match = pathname.match(/^\/(?:api\/v1\/|api\/|ws\/)devices\/([A-Za-z0-9_-]{1,64})(?:\/|$)/);
   return match?.[1] ?? null;
 }
 
