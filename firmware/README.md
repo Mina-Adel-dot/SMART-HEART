@@ -2,7 +2,7 @@
 
 **Status:** PlatformIO baseline builds successfully. Hardware integration remains pending physical board verification.
 
-Target: ESP32-2432S024R CYD, 240×320 display, no external PSRAM.
+Target: ESP32-2432S024R CYD, **landscape 320×240 logical display**, no external PSRAM.
 
 ## Current implementation
 
@@ -25,14 +25,15 @@ Target: ESP32-2432S024R CYD, 240×320 display, no external PSRAM.
 - RGB hardware output adapter with non-blocking animation
 - Wi-Fi provisioning and reconnect manager
 - Cloud Worker WebSocket client and command acknowledgement queue
-- display driver and partial-render UI engine
-- touch input abstraction
-- HOME / MOOD / ARCHIVE screens
+- landscape display driver and partial-render UI engine
+- touch input abstraction with rotation-aware coordinate transformation and calibration
+- HOME / INBOX / QUICK ACTIONS / LIGHTING / TIMELINE screens
 - bounded media downloader and SD archive
 - watchdog strategy and OTA update path
 
 ## Engineering rules
 
+- Device UI is landscape-first; baseline logical viewport is 320×240. Verify actual display rotation and touch mapping together on the physical board.
 - Keep UI, animation, and network operations non-blocking.
 - Keep hardware behind interfaces so business logic can be host-tested.
 - Avoid full-screen framebuffer assumptions.
@@ -40,6 +41,8 @@ Target: ESP32-2432S024R CYD, 240×320 display, no external PSRAM.
 - Do not enable RGB GPIO output until the LED driver circuit and pin assignments are verified.
 - Never log credentials, access tokens, or private URLs.
 - Physical behavior remains **HARDWARE PENDING** until tested on the actual board.
+
+See [Device Landscape UI Specification](../docs/ui/DEVICE-LANDSCAPE-UI.md) for the screen layout and interaction rules.
 
 ## Run native core tests
 
