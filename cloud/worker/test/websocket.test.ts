@@ -224,4 +224,27 @@ describe("SMART HEART WebSocket delivery", () => {
     }
   }, 10000);
 
+  it("closes an active device WebSocket during credential rotation", async () => {
+    await seedOwner();
+    const deviceId = `credential-rotation-${crypto.randomUUID()}`;
+    const device = await connectSocket(deviceId, "device");
+    try {
+      const closed = new Promise<CloseEvent>((resolve) => {
+        device.socket.addEventListener("close", resolve, { once: true });
+      });
+      const response = await exports.default.fetch(
+        `http://localhost/api/v1/devices/${deviceId}/credential/rotate`,
+        { method: "POST", headers: await ownerHeaders() },
+      );
+      expect(response.status).toBe(201);
+      const result = await response.json() as { credential: string; activeConnectionsDisconnected: boolean };
+      expect(result.credential).toBeTruthy();
+      expect(result.activeConnectionsDisconnected).toBe(true);
+      const closeEvent = await closed;
+      expect(closeEvent.code).toBe(4001);
+    } finally {
+      closeSocket(device.socket);
+    }
+  }, 10000);
+
 });
