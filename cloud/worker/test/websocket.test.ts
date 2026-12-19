@@ -5,7 +5,7 @@ import { ownerHeaders, seedDevice, seedOwner } from "./test-helpers";
 async function connectSocket(deviceId: string, role: "device" | "web") {
   const headers = role === "device"
     ? { Authorization: `Bearer ${await seedDevice(deviceId)}` }
-    : await ownerHeaders();
+    : ownerHeaders();
   const response = await exports.default.fetch(`http://localhost/ws/devices/${deviceId}`, {
     headers: { ...headers, Upgrade: "websocket" },
   });
@@ -23,14 +23,14 @@ async function connectSocket(deviceId: string, role: "device" | "web") {
 async function postMessage(deviceId: string, content: string) {
   return exports.default.fetch(`http://localhost/api/v1/devices/${deviceId}/messages`, {
     method: "POST",
-    headers: { ...(await ownerHeaders()), "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+    headers: { ...ownerHeaders(), "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
     body: JSON.stringify({ content }),
   });
 }
 
 async function getMessages(deviceId: string) {
   return exports.default.fetch(`http://localhost/api/v1/devices/${deviceId}/messages`, {
-    headers: await ownerHeaders(),
+    headers: ownerHeaders(),
   });
 }
 

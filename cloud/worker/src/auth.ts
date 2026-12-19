@@ -14,8 +14,13 @@ interface AccessClaims {
   email?: string;
 }
 
+interface AccessJwk extends JsonWebKey {
+  kid?: string;
+  kty?: string;
+}
+
 interface JwkSet {
-  keys: JsonWebKey[];
+  keys: AccessJwk[];
 }
 
 function decodeBase64Url(value: string): Uint8Array {
