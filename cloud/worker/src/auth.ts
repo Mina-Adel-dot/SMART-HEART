@@ -62,8 +62,8 @@ export async function verifyAccessIdentity(
 
     const now = Math.floor(Date.now() / 1000);
     if (typeof claims.exp !== "number" || claims.exp <= now) return null;
+    if (typeof claims.iat !== "number" || claims.iat > now + 60) return null;
     if (typeof claims.nbf === "number" && claims.nbf > now) return null;
-    if (typeof claims.iat === "number" && claims.iat > now + 60) return null;
 
     const jwksResponse = await fetch(`${issuer}/cdn-cgi/access/certs`, {
       headers: { Accept: "application/json" },

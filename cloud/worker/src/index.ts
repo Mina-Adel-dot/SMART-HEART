@@ -24,6 +24,11 @@ function json(data: unknown, status = 200): Response {
   });
 }
 
+function sameOrigin(request: Request): boolean {
+  const origin = request.headers.get("Origin");
+  return !origin || origin === new URL(request.url).origin;
+}
+
 function deviceIdFromPath(pathname: string): string | null {
   const match = pathname.match(/^\/(?:api\/v1\/|ws\/)devices\/([A-Za-z0-9_-]{1,64})(?:\/|$)/);
   return match?.[1] ?? null;
@@ -48,6 +53,7 @@ export default {
     }
 
     if (url.pathname === "/api/v1/auth/bootstrap" && request.method === "POST") {
+      if (!sameOrigin(request)) return json({ error: "cross_origin_request_denied" }, 403);
       const email = await verifyAccessIdentity(request, env);
       const suppliedSecret = request.headers.get("X-Owner-Bootstrap-Secret") ?? "";
       if (!email || !env.OWNER_BOOTSTRAP_SECRET ||
@@ -69,6 +75,9 @@ export default {
     }
 
     if (url.pathname.startsWith("/api/v1/")) {
+      if (request.method !== "GET" && !sameOrigin(request)) {
+        return json({ error: "cross_origin_request_denied" }, 403);
+      }
       const ownerEmail = await requireOwner(request, env);
       if (ownerEmail instanceof Response) return ownerEmail;
 
@@ -117,6 +126,28 @@ export default {
       }
       if (!await ownerOwnsDevice(env, ownerEmail, deviceId)) {
         return json({ error: "device_not_found" }, 404);
+      }
+
+      if (url.pathname === `/api/v1/devices/${deviceId}/credential/rotate` && request.method === "POST") {
+        const credential = randomToken();
+        const credentialHash = await sha256Hex(credential);
+        await env.DB.prepare(
+          `UPDATE devices
+           SET credential_hash = ?, credential_version = credential_version + 1, last_seen_at = NULL
+           WHERE id = ? AND revoked_at IS NULL`,
+        ).bind(credentialHash, deviceId).run();
+        return json({
+          device: { id: deviceId },
+          credential,
+          credentialNotice: "The previous credential is now invalid. Store this new credential securely; it is shown only once.",
+        }, 201);
+      }
+
+      if (url.pathname === `/api/v1/devices/${deviceId}/revoke` && request.method === "POST") {
+        await env.DB.prepare(
+          "UPDATE devices SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL",
+        ).bind(new Date().toISOString(), deviceId).run();
+        return json({ device: { id: deviceId, status: "revoked" } });
       }
 
       if (url.pathname === `/api/v1/devices/${deviceId}/messages`) {
