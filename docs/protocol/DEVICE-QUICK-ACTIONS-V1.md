@@ -15,6 +15,33 @@ The device has a small touchscreen and does not accept free-text input. It sends
 
 The server catalog is authoritative. Unknown action identifiers and unsupported catalog versions are rejected. Do not send message text from the device.
 
+## Fetching the current catalog
+
+The authenticated device may fetch the server-owned catalog before rendering quick-action buttons:
+
+```http
+GET /api/devices/{deviceId}/quick-actions
+Authorization: Bearer <DEVICE_TOKEN>
+```
+
+Response:
+
+```json
+{
+  "schemaVersion": 1,
+  "catalogVersion": 1,
+  "quickActions": [
+    { "id": "thinking_of_you", "label": "Thinking of you" },
+    { "id": "miss_you", "label": "I miss you" },
+    { "id": "thank_you", "label": "Thank you" },
+    { "id": "good_night", "label": "Good night" },
+    { "id": "send_message", "label": "Message me" }
+  ]
+}
+```
+
+This endpoint requires the device token; the owner API token is not accepted. The label is presentation text only. The server still resolves the action ID to the authoritative message content.
+
 ## Device to Cloud WebSocket frame
 
 The device must connect using the authenticated `device` WebSocket role and send:
