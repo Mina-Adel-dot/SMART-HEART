@@ -50,6 +50,7 @@ export default {
 
     const isWebSocket = url.pathname === `/ws/devices/${deviceId}`;
     const isMessagesRoute = url.pathname === `/api/devices/${deviceId}/messages`;
+    const isQuickActionsRoute = url.pathname === `/api/devices/${deviceId}/quick-actions`;
 
     if (isWebSocket) {
       const role = url.searchParams.get("role");
@@ -90,6 +91,24 @@ export default {
       const headers = new Headers(request.headers);
       headers.set("X-SH-Device-Id", deviceId);
       return stub.fetch(new Request(request, { headers }));
+    }
+
+    if (isQuickActionsRoute) {
+      if (request.method !== "GET") {
+        return json({ error: "method_not_allowed" }, 405);
+      }
+      if (!authorized(request, env.DEVICE_TOKEN)) {
+        return json({ error: "unauthorized" }, env.DEVICE_TOKEN ? 401 : 503);
+      }
+
+      const id = env.DEVICE_ROOMS.idFromName(deviceId);
+      const stub = env.DEVICE_ROOMS.get(id);
+      const headers = new Headers(request.headers);
+      headers.set("X-SH-Device-Id", deviceId);
+      headers.set("X-SH-Client-Role", "device");
+      const catalogUrl = new URL(request.url);
+      catalogUrl.pathname = "/quick-actions";
+      return stub.fetch(new Request(catalogUrl, { method: "GET", headers }));
     }
 
     return json({ error: "not_found" }, 404);
