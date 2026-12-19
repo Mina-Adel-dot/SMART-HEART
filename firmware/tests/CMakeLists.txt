@@ -128,3 +128,17 @@ add_test(NAME incoming_message_handler COMMAND incoming_message_handler_test)
 add_test(NAME message_archive COMMAND message_archive_test)
 add_test(NAME lighting_engine COMMAND lighting_test)
 add_test(NAME lighting_controller COMMAND lighting_controller_test)
+
+add_executable(device_protocol_dispatcher_test
+    device_protocol_dispatcher_test.cpp
+    ../src/device_protocol_dispatcher.cpp
+    ../src/incoming_message_handler.cpp
+    ../src/quick_action_outbox.cpp
+    ../src/quick_action_queue.cpp
+    ../src/message.cpp
+)
+
+target_include_directories(device_protocol_dispatcher_test PRIVATE ../include)
+target_compile_features(device_protocol_dispatcher_test PRIVATE cxx_std_11)
+target_compile_options(device_protocol_dispatcher_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+add_test(NAME device_protocol_dispatcher COMMAND device_protocol_dispatcher_test)
