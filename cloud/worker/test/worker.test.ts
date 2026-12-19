@@ -187,4 +187,24 @@ describe("SMART HEART Cloud Worker", () => {
     expect(await response.json()).toEqual({ error: "cross_origin_request_denied" });
   });
 
+  it("rejects oversized message request bodies", async () => {
+    await seedOwner();
+    const deviceId = `oversized-${crypto.randomUUID()}`;
+    await seedDevice(deviceId);
+    const response = await exports.default.fetch(
+      `http://localhost/api/v1/devices/${deviceId}/messages`,
+      {
+        method: "POST",
+        headers: {
+          ...(await ownerHeaders()),
+          "Content-Type": "application/json",
+          "Idempotency-Key": crypto.randomUUID(),
+        },
+        body: " ".repeat(16_385),
+      },
+    );
+    expect(response.status).toBe(413);
+    expect(await response.json()).toEqual({ error: "request_body_too_large" });
+  });
+
 });
