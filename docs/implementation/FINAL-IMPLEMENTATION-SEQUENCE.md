@@ -107,3 +107,33 @@ Production Cloudflare deployment requires the real account, domain, D1 database 
 ## Definition of done
 
 SMART HEART is production-ready only when all applicable phases pass on the exact release commit, production Cloudflare configuration is verified, physical hardware tests pass, SD recovery is demonstrated, OTA authenticity/rollback is proven, and release/rollback documentation is complete.
+
+
+## Zero-cost and final-product engineering policy
+
+- The project is developed and deployed using free plans and open-source tools wherever feasible.
+- Before adopting any hosted service, library, CI runner, domain, storage product or deployment feature, record its free-tier limits, quotas, retention rules and any likely paid trigger.
+- Do not enable billing, paid upgrades, paid add-ons or usage-based services without explicit owner approval.
+- Prefer local development, reproducible builds, automated tests and open formats to reduce vendor lock-in.
+- Free-tier constraints must not justify insecure TLS, weak authentication, disabled validation, skipped backups or misleading readiness claims.
+- If a free-tier limit blocks a required production capability, document the constraint and evaluate a genuinely free alternative before proposing a paid option.
+- Treat the current implementation as the intended final product architecture. Temporary test doubles may exist only in tests; production paths must use real implementations and must not be marked complete until verified.
+- Every feature must have acceptance criteria, automated tests where practical, security and failure-path review, documentation, and evidence from the exact commit.
+- Distinguish code-complete, CI-verified, locally verified, cloud-deployed and physically verified states. Never collapse these into a single "done" status.
+
+## Current verified execution checkpoint — 2026-12-20
+
+- [x] Commit `786e8d9a13676fa506868097adffdae4ded3d780` is on `codex/connected-memory-implementation`.
+- [x] GitHub Actions run `50549182423` ("ESP32 PlatformIO Build", run 7) completed with conclusion `success` for that commit.
+- [ ] Owner-local PlatformIO build confirmation is still pending.
+- [ ] Runtime composition, Wi-Fi provisioning, secure NVS credential storage, inbound frame parsing, authenticated quick-action acceptance handling and durable non-SD message storage remain unimplemented integration work.
+- [ ] No physical firmware flash or production Cloud deployment has been performed by this checkpoint.
+
+## Immediate next implementation sequence
+
+1. Define and test a strict, bounded protocol-frame decoder/dispatcher against the existing Cloud Worker message, acknowledgement and quick-action-acceptance schemas.
+2. Add a production-intended non-SD persistent storage adapter using the ESP32 filesystem/NVS capabilities, with atomic replacement, schema versioning and recovery tests.
+3. Add secure device configuration provisioning and storage without logging or committing credentials; keep CA trust material explicit and verifiable.
+4. Compose Wi-Fi, WSS transport, protocol dispatcher, durable inbound store and outbound queue into a non-blocking runtime with reconnect and replay behavior.
+5. Add cross-layer contract tests against the Worker protocol before enabling physical transmission.
+6. Keep the SD archive implementation deferred to Phase 7 as specified above.
