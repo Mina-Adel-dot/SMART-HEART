@@ -51,7 +51,7 @@ Content-Type: application/json
 { "displayName": "SMART HEART" }
 ```
 
-The response contains a device ID and a random device credential exactly once. Store the credential securely in device provisioning. The database stores only its SHA-256 hash. Do not put it in source control, a URL, or browser code.
+The response contains a device ID and a random device credential exactly once. Store the credential securely in device provisioning. The database stores only its SHA-256 hash. Do not put it in source control, a URL, or browser code. Credential rotation and revocation close existing device WebSocket connections around the credential-state change. The lifecycle response includes `activeConnectionsDisconnected`; verify it is `true` before treating the operation as fully complete.
 
 ## API routes
 
@@ -63,6 +63,12 @@ The response contains a device ID and a random device credential exactly once. S
 - `GET|POST /api/v1/devices/{deviceId}/messages` — owner-authorized message history/creation.
 - `GET /api/devices/{deviceId}/quick-actions` — device-credential-only catalog.
 - `GET /ws/owner/devices/{deviceId}` — owner WebSocket protected by Access JWT and D1 ownership check.\n- `GET /ws/device/devices/{deviceId}` — device WebSocket; excluded from Access login and protected by the individual device credential.
+
+## Transport limits and credential lifecycle
+
+- Owner message request bodies are limited to 16 KiB before JSON parsing.
+- Device WebSocket inbound frames are limited to 8 KiB; binary frames are rejected.
+- Device credential rotation and revocation close active device WebSocket sessions. If the lifecycle response reports `activeConnectionsDisconnected: false`, verify the connection is closed before relying on the change.
 
 ## Release gates
 
