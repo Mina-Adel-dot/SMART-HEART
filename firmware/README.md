@@ -13,6 +13,7 @@ Target: ESP32-2432S024R CYD, **landscape 320×240 logical display**, no external
 - Platform-independent binary message codec (SHM1) with strict bounds, validation, and corruption/truncation rejection.
 - Platform-independent archive snapshot codec (SHAR) with record framing, CRC32 integrity checks, and restore validation.
 - Bounded outbound quick-action queue with atomic storage persistence, stable event IDs, catalog-v1 validation, CRC32-protected snapshots, and protocol-v1 JSON frame encoding.
+- Transport-independent quick-action outbox that sends the oldest queued event and retains it after send failure or successful socket write until an authenticated Cloud acceptance is validated by the network adapter and acknowledged to the queue.
 - Hardware-independent RGB lighting effects and 8-bit PWM level conversion.
 - Hardware-independent lighting controller with non-blocking time-based updates.
 - Main runtime starts a RubyRed breathing effect and reports calculated RGB levels once per second over Serial.
@@ -24,7 +25,7 @@ Target: ESP32-2432S024R CYD, **landscape 320×240 logical display**, no external
 - persistent message storage adapter (the current archive is RAM-only)
 - RGB hardware output adapter with non-blocking animation
 - Wi-Fi provisioning and reconnect manager
-- Cloud Worker WebSocket client and command acknowledgement queue
+- Cloud Worker WebSocket client, authenticated acceptance-frame validation, and command acknowledgement integration
 - landscape display driver and partial-render UI engine
 - touch input abstraction with rotation-aware coordinate transformation and calibration
 - HOME / INBOX / QUICK ACTIONS / LIGHTING / TIMELINE screens
