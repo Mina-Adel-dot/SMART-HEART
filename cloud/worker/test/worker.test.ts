@@ -3,6 +3,7 @@ import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 
 const API_TOKEN = "smart-heart-test-api-token";
+const DEVICE_TOKEN = "smart-heart-test-device-token";
 
 function createMessage(
   deviceId: string,
@@ -47,6 +48,42 @@ describe("SMART HEART Cloud Worker", () => {
       status: "ok",
       protocolVersion: 1,
     });
+  });
+
+  it("serves the versioned quick-action catalog only to the device token", async () => {
+    const deviceId = `catalog-${crypto.randomUUID()}`;
+    const authorizedResponse = await exports.default.fetch(
+      `http://localhost/api/devices/${deviceId}/quick-actions`,
+      {
+        headers: {
+          Authorization: `Bearer ${DEVICE_TOKEN}`,
+        },
+      }
+    );
+
+    expect(authorizedResponse.status).toBe(200);
+    expect(await authorizedResponse.json()).toEqual({
+      schemaVersion: 1,
+      catalogVersion: 1,
+      quickActions: [
+        { id: "thinking_of_you", label: "Thinking of you" },
+        { id: "miss_you", label: "I miss you" },
+        { id: "thank_you", label: "Thank you" },
+        { id: "good_night", label: "Good night" },
+        { id: "send_message", label: "Message me" },
+      ],
+    });
+
+    const ownerTokenResponse = await exports.default.fetch(
+      `http://localhost/api/devices/${deviceId}/quick-actions`,
+      {
+        headers: {
+          Authorization: `Bearer ${API_TOKEN}`,
+        },
+      }
+    );
+    expect(ownerTokenResponse.status).toBe(401);
+    expect(await ownerTokenResponse.json()).toEqual({ error: "unauthorized" });
   });
 
   it("rejects message requests without API authorization", async () => {
