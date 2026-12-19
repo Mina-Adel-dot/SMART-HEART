@@ -61,6 +61,15 @@ target_include_directories(archive_storage_test PRIVATE ../include)
 target_compile_features(archive_storage_test PRIVATE cxx_std_11)
 target_compile_options(archive_storage_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
 
+add_executable(quick_action_queue_test
+    quick_action_queue_test.cpp
+    ../src/quick_action_queue.cpp
+    ../src/message.cpp
+)
+target_include_directories(quick_action_queue_test PRIVATE ../include)
+target_compile_features(quick_action_queue_test PRIVATE cxx_std_11)
+target_compile_options(quick_action_queue_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+
 add_executable(archive_codec_test
     archive_codec_test.cpp
     ../src/message.cpp
@@ -77,6 +86,7 @@ add_test(NAME message_validation COMMAND message_test)
 add_test(NAME message_codec COMMAND message_codec_test)
 add_test(NAME archive_codec COMMAND archive_codec_test)
 add_test(NAME archive_storage COMMAND archive_storage_test)
+add_test(NAME quick_action_queue COMMAND quick_action_queue_test)
 add_test(NAME message_archive COMMAND message_archive_test)
 add_test(NAME lighting_engine COMMAND lighting_test)
 add_test(NAME lighting_controller COMMAND lighting_controller_test)
