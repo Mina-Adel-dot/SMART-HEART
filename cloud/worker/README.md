@@ -1,6 +1,6 @@
 # SMART HEART Cloud Worker
 
-The Worker is the authorization boundary for owner and device traffic. Owner sign-in is delegated to Cloudflare Access Email OTP; the Worker verifies Access JWTs itself and checks the singleton owner identity in D1. Devices use independent credentials stored as SHA-256 hashes in D1.
+The Worker is the authorization boundary for owner and device traffic. Owner sign-in is delegated to Cloudflare Access Email OTP; the Worker verifies Access JWTs itself and checks the singleton owner identity in D1. Devices use independent credentials stored as SHA-256 hashes in D1. The same Worker serves the owner dashboard from `web-app/public`, keeping browser API and WebSocket traffic same-origin.
 
 ## Local setup
 

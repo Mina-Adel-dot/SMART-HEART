@@ -15,3 +15,9 @@ class_name = "DeviceRoom"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["DeviceRoom"]
+
+[assets]
+directory = "../web-app/public"
+binding = "ASSETS"
+run_worker_first = true
+not_found_handling = "single-page-application"

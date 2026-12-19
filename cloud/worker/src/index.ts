@@ -13,6 +13,7 @@ export { DeviceRoom };
 
 interface Env extends AuthEnv {
   DEVICE_ROOMS: DurableObjectNamespace;
+  ASSETS: Fetcher;
 }
 
 const DEVICE_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
@@ -161,6 +162,10 @@ export default {
         return stub.fetch(new Request(internalUrl, { method: request.method, headers, body: request.body }));
       }
       return json({ error: "not_found" }, 404);
+    }
+
+    if (!url.pathname.startsWith("/api/") && !url.pathname.startsWith("/ws/")) {
+      return env.ASSETS.fetch(request);
     }
 
     const deviceId = deviceIdFromPath(url.pathname);
