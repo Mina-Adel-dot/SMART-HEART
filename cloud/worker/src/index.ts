@@ -1,11 +1,18 @@
 import { DeviceRoom } from "./device-room";
+import {
+  constantTimeEqual,
+  deviceFor,
+  ownerEmailFor,
+  ownerOwnsDevice,
+  sha256Hex,
+  verifyAccessIdentity,
+  type AuthEnv,
+} from "./auth";
 
 export { DeviceRoom };
 
-interface Env {
+interface Env extends AuthEnv {
   DEVICE_ROOMS: DurableObjectNamespace;
-  API_TOKEN: string;
-  DEVICE_TOKEN: string;
 }
 
 const DEVICE_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
@@ -13,26 +20,23 @@ const DEVICE_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 function json(data: unknown, status = 200): Response {
   return Response.json(data, {
     status,
-    headers: { "Cache-Control": "no-store" },
+    headers: { "Cache-Control": "no-store", "Pragma": "no-cache" },
   });
 }
 
-function authorized(request: Request, expected: string | undefined): boolean {
-  if (!expected) return false;
-  const supplied = request.headers.get("Authorization") ?? "";
-  const expectedHeader = `Bearer ${expected}`;
-  if (supplied.length !== expectedHeader.length) return false;
-
-  let difference = 0;
-  for (let index = 0; index < supplied.length; index += 1) {
-    difference |= supplied.charCodeAt(index) ^ expectedHeader.charCodeAt(index);
-  }
-  return difference === 0;
+function deviceIdFromPath(pathname: string): string | null {
+  const match = pathname.match(/^\/(?:api\/v1\/|ws\/)devices\/([A-Za-z0-9_-]{1,64})(?:\/|$)/);
+  return match?.[1] ?? null;
 }
 
-function deviceIdFromPath(pathname: string): string | null {
-  const match = pathname.match(/^\/(?:api\/|ws\/)?devices\/([A-Za-z0-9_-]{1,64})(?:\/|$)/);
-  return match?.[1] ?? null;
+function randomToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function requireOwner(request: Request, env: Env): Promise<string | Response> {
+  const email = await ownerEmailFor(request, env);
+  return email ?? json({ error: "unauthorized" }, 401);
 }
 
 export default {
@@ -43,31 +47,123 @@ export default {
       return json({ service: "smart-heart-cloud", status: "ok", protocolVersion: 1 });
     }
 
+    if (url.pathname === "/api/v1/auth/bootstrap" && request.method === "POST") {
+      const email = await verifyAccessIdentity(request, env);
+      const suppliedSecret = request.headers.get("X-Owner-Bootstrap-Secret") ?? "";
+      if (!email || !env.OWNER_BOOTSTRAP_SECRET ||
+          !constantTimeEqual(suppliedSecret, env.OWNER_BOOTSTRAP_SECRET)) {
+        return json({ error: "unauthorized" }, 401);
+      }
+      const existing = await env.DB.prepare(
+        "SELECT id FROM owner_accounts WHERE id = 1 LIMIT 1",
+      ).first<{ id: number }>();
+      if (existing) return json({ error: "owner_already_initialized" }, 409);
+      try {
+        await env.DB.prepare(
+          "INSERT INTO owner_accounts (id, email, created_at) VALUES (1, ?, ?)",
+        ).bind(email, new Date().toISOString()).run();
+      } catch {
+        return json({ error: "owner_bootstrap_conflict" }, 409);
+      }
+      return json({ owner: { email }, status: "initialized" }, 201);
+    }
+
+    if (url.pathname.startsWith("/api/v1/")) {
+      const ownerEmail = await requireOwner(request, env);
+      if (ownerEmail instanceof Response) return ownerEmail;
+
+      if (url.pathname === "/api/v1/auth/me" && request.method === "GET") {
+        return json({ owner: { email: ownerEmail } });
+      }
+
+      if (url.pathname === "/api/v1/devices" && request.method === "GET") {
+        const result = await env.DB.prepare(
+          `SELECT id, display_name AS displayName, created_at AS createdAt,
+                  last_seen_at AS lastSeenAt
+           FROM devices WHERE owner_id = 1 AND revoked_at IS NULL ORDER BY created_at ASC`,
+        ).all();
+        return json({ devices: result.results ?? [] });
+      }
+
+      if (url.pathname === "/api/v1/devices" && request.method === "POST") {
+        let body: unknown;
+        try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
+        if (!body || typeof body !== "object" ||
+            typeof (body as Record<string, unknown>).displayName !== "string") {
+          return json({ error: "invalid_device_payload" }, 400);
+        }
+        const displayName = ((body as { displayName: string }).displayName).trim();
+        if (!displayName || displayName.length > 80) {
+          return json({ error: "invalid_device_name" }, 400);
+        }
+        const deviceId = crypto.randomUUID().replace(/-/g, "");
+        const credential = randomToken();
+        const credentialHash = await sha256Hex(credential);
+        await env.DB.prepare(
+          `INSERT INTO devices
+           (id, owner_id, display_name, credential_hash, created_at)
+           VALUES (?, 1, ?, ?, ?)`,
+        ).bind(deviceId, displayName, credentialHash, new Date().toISOString()).run();
+        return json({
+          device: { id: deviceId, displayName },
+          credential,
+          credentialNotice: "Store this credential securely; it is shown only once.",
+        }, 201);
+      }
+
+      const deviceId = deviceIdFromPath(url.pathname);
+      if (!deviceId || !DEVICE_ID_PATTERN.test(deviceId)) {
+        return json({ error: "not_found" }, 404);
+      }
+      if (!await ownerOwnsDevice(env, ownerEmail, deviceId)) {
+        return json({ error: "device_not_found" }, 404);
+      }
+
+      if (url.pathname === `/api/v1/devices/${deviceId}/messages`) {
+        const id = env.DEVICE_ROOMS.idFromName(deviceId);
+        const stub = env.DEVICE_ROOMS.get(id);
+        const headers = new Headers(request.headers);
+        headers.set("X-SH-Device-Id", deviceId);
+        headers.set("X-SH-Client-Role", "web");
+        const internalUrl = new URL(request.url);
+        internalUrl.pathname = "/messages";
+        return stub.fetch(new Request(internalUrl, { method: request.method, headers, body: request.body }));
+      }
+      return json({ error: "not_found" }, 404);
+    }
+
     const deviceId = deviceIdFromPath(url.pathname);
     if (!deviceId || !DEVICE_ID_PATTERN.test(deviceId)) {
       return json({ error: "not_found" }, 404);
     }
 
-    const isWebSocket = url.pathname === `/ws/devices/${deviceId}`;
-    const isMessagesRoute = url.pathname === `/api/devices/${deviceId}/messages`;
-    const isQuickActionsRoute = url.pathname === `/api/devices/${deviceId}/quick-actions`;
+    if (url.pathname === `/api/devices/${deviceId}/quick-actions`) {
+      if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
+      if (!await deviceFor(request, env, deviceId)) return json({ error: "unauthorized" }, 401);
+      const id = env.DEVICE_ROOMS.idFromName(deviceId);
+      const stub = env.DEVICE_ROOMS.get(id);
+      const headers = new Headers(request.headers);
+      headers.set("X-SH-Device-Id", deviceId);
+      headers.set("X-SH-Client-Role", "device");
+      const catalogUrl = new URL(request.url);
+      catalogUrl.pathname = "/quick-actions";
+      return stub.fetch(new Request(catalogUrl, { method: "GET", headers }));
+    }
 
-    if (isWebSocket) {
-      const role = url.searchParams.get("role");
+    if (url.pathname === `/ws/devices/${deviceId}`) {
       if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
         return json({ error: "websocket_upgrade_required" }, 426);
       }
 
-      if (role === "device") {
-        if (!authorized(request, env.DEVICE_TOKEN)) {
-          return json({ error: "unauthorized" }, env.DEVICE_TOKEN ? 401 : 503);
-        }
-      } else if (role === "web") {
-        if (!authorized(request, env.API_TOKEN)) {
-          return json({ error: "unauthorized" }, env.API_TOKEN ? 401 : 503);
-        }
+      let role: "device" | "web";
+      if (await deviceFor(request, env, deviceId)) {
+        role = "device";
       } else {
-        return json({ error: "invalid_role" }, 400);
+        const ownerEmail = await ownerEmailFor(request, env);
+        if (!ownerEmail || !await ownerOwnsDevice(env, ownerEmail, deviceId)) {
+          return json({ error: "unauthorized" }, 401);
+        }
+        role = "web";
       }
 
       const id = env.DEVICE_ROOMS.idFromName(deviceId);
@@ -79,36 +175,6 @@ export default {
       roomUrl.pathname = "/ws";
       roomUrl.search = "";
       return stub.fetch(new Request(roomUrl, { method: "GET", headers }));
-    }
-
-    if (isMessagesRoute) {
-      if (!authorized(request, env.API_TOKEN)) {
-        return json({ error: "unauthorized" }, env.API_TOKEN ? 401 : 503);
-      }
-
-      const id = env.DEVICE_ROOMS.idFromName(deviceId);
-      const stub = env.DEVICE_ROOMS.get(id);
-      const headers = new Headers(request.headers);
-      headers.set("X-SH-Device-Id", deviceId);
-      return stub.fetch(new Request(request, { headers }));
-    }
-
-    if (isQuickActionsRoute) {
-      if (request.method !== "GET") {
-        return json({ error: "method_not_allowed" }, 405);
-      }
-      if (!authorized(request, env.DEVICE_TOKEN)) {
-        return json({ error: "unauthorized" }, env.DEVICE_TOKEN ? 401 : 503);
-      }
-
-      const id = env.DEVICE_ROOMS.idFromName(deviceId);
-      const stub = env.DEVICE_ROOMS.get(id);
-      const headers = new Headers(request.headers);
-      headers.set("X-SH-Device-Id", deviceId);
-      headers.set("X-SH-Client-Role", "device");
-      const catalogUrl = new URL(request.url);
-      catalogUrl.pathname = "/quick-actions";
-      return stub.fetch(new Request(catalogUrl, { method: "GET", headers }));
     }
 
     return json({ error: "not_found" }, 404);

@@ -1,102 +1,69 @@
-# SMART HEART Cloudflare Worker
+# SMART HEART Cloud Worker
 
-**Status:** Initial implementation committed; local runtime tests pending.
-
-## Prerequisites
-
-- Node.js 20 or later
-- npm
-- A Cloudflare account is only needed for deployment; local development uses Wrangler.
+The Worker is the authorization boundary for owner and device traffic. Owner sign-in is delegated to Cloudflare Access Email OTP; the Worker verifies Access JWTs itself and checks the singleton owner identity in D1. Devices use independent credentials stored as SHA-256 hashes in D1.
 
 ## Local setup
 
-From this directory:
-
 ```powershell
-npm install
+npm ci
 Copy-Item .dev.vars.example .dev.vars
 ```
 
-Replace both placeholder values in `.dev.vars` with separate long random secrets. Do not commit `.dev.vars`.
+Fill `.dev.vars` with a Cloudflare Access team domain, exact Access application AUD tag, and a long random bootstrap secret. A local test environment can exercise unauthenticated rejection paths; successful owner/device flows require signed Access JWTs and a migrated D1 database.
 
-Start the local Worker:
-
-```powershell
-npm run dev
-```
-
-Health check:
+## D1 migration
 
 ```powershell
-Invoke-RestMethod http://localhost:8787/health
+npx wrangler d1 migrations apply smart-heart-db --local
 ```
 
-Create a message (use the API_TOKEN value from your local .dev.vars):
+Before remote use, create the D1 database and replace the placeholder `database_id` in `wrangler.toml` with the actual ID, then apply migrations remotely. Never deploy with the placeholder ID.
 
-```powershell
-$headers = @{ Authorization = "Bearer YOUR_API_TOKEN"; "Idempotency-Key" = [guid]::NewGuid().ToString() }
-$body = @{ sender = "Mina"; content = "Every message brings you closer." } | ConvertTo-Json
-Invoke-RestMethod -Method Post -Uri http://localhost:8787/api/devices/demo-heart/messages -Headers $headers -ContentType "application/json" -Body $body
+## Cloudflare Access setup
+
+1. Create a self-hosted Access application covering the Worker API hostname and WebSocket endpoint.
+2. Enable Email OTP.
+3. Add an Allow policy for the one intended owner email only.
+4. Set `ACCESS_TEAM_DOMAIN` and the application's exact `ACCESS_AUD` as Worker secrets/vars.
+5. Set `OWNER_BOOTSTRAP_SECRET` as a Worker secret.
+6. Keep the Access policy narrow; do not allow public sign-up or wildcard email domains.
+
+## One-time owner bootstrap
+
+After signing in through Access, call:
+
+```http
+POST /api/v1/auth/bootstrap
+Cf-Access-Jwt-Assertion: <Cloudflare Access JWT>
+X-Owner-Bootstrap-Secret: <one-time bootstrap secret>
 ```
 
-List the latest messages:
+The first successful call creates the singleton owner record. Later bootstrap calls return HTTP 409.
 
-```powershell
-Invoke-RestMethod http://localhost:8787/api/devices/demo-heart/messages -Headers $headers
+## Device provisioning
+
+Authenticated owner request:
+
+```http
+POST /api/v1/devices
+Content-Type: application/json
+
+{ "displayName": "SMART HEART" }
 ```
 
-## Routes
+The response contains a device ID and a random device credential exactly once. Store the credential securely in device provisioning. The database stores only its SHA-256 hash. Do not put it in source control, a URL, or browser code.
 
-- `GET /health` — process health.
-- `POST /api/devices/{deviceId}/messages` — validate and persist a message command.
-- `GET /api/devices/{deviceId}/messages` — retrieve up to 100 recent messages.
-- `GET /ws/devices/{deviceId}?role=device` — device WebSocket; requires `DEVICE_TOKEN`.
-- `GET /ws/devices/{deviceId}?role=web` — web-side WebSocket; requires `API_TOKEN`.
+## API routes
 
-The browser must not contain either secret. The web API token is for local/server-side integration only. A real web login/session and per-device credential provisioning are required before public deployment. The current single DEVICE_TOKEN is a local MVP gate, not the final per-device identity design.
+- `GET /health` — public process health.
+- `POST /api/v1/auth/bootstrap` — one-time owner initialization.
+- `GET /api/v1/auth/me` — verified owner identity.
+- `GET /api/v1/devices` — devices bound to the owner.
+- `POST /api/v1/devices` — provision a device; credential is returned once.
+- `GET|POST /api/v1/devices/{deviceId}/messages` — owner-authorized message history/creation.
+- `GET /api/devices/{deviceId}/quick-actions` — device-credential-only catalog.
+- `GET /ws/devices/{deviceId}` — role derived from owner Access JWT or device credential; no role query parameter.
 
-## WebSocket frames
+## Release gates
 
-Device command:
-
-```json
-{
-  "type": "command.message",
-  "payload": {
-    "schemaVersion": 1,
-    "eventId": "generated-uuid",
-    "deviceId": "demo-heart",
-    "messageId": "generated-uuid",
-    "createdAt": "2026-12-08T12:00:00.000Z",
-    "sender": "Mina",
-    "content": "Hello",
-    "delivery": "pending"
-  }
-}
-```
-
-Device acknowledgement:
-
-```json
-{
-  "type": "ack",
-  "payload": {
-    "schemaVersion": 1,
-    "eventId": "the-original-command-eventId",
-    "deviceId": "demo-heart",
-    "receivedAt": "2026-12-08T12:00:01.000Z",
-    "status": "accepted"
-  }
-}
-```
-
-Valid ACK statuses: `accepted`, `rejected`, `applied`, `failed`.
-
-## Important limitations
-
-- Authentication is a temporary single-device development gate. Do not deploy publicly with shared prototype credentials.
-- The Worker persists commands before delivery. Pending commands are replayed when a device reconnects.
-- The first implementation supports text messages only. Mood/pulse state and R2 media transfer are not implemented yet.
-- WebSocket delivery is best-effort; the persisted command list is the recovery source.
-- ESP32 WSS/TLS, reconnect behavior, and memory use remain **HARDWARE PENDING**.
-- No automated test or successful deployment is claimed yet.
+The branch is not deployable until the D1 migration is applied remotely, Access and secrets are configured, a real owner bootstrap and device provisioning are completed, and live authorization tests pass. Never commit secrets or claim the physical device is connected based only on Worker tests.

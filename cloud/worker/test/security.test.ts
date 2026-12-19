@@ -1,125 +1,51 @@
-﻿import { exports } from "cloudflare:workers";
+import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 
-const API_TOKEN = "smart-heart-test-api-token";
-const DEVICE_TOKEN = "smart-heart-test-device-token";
-
-function postMessage(
-  deviceId: string,
-  body: string,
-  idempotencyKey?: string
-) {
-  const headers = new Headers({
-    Authorization: `Bearer ${API_TOKEN}`,
-    "Content-Type": "application/json",
-  });
-
-  if (idempotencyKey) {
-    headers.set("Idempotency-Key", idempotencyKey);
-  }
-
-  return exports.default.fetch(
-    `http://localhost/api/devices/${deviceId}/messages`,
-    {
-      method: "POST",
-      headers,
-      body,
-    }
-  );
-}
-
-describe("SMART HEART API validation and security", () => {
-  it("rejects invalid JSON", async () => {
-    const response = await postMessage("validation-test", "{");
-
-    expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({
-      error: "invalid_json",
+describe("SMART HEART production authentication boundary", () => {
+  it("keeps health public without exposing owner or device data", async () => {
+    const response = await exports.default.fetch("http://localhost/health");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      service: "smart-heart-cloud",
+      status: "ok",
     });
   });
 
-  it("rejects an empty message", async () => {
-    const response = await postMessage(
-      "validation-test",
-      JSON.stringify({ content: "   " }),
-      crypto.randomUUID()
-    );
-
-    expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({
-      error: "invalid_message_payload",
-    });
-  });
-
-  it("rejects a message longer than 2000 characters", async () => {
-    const response = await postMessage(
-      "validation-test",
-      JSON.stringify({ content: "A".repeat(2001) }),
-      crypto.randomUUID()
-    );
-
-    expect(response.status).toBe(400);
-  });
-
-  it("requires a valid idempotency key", async () => {
-    const response = await postMessage(
-      "validation-test",
-      JSON.stringify({ content: "Valid message" }),
-      "invalid-key"
-    );
-
-    expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({
-      error: "valid_idempotency_key_required",
-    });
-  });
-
-  it("requires a WebSocket upgrade", async () => {
-    const response = await exports.default.fetch(
-      "http://localhost/ws/devices/validation-test?role=device",
-      {
-        headers: {
-          Authorization: `Bearer ${DEVICE_TOKEN}`,
-        },
-      }
-    );
-
-    expect(response.status).toBe(426);
-    expect(await response.json()).toEqual({
-      error: "websocket_upgrade_required",
-    });
-  });
-
-  it("rejects unauthorized device WebSocket connections", async () => {
-    const response = await exports.default.fetch(
-      "http://localhost/ws/devices/validation-test?role=device",
-      {
-        headers: {
-          Upgrade: "websocket",
-        },
-      }
-    );
-
+  it("rejects unauthenticated owner identity requests", async () => {
+    const response = await exports.default.fetch("http://localhost/api/v1/auth/me");
     expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({
-      error: "unauthorized",
-    });
+    expect(await response.json()).toEqual({ error: "unauthorized" });
   });
 
-  it("rejects an invalid WebSocket role", async () => {
+  it("does not accept the former shared API token for owner access", async () => {
     const response = await exports.default.fetch(
-      "http://localhost/ws/devices/validation-test?role=admin",
-      {
-        headers: {
-          Upgrade: "websocket",
-          Authorization: `Bearer ${API_TOKEN}`,
-        },
-      }
+      "http://localhost/api/v1/devices",
+      { headers: { Authorization: "Bearer smart-heart-test-api-token" } },
     );
+    expect(response.status).toBe(401);
+  });
 
-    expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({
-      error: "invalid_role",
-    });
+  it("does not accept the former shared device token for device routes", async () => {
+    const response = await exports.default.fetch(
+      "http://localhost/api/devices/demo-heart/quick-actions",
+      { headers: { Authorization: "Bearer smart-heart-test-device-token" } },
+    );
+    expect(response.status).toBe(401);
+  });
+
+  it("rejects caller-selected WebSocket roles", async () => {
+    const response = await exports.default.fetch(
+      "http://localhost/ws/devices/demo-heart?role=web",
+      { headers: { Upgrade: "websocket" } },
+    );
+    expect(response.status).toBe(401);
+  });
+
+  it("rejects legacy unauthenticated message endpoints", async () => {
+    const response = await exports.default.fetch(
+      "http://localhost/api/devices/demo-heart/messages",
+      { method: "GET" },
+    );
+    expect(response.status).toBe(404);
   });
 });

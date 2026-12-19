@@ -1,4 +1,5 @@
-# Copy this file to .dev.vars for local development.
-# Use random values and never commit .dev.vars.
-API_TOKEN=replace-with-a-long-random-web-api-token
-DEVICE_TOKEN=replace-with-a-different-long-random-device-token
+# Copy to .dev.vars for local development. Never commit real values.
+# Configure Cloudflare Access for the Worker hostname and enable Email OTP.
+ACCESS_TEAM_DOMAIN=your-team.cloudflareaccess.com
+ACCESS_AUD=replace-with-cloudflare-access-application-audience
+OWNER_BOOTSTRAP_SECRET=replace-with-a-long-random-one-time-bootstrap-secret
