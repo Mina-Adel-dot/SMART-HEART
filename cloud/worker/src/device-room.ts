@@ -32,6 +32,48 @@ interface StoredMessage extends Record<string, SqlStorageValue> {
 interface Env {}
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const QUICK_ACTION_CATALOG_VERSION = 1;
+const QUICK_ACTIONS = {
+  thinking_of_you: "I'm thinking of you ❤️",
+  miss_you: "I miss you ❤️",
+  thank_you: "Thank you for being there for me ❤️",
+  good_night: "Good night. Sweet dreams ❤️",
+  send_message: "Send me a message when you can ❤️",
+} as const;
+
+type QuickActionId = keyof typeof QUICK_ACTIONS;
+
+function isQuickActionId(value: unknown): value is QuickActionId {
+  return typeof value === "string" &&
+    Object.prototype.hasOwnProperty.call(QUICK_ACTIONS, value);
+}
+
+function isQuickActionPayload(
+  value: unknown,
+  deviceId: string,
+): value is {
+  schemaVersion: 1;
+  eventId: string;
+  deviceId: string;
+  quickActionId: QuickActionId;
+  catalogVersion: 1;
+  createdAt: string;
+} {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Record<string, unknown>;
+  return (
+    candidate.schemaVersion === 1 &&
+    typeof candidate.eventId === "string" &&
+    UUID_PATTERN.test(candidate.eventId) &&
+    candidate.deviceId === deviceId &&
+    isQuickActionId(candidate.quickActionId) &&
+    candidate.catalogVersion === QUICK_ACTION_CATALOG_VERSION &&
+    typeof candidate.createdAt === "string" &&
+    candidate.createdAt.length <= 40 &&
+    Number.isFinite(Date.parse(candidate.createdAt))
+  );
+}
+
 
 function json(data: unknown, status = 200): Response {
   return Response.json(data, {
@@ -255,6 +297,15 @@ export class DeviceRoom {
 
     if (!frame || typeof frame !== "object") return;
     const record = frame as Record<string, unknown>;
+    if (record.type === "device.quick_action") {
+      if (!attachment.deviceId || !isQuickActionPayload(record.payload, attachment.deviceId)) {
+        ws.send(JSON.stringify({ type: "error", code: "invalid_quick_action" }));
+        return;
+      }
+      this.handleDeviceQuickAction(ws, attachment.deviceId, record.payload);
+      return;
+    }
+
     if (record.type !== "ack" || !record.payload || typeof record.payload !== "object") {
       ws.send(JSON.stringify({ type: "error", code: "unsupported_frame" }));
       return;
@@ -326,6 +377,96 @@ export class DeviceRoom {
       },
     };
     this.sendToWebClients(update);
+  }
+
+  private handleDeviceQuickAction(
+    ws: WebSocket,
+    deviceId: string,
+    payload: {
+      schemaVersion: 1;
+      eventId: string;
+      deviceId: string;
+      quickActionId: QuickActionId;
+      catalogVersion: 1;
+      createdAt: string;
+    },
+  ): void {
+    const content = QUICK_ACTIONS[payload.quickActionId];
+    const idempotencyKey = `device-event:${payload.eventId}`;
+    const existing = this.state.storage.sql
+      .exec<StoredMessage>(
+        `SELECT event_id AS eventId, message_id AS messageId, device_id AS deviceId,
+                created_at AS createdAt, sender, content, delivery, ack_status AS ackStatus
+         FROM messages WHERE device_id = ? AND idempotency_key = ? LIMIT 1`,
+        deviceId,
+        idempotencyKey,
+      )
+      .toArray()[0];
+
+    if (existing) {
+      if (existing.content !== content || existing.sender !== "SMART HEART Device") {
+        ws.send(JSON.stringify({ type: "error", code: "event_id_reused_with_different_payload" }));
+        return;
+      }
+
+      ws.send(JSON.stringify({
+        type: "device.quick_action.accepted",
+        payload: {
+          schemaVersion: 1,
+          eventId: payload.eventId,
+          messageId: existing.messageId,
+          acceptedAt: new Date().toISOString(),
+          duplicate: true,
+        },
+      }));
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const messageId = crypto.randomUUID();
+    this.state.storage.sql.exec(
+      `INSERT INTO messages
+       (event_id, message_id, idempotency_key, device_id, created_at, sender, content,
+        delivery, ack_status, ack_received_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'delivered', 'accepted', ?)`,
+      payload.eventId,
+      messageId,
+      idempotencyKey,
+      deviceId,
+      payload.createdAt,
+      "SMART HEART Device",
+      content,
+      now,
+    );
+
+    this.sendToWebClients({
+      type: "device.message.created",
+      payload: {
+        schemaVersion: 1,
+        eventId: payload.eventId,
+        deviceId,
+        messageId,
+        createdAt: payload.createdAt,
+        receivedAt: now,
+        sender: "SMART HEART Device",
+        content,
+        delivery: "delivered",
+        source: "device",
+        quickActionId: payload.quickActionId,
+        catalogVersion: payload.catalogVersion,
+      },
+    });
+
+    ws.send(JSON.stringify({
+      type: "device.quick_action.accepted",
+      payload: {
+        schemaVersion: 1,
+        eventId: payload.eventId,
+        messageId,
+        acceptedAt: now,
+        duplicate: false,
+      },
+    }));
   }
 
   webSocketClose(ws: WebSocket): void {
