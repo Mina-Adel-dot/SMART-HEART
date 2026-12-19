@@ -38,7 +38,7 @@ Cf-Access-Jwt-Assertion: <Cloudflare Access JWT>
 X-Owner-Bootstrap-Secret: <one-time bootstrap secret>
 ```
 
-The first successful call creates the singleton owner record. Later bootstrap calls return HTTP 409.
+The first successful call creates the singleton owner record. Later bootstrap calls return HTTP 409. After bootstrap succeeds, rotate or remove `OWNER_BOOTSTRAP_SECRET` in the Worker configuration; do not leave the bootstrap secret active as a standing credential.
 
 ## Device provisioning
 

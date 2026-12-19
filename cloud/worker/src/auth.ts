@@ -44,10 +44,10 @@ export async function verifyAccessIdentity(
   env: AuthEnv,
 ): Promise<string | null> {
   const token = request.headers.get("Cf-Access-Jwt-Assertion");
-  if (!token || !env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) return null;
+  if (!token || token.length > 16_384 || !env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) return null;
 
   const parts = token.split(".");
-  if (parts.length !== 3) return null;
+  if (parts.length !== 3 || parts.some((part) => !part)) return null;
 
   try {
     const header = decodeJsonPart<{ alg?: string; kid?: string }>(parts[0]);
@@ -60,9 +60,11 @@ export async function verifyAccessIdentity(
     if (!audiences.includes(env.ACCESS_AUD)) return null;
 
     const now = Math.floor(Date.now() / 1000);
-    if (typeof claims.exp !== "number" || claims.exp <= now) return null;
-    if (typeof claims.iat !== "number" || claims.iat > now + 60) return null;
-    if (typeof claims.nbf === "number" && claims.nbf > now) return null;
+    if (typeof claims.exp !== "number" || !Number.isFinite(claims.exp) || claims.exp <= now) return null;
+    if (typeof claims.iat !== "number" || !Number.isFinite(claims.iat) ||
+        claims.iat > now + 60 || claims.iat >= claims.exp) return null;
+    if (claims.nbf !== undefined &&
+        (typeof claims.nbf !== "number" || !Number.isFinite(claims.nbf) || claims.nbf > now)) return null;
 
     const jwksResponse = await fetch(`${issuer}/cdn-cgi/access/certs`, {
       headers: { Accept: "application/json" },
@@ -71,7 +73,9 @@ export async function verifyAccessIdentity(
     if (!jwksResponse.ok) return null;
     const jwks = await jwksResponse.json() as JwkSet;
     const jwk = jwks.keys.find((candidate) => candidate.kid === header.kid);
-    if (!jwk || jwk.kty !== "RSA") return null;
+    if (!jwk || jwk.kty !== "RSA" ||
+        (jwk.use !== undefined && jwk.use !== "sig") ||
+        (jwk.alg !== undefined && jwk.alg !== "RS256")) return null;
 
     const key = await crypto.subtle.importKey(
       "jwk",
@@ -91,7 +95,8 @@ export async function verifyAccessIdentity(
     if (!valid) return null;
 
     const email = claims.email?.trim().toLowerCase();
-    if (!email || email.length > 254 || !email.includes("@")) return null;
+    if (!email || email.length > 254 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
     return email;
   } catch {
     return null;
