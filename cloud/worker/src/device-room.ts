@@ -136,6 +136,21 @@ export class DeviceRoom {
 
     if (!deviceId) return json({ error: "missing_device_id" }, 400);
 
+    if (request.method === "POST" && url.pathname === "/disconnect") {
+      if (role !== "worker" || request.headers.get("X-SH-Disconnect-Role") !== "device") {
+        return json({ error: "forbidden" }, 403);
+      }
+      const sockets = this.state.getWebSockets("device");
+      for (const socket of sockets) {
+        try {
+          socket.close(4001, "device_credential_changed");
+        } catch {
+          // A socket that is already closing does not block credential rotation.
+        }
+      }
+      return json({ disconnected: sockets.length, role: "device" });
+    }
+
     if (url.pathname.endsWith("/ws")) {
       return this.handleWebSocket(request, deviceId, role);
     }
