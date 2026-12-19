@@ -89,7 +89,7 @@ int main() {
     storage.writeFailure = true;
     assert(!store.markDelivered(first.messageId));
     assert(store.archive().findByMessageId(first.messageId)->delivery == DeliveryState::Pending);
-    assert(store.writeCount == 1);
+    assert(storage.writeCount == 1);
     storage.writeFailure = false;
 
     // State changes are persisted as part of the same archive snapshot.
@@ -97,7 +97,7 @@ int main() {
     assert(store.archive().findByMessageId(first.messageId)->delivery == DeliveryState::Delivered);
     assert(store.markRead(first.messageId));
     assert(store.archive().findByMessageId(first.messageId)->delivery == DeliveryState::Read);
-    assert(store.writeCount == 3);
+    assert(storage.writeCount == 3);
 
     // Capacity exhaustion rejects new data without evicting an old memory.
     assert(store.persistIdempotently(second));
