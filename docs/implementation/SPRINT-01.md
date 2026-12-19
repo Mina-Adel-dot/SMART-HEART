@@ -23,7 +23,7 @@
 - [x] Document the v1 frame and fixed action catalog in `docs/protocol/DEVICE-QUICK-ACTIONS-V1.md`.
 - [x] Extend the mock device to send a stable quick-action event when `QUICK_ACTION_ID` is configured, and retry after reconnect until Cloud acceptance.
 
-**Validation:** GitHub Actions run [#15](https://github.com/Mina-Adel-dot/SMART-HEART/actions/runs/50543439137) passed typecheck, all 22 Worker tests, and simulator syntax validation, including the event-ID collision regression test. The simulator quick-action option was added afterward and is being validated in [run #16](https://github.com/Mina-Adel-dot/SMART-HEART/actions/runs/50543473601).
+**Validation:** GitHub Actions [Cloud Worker run #17](https://github.com/Mina-Adel-dot/SMART-HEART/actions/runs/50543480544) passed typecheck, all 22 Worker tests, and mock-device syntax validation with the quick-action simulator option included.
 
 **Not implemented yet:** firmware outbound queue, local durable retry storage, touchscreen quick-action UI, live dashboard UI rendering, and deployed end-to-end hardware verification. No firmware has been flashed.
 
@@ -49,4 +49,4 @@
 
 ## Next sprint
 
-Implement the firmware-side bounded outbound event queue and reconnect-safe delivery/acknowledgement behavior, then connect it to the touchscreen quick-action UI after board-specific display/touch initialization is ready.
+The platform-independent bounded firmware queue is now implemented and tracked in [Sprint 02](SPRINT-02.md). Remaining work is the physical storage adapter, WebSocket transport integration, and touchscreen UI after board-specific display/touch initialization is ready.
