@@ -57,7 +57,7 @@ $env:QUICK_ACTION_ID = "miss_you"
 npm start
 ```
 
-The device WebSocket role is derived from the device credential. A `role=device` query parameter is neither required nor trusted.
+The device connects to `/ws/device/devices/{deviceId}`. Exclude this device path from Cloudflare Access enforcement; the Worker still requires and validates the individual device bearer credential. Owner WebSockets use `/ws/owner/devices/{deviceId}` and are protected by Cloudflare Access.
 
 ## Send an owner message
 

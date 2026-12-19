@@ -46,3 +46,11 @@ Cloudflare Access application:
 ## Release gate
 
 This code is not production-ready until the D1 migration is applied to the intended Cloudflare database, Access is configured with the correct team domain/AUD and owner allowlist, secrets are set outside Git, and live tests confirm valid-owner, wrong-owner, invalid-token, revoked-device, and reconnect flows. No credentials belong in repository files.
+
+
+## WebSocket path separation
+
+- Owner dashboard: `/ws/owner/devices/{deviceId}` — protected by Cloudflare Access; the Worker validates the Access JWT and D1 ownership.
+- ESP32/simulator: `/ws/device/devices/{deviceId}` — excluded from the Access login gate; the Worker validates the individual device bearer credential and limits it to that device.
+
+This separation is mandatory. Putting the device WebSocket behind the interactive Email OTP application would prevent an unattended ESP32 from reaching the Worker.

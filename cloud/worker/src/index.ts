@@ -30,7 +30,7 @@ function sameOrigin(request: Request): boolean {
 }
 
 function deviceIdFromPath(pathname: string): string | null {
-  const match = pathname.match(/^\/(?:api\/v1\/|api\/|ws\/)devices\/([A-Za-z0-9_-]{1,64})(?:\/|$)/);
+  const match = pathname.match(/^\/(?:api\/v1\/|api\/|ws\/(?:device\/|owner\/|))devices\/([A-Za-z0-9_-]{1,64})(?:\/|$)/);
   return match?.[1] ?? null;
 }
 
@@ -181,13 +181,18 @@ export default {
       return stub.fetch(new Request(catalogUrl, { method: "GET", headers }));
     }
 
-    if (url.pathname === `/ws/devices/${deviceId}`) {
+    const isDeviceWebSocket = url.pathname === `/ws/device/devices/${deviceId}`;
+    const isOwnerWebSocket = url.pathname === `/ws/owner/devices/${deviceId}`;
+    if (isDeviceWebSocket || isOwnerWebSocket) {
       if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
         return json({ error: "websocket_upgrade_required" }, 426);
       }
 
       let role: "device" | "web";
-      if (await deviceFor(request, env, deviceId)) {
+      if (isDeviceWebSocket) {
+        if (!await deviceFor(request, env, deviceId)) {
+          return json({ error: "unauthorized" }, 401);
+        }
         role = "device";
       } else {
         const ownerEmail = await ownerEmailFor(request, env);

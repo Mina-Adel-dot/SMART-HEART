@@ -21,7 +21,7 @@ Before remote use, create the D1 database and replace the placeholder `database_
 
 ## Cloudflare Access setup
 
-1. Create a self-hosted Access application covering the Worker API hostname and WebSocket endpoint.
+1. Create a self-hosted Access application protecting `/api/v1/*` and `/ws/owner/*` on the Worker hostname. Do not put `/api/devices/*` or `/ws/device/*` behind the interactive Access login: those device routes are authenticated by the Worker using the individual device credential.
 2. Enable Email OTP.
 3. Add an Allow policy for the one intended owner email only.
 4. Set `ACCESS_TEAM_DOMAIN` and the application's exact `ACCESS_AUD` as Worker secrets/vars.
@@ -62,7 +62,7 @@ The response contains a device ID and a random device credential exactly once. S
 - `POST /api/v1/devices` — provision a device; credential is returned once.
 - `GET|POST /api/v1/devices/{deviceId}/messages` — owner-authorized message history/creation.
 - `GET /api/devices/{deviceId}/quick-actions` — device-credential-only catalog.
-- `GET /ws/devices/{deviceId}` — role derived from owner Access JWT or device credential; no role query parameter.
+- `GET /ws/owner/devices/{deviceId}` — owner WebSocket protected by Access JWT and D1 ownership check.\n- `GET /ws/device/devices/{deviceId}` — device WebSocket; excluded from Access login and protected by the individual device credential.
 
 ## Release gates
 

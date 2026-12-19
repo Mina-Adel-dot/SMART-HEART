@@ -25,7 +25,7 @@ if (!token) {
   process.exit(1);
 }
 
-const url = `${baseUrl}/ws/devices/${encodeURIComponent(deviceId)}?role=device`;
+const url = `${baseUrl}/ws/device/devices/${encodeURIComponent(deviceId)}`;
 let reconnectDelayMs = 1000;
 
 function connect() {
