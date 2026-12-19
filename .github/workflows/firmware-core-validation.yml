@@ -4,10 +4,14 @@ on:
   push:
     paths:
       - "firmware/**"
+      - "docs/ui/**"
+      - "docs/architecture/**"
       - ".github/workflows/firmware-core-validation.yml"
   pull_request:
     paths:
       - "firmware/**"
+      - "docs/ui/**"
+      - "docs/architecture/**"
       - ".github/workflows/firmware-core-validation.yml"
 
 jobs:
