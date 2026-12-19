@@ -137,3 +137,14 @@ SMART HEART is production-ready only when all applicable phases pass on the exac
 4. Compose Wi-Fi, WSS transport, protocol dispatcher, durable inbound store and outbound queue into a non-blocking runtime with reconnect and replay behavior.
 5. Add cross-layer contract tests against the Worker protocol before enabling physical transmission.
 6. Keep the SD archive implementation deferred to Phase 7 as specified above.
+
+
+### Owner-local build evidence — 2026-12-20
+
+- [x] Owner ran `pio run -e esp32dev` from the `firmware` directory after pulling commit `ff7444c5e1a6bf0183a5cf766445d370fe070a4e`.
+- [x] Clean incremental PlatformIO build completed successfully in 3.08 seconds.
+- [x] Firmware image size: 293,009 bytes (22.4% of the configured 1,310,720-byte application partition).
+- [x] Static RAM reported by PlatformIO: 23,352 bytes (7.1% of 327,680 bytes).
+- [x] First dependency-installing build completed successfully in 94.66 seconds after installing pinned `links2004/WebSockets@2.4.1`.
+- [ ] A non-fatal deprecation warning originates in the third-party WebSockets library's server source (`NetworkServer::available()`); no application compile error was reported. Review dependency compatibility before changing the pinned version.
+- [ ] These results prove compilation only. No firmware upload, physical runtime, Wi-Fi association, TLS handshake, WebSocket session, or Cloud message exchange has been performed.
