@@ -1,5 +1,3 @@
-PRAGMA foreign_keys = ON;
-
 CREATE TABLE IF NOT EXISTS owner_accounts (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   email TEXT NOT NULL UNIQUE CHECK (
