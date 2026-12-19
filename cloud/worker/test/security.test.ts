@@ -64,4 +64,11 @@ describe("SMART HEART production authentication boundary", () => {
     expect(response.status).toBe(401);
   });
 
+  it("serves the owner dashboard shell from the same Worker origin", async () => {
+    const response = await exports.default.fetch("http://localhost/");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toContain("text/html");
+    expect(await response.text()).toContain("SMART HEART");
+  });
+
 });
