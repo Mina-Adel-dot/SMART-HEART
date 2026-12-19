@@ -9,6 +9,23 @@
 - The current `webSocketMessage` implementation accepts only `ack` frames from the device. It does not yet implement a persisted device-originated message/quick-action event.
 - `firmware/src/main.cpp` is currently a serial lighting preview, not a live touchscreen/network application.
 
+## Implementation status — 2026-12-19
+
+**Cloud Worker implementation:** Implemented on `codex/connected-memory-implementation`.
+
+- [x] Protocol-v1 `device.quick_action` frame and server-owned catalog v1.
+- [x] Reject malformed payloads, unknown action IDs, unsupported catalog versions, and event-ID collisions.
+- [x] Persist device-originated messages in the Durable Object message history.
+- [x] Deduplicate retries using the device ID and stable event ID; replay returns the original message ID.
+- [x] Notify connected owner-role clients with `device.message.created`.
+- [x] Reuse authenticated message history for dashboard reconnect/reload.
+- [x] Add WebSocket integration tests for live delivery, persistence, retry deduplication, invalid catalog entries, and event-ID collision.
+- [x] Document the v1 frame and fixed action catalog in `docs/protocol/DEVICE-QUICK-ACTIONS-V1.md`.
+
+**Validation:** GitHub Actions run [#12](https://github.com/Mina-Adel-dot/SMART-HEART/actions/runs/50543280511) passed typecheck, Worker tests, and simulator syntax validation for the initial quick-action implementation. The follow-up event-ID collision guard and its test are in a newer run and remain pending final validation.
+
+**Not implemented yet:** firmware outbound queue, local durable retry storage, touchscreen quick-action UI, live dashboard UI rendering, and deployed end-to-end hardware verification. No firmware has been flashed.
+
 ## Implementation tasks
 
 1. Define protocol-v1 `device.quick_action` payload with `eventId`, `deviceId`, `quickActionId`, `catalogVersion`, and `createdAt`.
