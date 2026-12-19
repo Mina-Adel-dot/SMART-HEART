@@ -85,19 +85,19 @@ int main() {
     assert(!store.persistIdempotently(conflict));
     assert(storage.writeCount == 1);
 
+    // A failed state update does not mutate the committed in-memory archive.
+    storage.writeFailure = true;
+    assert(!store.markDelivered(first.messageId));
+    assert(store.archive().findByMessageId(first.messageId)->delivery == DeliveryState::Pending);
+    assert(store.writeCount == 1);
+    storage.writeFailure = false;
+
     // State changes are persisted as part of the same archive snapshot.
     assert(store.markDelivered(first.messageId));
     assert(store.archive().findByMessageId(first.messageId)->delivery == DeliveryState::Delivered);
     assert(store.markRead(first.messageId));
     assert(store.archive().findByMessageId(first.messageId)->delivery == DeliveryState::Read);
     assert(store.writeCount == 3);
-
-    // A failed state update does not mutate the committed in-memory archive.
-    storage.writeFailure = true;
-    assert(!store.markDelivered(second.messageId));
-    assert(store.archive().size() == 1);
-    assert(store.archive().findByMessageId(first.messageId)->delivery == DeliveryState::Read);
-    storage.writeFailure = false;
 
     // Capacity exhaustion rejects new data without evicting an old memory.
     assert(store.persistIdempotently(second));
