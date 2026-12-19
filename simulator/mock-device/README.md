@@ -25,6 +25,8 @@ PowerShell terminal 2 — start the mock device from `simulator/mock-device`:
 npm install
 $env:DEVICE_ID = "demo-heart"
 $env:DEVICE_TOKEN = "the-same-device-token-from-cloud-worker-dev-vars"
+# Optional: simulate a touchscreen quick action (use one catalog ID).
+$env:QUICK_ACTION_ID = "miss_you"
 npm start
 ```
 
@@ -36,6 +38,8 @@ $headers = @{ Authorization = "Bearer $env:API_TOKEN"; "Idempotency-Key" = [guid
 $body = @{ sender = "Web App"; content = "Every message brings you closer." } | ConvertTo-Json
 Invoke-RestMethod -Method Post -Uri http://localhost:8787/api/devices/demo-heart/messages -Headers $headers -ContentType "application/json" -Body $body
 ```
+
+The mock device can optionally send one protocol-v1 quick action by setting `QUICK_ACTION_ID` to a server catalog ID (`thinking_of_you`, `miss_you`, `thank_you`, `good_night`, or `send_message`). It generates one stable event ID and retries it after reconnect until Cloud acknowledges it. This is process-local simulation only; production firmware must persist the outbound event before sending.
 
 Expected behavior:
 1. The API responds with the persisted command and `queued: true`.

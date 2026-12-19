@@ -1,6 +1,12 @@
 cmake_minimum_required(VERSION 3.16)
 project(smart_heart_firmware_core_tests LANGUAGES CXX)
 
+if(MSVC)
+    set(SMART_HEART_WARNING_FLAGS /W4 /WX)
+else()
+    set(SMART_HEART_WARNING_FLAGS -Wall -Wextra -Werror)
+endif()
+
 add_executable(message_test
     message_test.cpp
     ../src/message.cpp
@@ -8,7 +14,79 @@ add_executable(message_test
 
 target_include_directories(message_test PRIVATE ../include)
 target_compile_features(message_test PRIVATE cxx_std_11)
-target_compile_options(message_test PRIVATE -Wall -Wextra -Werror)
+target_compile_options(message_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+
+add_executable(lighting_test
+    lighting_test.cpp
+    ../src/lighting.cpp
+)
+
+target_include_directories(lighting_test PRIVATE ../include)
+target_compile_features(lighting_test PRIVATE cxx_std_11)
+target_compile_options(lighting_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+
+add_executable(lighting_controller_test
+    lighting_controller_test.cpp
+    ../src/lighting.cpp
+    ../src/lighting_controller.cpp
+)
+
+target_include_directories(lighting_controller_test PRIVATE ../include)
+target_compile_features(lighting_controller_test PRIVATE cxx_std_11)
+target_compile_options(lighting_controller_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+
+add_executable(message_archive_test
+    message_archive_test.cpp
+    ../src/message.cpp
+    ../src/message_archive.cpp
+)
+
+target_include_directories(message_archive_test PRIVATE ../include)
+target_compile_features(message_archive_test PRIVATE cxx_std_11)
+target_compile_options(message_archive_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+
+add_executable(message_codec_test
+    message_codec_test.cpp
+    ../src/message.cpp
+    ../src/message_codec.cpp
+)
+target_include_directories(message_codec_test PRIVATE ../include)
+target_compile_features(message_codec_test PRIVATE cxx_std_11)
+target_compile_options(message_codec_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+
+add_executable(archive_storage_test
+    archive_storage_test.cpp
+)
+target_include_directories(archive_storage_test PRIVATE ../include)
+target_compile_features(archive_storage_test PRIVATE cxx_std_11)
+target_compile_options(archive_storage_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+
+add_executable(quick_action_queue_test
+    quick_action_queue_test.cpp
+    ../src/quick_action_queue.cpp
+    ../src/message.cpp
+)
+target_include_directories(quick_action_queue_test PRIVATE ../include)
+target_compile_features(quick_action_queue_test PRIVATE cxx_std_11)
+target_compile_options(quick_action_queue_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+
+add_executable(archive_codec_test
+    archive_codec_test.cpp
+    ../src/message.cpp
+    ../src/message_codec.cpp
+    ../src/message_archive.cpp
+    ../src/archive_codec.cpp
+)
+target_include_directories(archive_codec_test PRIVATE ../include)
+target_compile_features(archive_codec_test PRIVATE cxx_std_11)
+target_compile_options(archive_codec_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
 
 enable_testing()
 add_test(NAME message_validation COMMAND message_test)
+add_test(NAME message_codec COMMAND message_codec_test)
+add_test(NAME archive_codec COMMAND archive_codec_test)
+add_test(NAME archive_storage COMMAND archive_storage_test)
+add_test(NAME quick_action_queue COMMAND quick_action_queue_test)
+add_test(NAME message_archive COMMAND message_archive_test)
+add_test(NAME lighting_engine COMMAND lighting_test)
+add_test(NAME lighting_controller COMMAND lighting_controller_test)
