@@ -218,4 +218,151 @@ describe("SMART HEART WebSocket delivery", () => {
       closeSocket(device.socket);
     }
   }, 10000);
+
+  it("persists a fixed device quick action and notifies the owner dashboard", async () => {
+    const deviceId = `quick-action-${crypto.randomUUID()}`;
+    const device = await connectSocket(deviceId, "device");
+    const web = await connectSocket(deviceId, "web");
+
+    try {
+      const eventId = crypto.randomUUID();
+      const webEventPromise = web.firstMessage;
+      const deviceAckPromise = device.firstMessage;
+
+      device.socket.send(JSON.stringify({
+        type: "device.quick_action",
+        payload: {
+          schemaVersion: 1,
+          eventId,
+          deviceId,
+          quickActionId: "miss_you",
+          catalogVersion: 1,
+          createdAt: new Date().toISOString(),
+        },
+      }));
+
+      const webEvent = JSON.parse((await webEventPromise).data as string) as {
+        type: string;
+        payload: {
+          eventId: string;
+          deviceId: string;
+          messageId: string;
+          content: string;
+          sender: string;
+          source: string;
+          quickActionId: string;
+        };
+      };
+      expect(webEvent.type).toBe("device.message.created");
+      expect(webEvent.payload.eventId).toBe(eventId);
+      expect(webEvent.payload.deviceId).toBe(deviceId);
+      expect(webEvent.payload.messageId).toBeTruthy();
+      expect(webEvent.payload.content).toBe("I miss you ❤️");
+      expect(webEvent.payload.sender).toBe("SMART HEART Device");
+      expect(webEvent.payload.source).toBe("device");
+      expect(webEvent.payload.quickActionId).toBe("miss_you");
+
+      const deviceAck = JSON.parse((await deviceAckPromise).data as string) as {
+        type: string;
+        payload: { eventId: string; duplicate: boolean };
+      };
+      expect(deviceAck.type).toBe("device.quick_action.accepted");
+      expect(deviceAck.payload.eventId).toBe(eventId);
+      expect(deviceAck.payload.duplicate).toBe(false);
+
+      const historyResponse = await getMessages(deviceId);
+      const history = await historyResponse.json() as {
+        messages: Array<{ eventId: string; content: string; delivery: string }>;
+      };
+      expect(historyResponse.status).toBe(200);
+      expect(history.messages).toHaveLength(1);
+      expect(history.messages[0].eventId).toBe(eventId);
+      expect(history.messages[0].content).toBe("I miss you ❤️");
+      expect(history.messages[0].delivery).toBe("delivered");
+    } finally {
+      closeSocket(device.socket);
+      closeSocket(web.socket);
+    }
+  }, 10000);
+
+  it("deduplicates a replayed device quick action event", async () => {
+    const deviceId = `quick-action-retry-${crypto.randomUUID()}`;
+    const device = await connectSocket(deviceId, "device");
+
+    try {
+      const event = {
+        type: "device.quick_action",
+        payload: {
+          schemaVersion: 1,
+          eventId: crypto.randomUUID(),
+          deviceId,
+          quickActionId: "thank_you",
+          catalogVersion: 1,
+          createdAt: new Date().toISOString(),
+        },
+      };
+
+      device.socket.send(JSON.stringify(event));
+      const firstAck = JSON.parse((await device.firstMessage).data as string) as {
+        type: string;
+        payload: { messageId: string; duplicate: boolean };
+      };
+      expect(firstAck.type).toBe("device.quick_action.accepted");
+      expect(firstAck.payload.duplicate).toBe(false);
+
+      const secondAckPromise = new Promise<MessageEvent>((resolve) => {
+        device.socket.addEventListener("message", resolve, { once: true });
+      });
+      device.socket.send(JSON.stringify(event));
+      const secondAck = JSON.parse((await secondAckPromise).data as string) as {
+        type: string;
+        payload: { messageId: string; duplicate: boolean };
+      };
+      expect(secondAck.type).toBe("device.quick_action.accepted");
+      expect(secondAck.payload.messageId).toBe(firstAck.payload.messageId);
+      expect(secondAck.payload.duplicate).toBe(true);
+
+      const historyResponse = await getMessages(deviceId);
+      const history = await historyResponse.json() as { messages: unknown[] };
+      expect(history.messages).toHaveLength(1);
+    } finally {
+      closeSocket(device.socket);
+    }
+  }, 10000);
+
+  it("rejects unknown quick actions and stale catalog versions", async () => {
+    for (const invalidPayload of [
+      { quickActionId: "arbitrary_text", catalogVersion: 1 },
+      { quickActionId: "miss_you", catalogVersion: 999 },
+    ]) {
+      const deviceId = `quick-action-invalid-${crypto.randomUUID()}`;
+      const device = await connectSocket(deviceId, "device");
+
+      try {
+        device.socket.send(JSON.stringify({
+          type: "device.quick_action",
+          payload: {
+            schemaVersion: 1,
+            eventId: crypto.randomUUID(),
+            deviceId,
+            createdAt: new Date().toISOString(),
+            ...invalidPayload,
+          },
+        }));
+
+        const error = JSON.parse((await device.firstMessage).data as string) as {
+          type: string;
+          code: string;
+        };
+        expect(error.type).toBe("error");
+        expect(error.code).toBe("invalid_quick_action");
+
+        const historyResponse = await getMessages(deviceId);
+        const history = await historyResponse.json() as { messages: unknown[] };
+        expect(history.messages).toHaveLength(0);
+      } finally {
+        closeSocket(device.socket);
+      }
+    }
+  }, 10000);
 });
