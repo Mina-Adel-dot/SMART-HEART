@@ -35,7 +35,7 @@ describe("SMART HEART production authentication boundary", () => {
 
   it("rejects caller-selected WebSocket roles", async () => {
     const response = await exports.default.fetch(
-      "http://localhost/ws/devices/demo-heart?role=web",
+      "http://localhost/ws/device/devices/demo-heart?role=web",
       { headers: { Upgrade: "websocket" } },
     );
     expect(response.status).toBe(401);
