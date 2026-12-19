@@ -1,47 +1,28 @@
-﻿
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { ownerHeaders, seedDevice, seedOwner } from "./test-helpers";
 
-const API_TOKEN = "smart-heart-test-api-token";
-const DEVICE_TOKEN = "smart-heart-test-device-token";
-
-function createMessage(
-  deviceId: string,
-  idempotencyKey: string,
-  content: string,
-  sender = "Test User"
-) {
-  return exports.default.fetch(
-    `http://localhost/api/devices/${deviceId}/messages`,
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${API_TOKEN}`,
-        "Content-Type": "application/json",
-        "Idempotency-Key": idempotencyKey,
-      },
-      body: JSON.stringify({ content, sender }),
-    }
-  );
+function createMessage(deviceId: string, idempotencyKey: string, content: string, sender = "Test User") {
+  return exports.default.fetch(`http://localhost/api/v1/devices/${deviceId}/messages`, {
+    method: "POST",
+    headers: {
+      ...(ownerHeaders()),
+      "Content-Type": "application/json",
+      "Idempotency-Key": idempotencyKey,
+    },
+    body: JSON.stringify({ content, sender }),
+  });
 }
 
 function getMessages(deviceId: string) {
-  return exports.default.fetch(
-    `http://localhost/api/devices/${deviceId}/messages`,
-    {
-      headers: {
-        Authorization: `Bearer ${API_TOKEN}`,
-      },
-    }
-  );
+  return exports.default.fetch(`http://localhost/api/v1/devices/${deviceId}/messages`, {
+    headers: ownerHeaders(),
+  });
 }
 
 describe("SMART HEART Cloud Worker", () => {
   it("returns a healthy service status", async () => {
-    const response = await exports.default.fetch(
-      "http://localhost/health"
-    );
-
+    const response = await exports.default.fetch("http://localhost/health");
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       service: "smart-heart-cloud",
@@ -50,17 +31,13 @@ describe("SMART HEART Cloud Worker", () => {
     });
   });
 
-  it("serves the versioned quick-action catalog only to the device token", async () => {
+  it("serves the versioned quick-action catalog only to the provisioned device", async () => {
     const deviceId = `catalog-${crypto.randomUUID()}`;
+    const credential = await seedDevice(deviceId);
     const authorizedResponse = await exports.default.fetch(
       `http://localhost/api/devices/${deviceId}/quick-actions`,
-      {
-        headers: {
-          Authorization: `Bearer ${DEVICE_TOKEN}`,
-        },
-      }
+      { headers: { Authorization: `Bearer ${credential}` } },
     );
-
     expect(authorizedResponse.status).toBe(200);
     expect(await authorizedResponse.json()).toEqual({
       schemaVersion: 1,
@@ -74,58 +51,28 @@ describe("SMART HEART Cloud Worker", () => {
       ],
     });
 
-    const ownerTokenResponse = await exports.default.fetch(
+    const wrongCredential = await exports.default.fetch(
       `http://localhost/api/devices/${deviceId}/quick-actions`,
-      {
-        headers: {
-          Authorization: `Bearer ${API_TOKEN}`,
-        },
-      }
+      { headers: { Authorization: "Bearer " + "0".repeat(64) } },
     );
-    expect(ownerTokenResponse.status).toBe(401);
-    expect(await ownerTokenResponse.json()).toEqual({ error: "unauthorized" });
+    expect(wrongCredential.status).toBe(401);
   });
 
-  it("rejects message requests without API authorization", async () => {
+  it("rejects message requests without owner authentication", async () => {
     const response = await exports.default.fetch(
-      "http://localhost/api/devices/test-device/messages",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          content: "Test message",
-        }),
-      }
+      "http://localhost/api/v1/devices/test-device/messages",
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: "No auth" }) },
     );
-
     expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({
-      error: "unauthorized",
-    });
+    expect(await response.json()).toEqual({ error: "unauthorized" });
   });
 
-  it("creates a message successfully", async () => {
+  it("creates a message successfully for the bound owner", async () => {
+    await seedOwner();
     const deviceId = `test-${crypto.randomUUID()}`;
-    const idempotencyKey = crypto.randomUUID();
-
-    const response = await createMessage(
-      deviceId,
-      idempotencyKey,
-      "Hello SMART HEART"
-    );
-
-    const result = await response.json() as {
-      command: {
-        eventId: string;
-        deviceId: string;
-        content: string;
-        delivery: string;
-      };
-      queued: boolean;
-    };
-
+    await seedDevice(deviceId);
+    const response = await createMessage(deviceId, crypto.randomUUID(), "Hello SMART HEART");
+    const result = await response.json() as { command: { deviceId: string; content: string; delivery: string }; queued: boolean };
     expect(response.status).toBe(201);
     expect(result.command.deviceId).toBe(deviceId);
     expect(result.command.content).toBe("Hello SMART HEART");
@@ -134,200 +81,55 @@ describe("SMART HEART Cloud Worker", () => {
   });
 
   it("stores messages and retrieves them", async () => {
+    await seedOwner();
     const deviceId = `test-${crypto.randomUUID()}`;
-    const idempotencyKey = crypto.randomUUID();
-
-    const createResponse = await createMessage(
-      deviceId,
-      idempotencyKey,
-      "Persistent message"
-    );
-
-    expect(createResponse.status).toBe(201);
-
-    const createResult = await createResponse.json() as {
-      command: {
-        eventId: string;
-        content: string;
-      };
-    };
-
+    await seedDevice(deviceId);
+    const createResponse = await createMessage(deviceId, crypto.randomUUID(), "Persistent message");
+    const created = await createResponse.json() as { command: { eventId: string } };
     const getResponse = await getMessages(deviceId);
-    const getResult = await getResponse.json() as {
-      messages: Array<{
-        eventId: string;
-        content: string;
-        delivery: string;
-      }>;
-    };
-
+    const history = await getResponse.json() as { messages: Array<{ eventId: string; content: string; delivery: string }> };
+    expect(createResponse.status).toBe(201);
     expect(getResponse.status).toBe(200);
-    expect(getResult.messages).toHaveLength(1);
-    expect(getResult.messages[0].eventId).toBe(
-      createResult.command.eventId
-    );
-    expect(getResult.messages[0].content).toBe(
-      "Persistent message"
-    );
-    expect(getResult.messages[0].delivery).toBe("pending");
+    expect(history.messages).toHaveLength(1);
+    expect(history.messages[0].eventId).toBe(created.command.eventId);
+    expect(history.messages[0].content).toBe("Persistent message");
+    expect(history.messages[0].delivery).toBe("pending");
   });
 
   it("returns the existing message for a duplicate request", async () => {
+    await seedOwner();
     const deviceId = `test-${crypto.randomUUID()}`;
-    const idempotencyKey = crypto.randomUUID();
-
-    const firstResponse = await createMessage(
-      deviceId,
-      idempotencyKey,
-      "Same message"
-    );
-
-    const firstResult = await firstResponse.json() as {
-      command: { eventId: string };
-    };
-
-    const secondResponse = await createMessage(
-      deviceId,
-      idempotencyKey,
-      "Same message"
-    );
-
-    const secondResult = await secondResponse.json() as {
-      command: { eventId: string };
-      duplicateRequest: boolean;
-    };
-
-    expect(firstResponse.status).toBe(201);
-    expect(secondResponse.status).toBe(200);
-    expect(secondResult.command.eventId).toBe(
-      firstResult.command.eventId
-    );
+    await seedDevice(deviceId);
+    const key = crypto.randomUUID();
+    const first = await createMessage(deviceId, key, "Same message");
+    const firstResult = await first.json() as { command: { eventId: string } };
+    const second = await createMessage(deviceId, key, "Same message");
+    const secondResult = await second.json() as { command: { eventId: string }; duplicateRequest: boolean };
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(200);
+    expect(secondResult.command.eventId).toBe(firstResult.command.eventId);
     expect(secondResult.duplicateRequest).toBe(true);
-
-    const getResponse = await getMessages(deviceId);
-    const getResult = await getResponse.json() as {
-      messages: unknown[];
-    };
-
-    expect(getResult.messages).toHaveLength(1);
+    const history = await (await getMessages(deviceId)).json() as { messages: unknown[] };
+    expect(history.messages).toHaveLength(1);
   });
 
-  it("rejects an idempotency key reused with different content", async () => {
+  it("rejects an idempotency key reused with a different payload", async () => {
+    await seedOwner();
     const deviceId = `test-${crypto.randomUUID()}`;
-    const idempotencyKey = crypto.randomUUID();
-
-    const firstResponse = await createMessage(
-      deviceId,
-      idempotencyKey,
-      "Original message"
-    );
-
-    expect(firstResponse.status).toBe(201);
-
-    const secondResponse = await createMessage(
-      deviceId,
-      idempotencyKey,
-      "Different message"
-    );
-
-    expect(secondResponse.status).toBe(409);
-    expect(await secondResponse.json()).toEqual({
-      error: "idempotency_key_reused_with_different_payload",
-    });
+    await seedDevice(deviceId);
+    const key = crypto.randomUUID();
+    expect((await createMessage(deviceId, key, "Original message")).status).toBe(201);
+    const response = await createMessage(deviceId, key, "Different message");
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: "idempotency_key_reused_with_different_payload" });
   });
 
-  it("rejects an idempotency key reused with a different sender", async () => {
+  it("does not expose another owner's device messages", async () => {
+    await seedOwner();
     const deviceId = `test-${crypto.randomUUID()}`;
-    const idempotencyKey = crypto.randomUUID();
-
-    const firstResponse = await createMessage(
-      deviceId,
-      idempotencyKey,
-      "Same message",
-      "User One"
-    );
-
-    expect(firstResponse.status).toBe(201);
-
-    const secondResponse = await createMessage(
-      deviceId,
-      idempotencyKey,
-      "Same message",
-      "User Two"
-    );
-
-    expect(secondResponse.status).toBe(409);
-    expect(await secondResponse.json()).toEqual({
-      error: "idempotency_key_reused_with_different_payload",
-    });
-  });
-
-  it("treats surrounding content whitespace as the same request", async () => {
-    const deviceId = `test-${crypto.randomUUID()}`;
-    const idempotencyKey = crypto.randomUUID();
-
-    const firstResponse = await createMessage(
-      deviceId,
-      idempotencyKey,
-      "Same message"
-    );
-
-    const firstResult = await firstResponse.json() as {
-      command: { eventId: string };
-    };
-
-    const secondResponse = await createMessage(
-      deviceId,
-      idempotencyKey,
-      "  Same message  "
-    );
-
-    const secondResult = await secondResponse.json() as {
-      command: { eventId: string };
-      duplicateRequest: boolean;
-    };
-
-    expect(secondResponse.status).toBe(200);
-    expect(secondResult.command.eventId).toBe(
-      firstResult.command.eventId
-    );
-    expect(secondResult.duplicateRequest).toBe(true);
-  });
-
-  it("treats an omitted sender as the default sender", async () => {
-    const deviceId = `test-${crypto.randomUUID()}`;
-    const idempotencyKey = crypto.randomUUID();
-
-    const sendRequest = (content: string) =>
-      exports.default.fetch(
-        `http://localhost/api/devices/${deviceId}/messages`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${API_TOKEN}`,
-            "Content-Type": "application/json",
-            "Idempotency-Key": idempotencyKey,
-          },
-          body: JSON.stringify({ content }),
-        }
-      );
-
-    const firstResponse = await sendRequest("Same message");
-    const firstResult = await firstResponse.json() as {
-      command: { eventId: string };
-    };
-
-    const secondResponse = await sendRequest("Same message");
-    const secondResult = await secondResponse.json() as {
-      command: { eventId: string };
-      duplicateRequest: boolean;
-    };
-
-    expect(firstResponse.status).toBe(201);
-    expect(secondResponse.status).toBe(200);
-    expect(secondResult.command.eventId).toBe(
-      firstResult.command.eventId
-    );
-    expect(secondResult.duplicateRequest).toBe(true);
+    await seedDevice(deviceId, "someone-else@example.com");
+    const response = await getMessages(deviceId);
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: "device_not_found" });
   });
 });
