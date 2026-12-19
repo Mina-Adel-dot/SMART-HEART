@@ -10,9 +10,14 @@ on:
       - "firmware/**"
       - ".github/workflows/firmware-platformio-build.yml"
 
+concurrency:
+  group: firmware-platformio-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   esp32dev-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
