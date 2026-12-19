@@ -57,6 +57,7 @@ private:
 };
 
 bool isValidQuickActionEvent(const QuickActionEvent& event);
+bool encodeQuickActionFrame(const QuickActionEvent& event, std::string& output);
 
 }  // namespace core
 }  // namespace smart_heart
