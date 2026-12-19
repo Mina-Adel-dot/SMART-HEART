@@ -49,7 +49,8 @@
 
 ### Phase 3 — Firmware core and application integration (next active phase)
 - [ ] Introduce a runtime composition root and explicit application lifecycle.
-- [ ] Integrate the persistent quick-action queue with a transport-independent outbound service.
+- [x] Add a transport-independent quick-action outbox service and native test coverage for send failure, retry, persistence, and acceptance-only acknowledgement (CI verification pending).
+- [ ] Wire the outbox into the authenticated WebSocket network adapter and validate Cloud acceptance frames before acknowledging queue entries.
 - [ ] Add inbound message validation, bounded dispatch and delivery acknowledgements.
 - [ ] Add reconnect/backoff, heartbeat, sync cursor and idempotent replay behavior.
 - [ ] Implement NVS/LittleFS settings and recovery metadata adapters only; do not implement SD archive yet.
