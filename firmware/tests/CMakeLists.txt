@@ -142,3 +142,17 @@ target_include_directories(device_protocol_dispatcher_test PRIVATE ../include)
 target_compile_features(device_protocol_dispatcher_test PRIVATE cxx_std_11)
 target_compile_options(device_protocol_dispatcher_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
 add_test(NAME device_protocol_dispatcher COMMAND device_protocol_dispatcher_test)
+
+add_executable(persistent_message_store_test
+    persistent_message_store_test.cpp
+    ../src/persistent_message_store.cpp
+    ../src/message.cpp
+    ../src/message_archive.cpp
+    ../src/message_codec.cpp
+    ../src/archive_codec.cpp
+)
+
+target_include_directories(persistent_message_store_test PRIVATE ../include)
+target_compile_features(persistent_message_store_test PRIVATE cxx_std_11)
+target_compile_options(persistent_message_store_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+add_test(NAME persistent_message_store COMMAND persistent_message_store_test)
