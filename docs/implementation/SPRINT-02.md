@@ -14,7 +14,7 @@
 - [x] Add a versioned binary format with CRC32 integrity checking.
 - [x] Encode the queued event into the exact protocol-v1 `device.quick_action` JSON frame using only validated fixed fields.
 - [x] Add native tests for reload persistence, deduplication, capacity, acknowledgement, failed writes, and corrupt storage.
-- [x] Validate the queue, frame serializer, and native tests with GitHub Actions [Firmware Core Validation run #76](https://github.com/Mina-Adel-dot/SMART-HEART/actions/runs/50543729869).
+- [x] Validate the queue, frame serializer, and native tests with GitHub Actions [Firmware Core Validation run #77](https://github.com/Mina-Adel-dot/SMART-HEART/actions/runs/50543737117).
 
 ## Still required
 
