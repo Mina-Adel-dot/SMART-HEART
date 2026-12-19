@@ -19,6 +19,10 @@ async function connectSocket(deviceId: string, role: "device" | "web") {
     socket.addEventListener("message", resolve, { once: true });
     socket.addEventListener("error", () => reject(new Error("WebSocket connection failed")), { once: true });
   });
+  // The credential-rotation test intentionally closes a socket before its first message.
+  // Attach a handler immediately so that expected closure cannot become an unhandled rejection;
+  // awaiting firstMessage elsewhere still observes the original rejection.
+  void firstMessage.catch(() => undefined);
   socket.accept();
   return { socket, firstMessage };
 }
