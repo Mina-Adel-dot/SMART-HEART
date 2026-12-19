@@ -48,4 +48,20 @@ describe("SMART HEART production authentication boundary", () => {
     );
     expect(response.status).toBe(404);
   });
+  it("rejects malformed Access JWTs before key lookup", async () => {
+    const response = await exports.default.fetch(
+      "http://localhost/api/v1/auth/me",
+      { headers: { "Cf-Access-Jwt-Assertion": "not-a-jwt" } },
+    );
+    expect(response.status).toBe(401);
+  });
+
+  it("rejects oversized Access JWT headers", async () => {
+    const response = await exports.default.fetch(
+      "http://localhost/api/v1/auth/me",
+      { headers: { "Cf-Access-Jwt-Assertion": "a".repeat(16_385) } },
+    );
+    expect(response.status).toBe(401);
+  });
+
 });
