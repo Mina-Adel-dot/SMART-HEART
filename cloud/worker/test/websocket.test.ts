@@ -208,4 +208,20 @@ describe("SMART HEART WebSocket delivery", () => {
       }
     }
   }, 10000);
+  it("closes device sockets that send oversized frames", async () => {
+    await seedOwner();
+    const deviceId = `oversized-frame-${crypto.randomUUID()}`;
+    const device = await connectSocket(deviceId, "device");
+    try {
+      const closed = new Promise<CloseEvent>((resolve) => {
+        device.socket.addEventListener("close", resolve, { once: true });
+      });
+      device.socket.send("x".repeat(8_193));
+      const closeEvent = await closed;
+      expect(closeEvent.code).toBe(1009);
+    } finally {
+      closeSocket(device.socket);
+    }
+  }, 10000);
+
 });
