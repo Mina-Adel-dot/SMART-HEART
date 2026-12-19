@@ -23,7 +23,7 @@
 - [x] Document the v1 frame and fixed action catalog in `docs/protocol/DEVICE-QUICK-ACTIONS-V1.md`.
 - [x] Extend the mock device to send a stable quick-action event when `QUICK_ACTION_ID` is configured, and retry after reconnect until Cloud acceptance.
 
-**Validation:** GitHub Actions [Cloud Worker run #17](https://github.com/Mina-Adel-dot/SMART-HEART/actions/runs/50543480544) passed typecheck, all 22 Worker tests, and mock-device syntax validation with the quick-action simulator option included.
+**Validation:** GitHub Actions [Cloud Worker run #20](https://github.com/Mina-Adel-dot/SMART-HEART/actions/runs/50543806270) passed typecheck, all 23 Worker tests, and mock-device syntax validation. This includes the authenticated device-only quick-action catalog endpoint.
 
 **Not implemented yet:** firmware outbound queue, local durable retry storage, touchscreen quick-action UI, live dashboard UI rendering, and deployed end-to-end hardware verification. No firmware has been flashed.
 
