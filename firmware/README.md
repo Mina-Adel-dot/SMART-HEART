@@ -16,6 +16,8 @@ Target: ESP32-2432S024R CYD, **landscape 320×240 logical display**, no external
 - Transport-independent quick-action outbox that retains events until authenticated Cloud acceptance is validated.
 - Validated device connection configuration: hostname, device ID, 64-character Cloud-issued device token, TLS CA certificate and fixed device WebSocket path.
 - ESP32 WebSocket transport adapter using WebSockets 2.4.1, bearer authorization headers, CA-verified WSS, heartbeat and reconnect interval. It is not yet wired into the runtime composition root.
+- Inbound owner-message handler that validates protocol-v1 messages and sends `accepted` only after an injected store confirms durable, idempotent persistence. Failed persistence deliberately produces no ACK so Cloud replay remains enabled.
+- Native tests for connection configuration and persistence-before-ACK behavior.
 - Hardware-independent RGB lighting effects and 8-bit PWM level conversion.
 - Hardware-independent lighting controller with non-blocking time-based updates.
 - Main runtime starts a RubyRed breathing effect and reports calculated RGB levels once per second over Serial.
@@ -23,7 +25,7 @@ Target: ESP32-2432S024R CYD, **landscape 320×240 logical display**, no external
 
 ## Integration status
 
-The transport adapter is a compile-time integration slice, not a connected product yet. Wi-Fi provisioning, secure credential storage, CA trust provisioning, authenticated acceptance-frame parsing, inbound command handling, and runtime composition remain outstanding. No credentials or production host are embedded in the repository. The adapter fails closed unless a valid host, Cloud-issued device token and trusted CA PEM are supplied.
+The transport adapter is a compile-time integration slice, not a connected product yet. Wi-Fi provisioning, secure credential storage, CA trust provisioning, authenticated acceptance-frame parsing, a production durable message-store adapter, and runtime composition remain outstanding. The inbound handler is a tested core seam only; it is not connected to the current RAM-only archive. No credentials or production host are embedded in the repository. The adapter fails closed unless a valid host, Cloud-issued device token and trusted CA PEM are supplied.
 
 ## Planned modules
 
