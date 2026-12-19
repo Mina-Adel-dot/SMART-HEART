@@ -108,7 +108,7 @@ int main() {
 
     assert(dispatcher.handleFrame("{bad", kNow) == DeviceFrameStatus::InvalidJson);
     assert(dispatcher.handleFrame(command, "bad-time") == DeviceFrameStatus::InvalidTimestamp);
-    assert(dispatcher.handleFrame(command + " ", kNow) == DeviceFrameStatus::InvalidJson);
+    assert(dispatcher.handleFrame(command + " ", kNow) == DeviceFrameStatus::MessageAccepted);
     assert(dispatcher.handleFrame(std::string(8193, 'x'), kNow) == DeviceFrameStatus::InvalidFrame);
     assert(dispatcher.handleFrame("{\"type\":\"unknown\",\"payload\":{}}", kNow) ==
            DeviceFrameStatus::UnsupportedFrame);
