@@ -10,7 +10,7 @@ This document separates implemented code from external account configuration, ph
 
 | Gate | Current state | Evidence / next action |
 |---|---|---|
-| Cloudflare Access JWT signature verification in Worker | Implemented; CI validation pending for latest hardening commit | Validate RS256 signature against Access JWKS, issuer, audience, temporal claims, and signed email |
+| Cloudflare Access JWT signature verification in Worker | Implemented; latest branch CI passed | Validate RS256 signature against Access JWKS, issuer, audience, temporal claims, and signed email |
 | Single-owner D1 identity | Schema and Worker flow implemented | Create the production D1 database and apply migration |
 | One-time owner bootstrap | Implemented | Configure Access allowlist and bootstrap secret; bootstrap once; rotate/remove secret immediately afterward |
 | Per-device credential | Implemented | Provision device; securely store the one-time credential outside source control |
@@ -40,6 +40,7 @@ Approved product scope includes Interactive Inbox, Memory Timeline, Custom Light
 
 Implementation constraints:
 - No environmental or biometric sensors.
+- Physical device UI is landscape-first; follow `docs/ui/DEVICE-LANDSCAPE-UI.md`.
 - Device UI is touchscreen-only; no on-device free-text keyboard.
 - Device-to-owner messages use predefined quick actions; owner free text is composed in the dashboard.
 - Device health uses software/network/storage telemetry only.
@@ -50,12 +51,13 @@ Implementation constraints:
 Current gates:
 - [ ] Integrate the persistent quick-action queue into the firmware application/network manager.
 - [ ] Implement SD archive storage and recovery behavior.
-- [ ] Implement device-side Access-independent credential provisioning and secure storage.
+- [ ] Implement device-side credential provisioning and secure storage.
 - [ ] Implement reconnect, retry, ACK and deduplication against the Cloud protocol.
-- [ ] Build the owner dashboard and responsive mobile layout.
+- [ ] Complete the owner dashboard, including approved product features and responsive mobile layout.
 - [ ] Implement remaining approved product features against the shared protocol and data model.
 - [ ] Complete signed OTA and rollback tests.
-- [ ] Test on the physical ESP32-2432S024R board; no production flash until the firmware release candidate is reviewed.
+- [ ] Test landscape display rotation and touch-coordinate calibration on the physical ESP32-2432S024R.
+- [ ] Test on the physical board; no production flash until the firmware release candidate is reviewed.
 - [ ] Verify SD card behavior on actual hardware after installation.
 - [ ] Run end-to-end tests with the physical device and production-like Cloud environment.
 
@@ -70,12 +72,14 @@ A final release may be called production-ready only when all applicable evidence
 5. Owner-to-device and device-to-owner messages are persisted, deduplicated, acknowledged, and recovered after reconnect.
 6. SD archive and firmware recovery tests pass on physical hardware.
 7. OTA authenticity, compatibility, power safety, health confirmation, and rollback tests pass.
-8. Dashboard and device UI flows pass accessibility, responsiveness, and end-to-end acceptance checks.
+8. Dashboard and landscape device UI flows pass accessibility, responsiveness, and end-to-end acceptance checks.
 9. No unresolved critical/high security findings remain.
 10. Release notes, firmware version, Cloud protocol version, migration version, and rollback procedure are documented.
 
 ## 5. Current release decision
 
-**Not production-ready yet.** The owner/device authorization code is implemented on the feature branch, and earlier CI passed before the latest authentication hardening. The latest commits must pass CI. Production D1, Access configuration, secrets, owner bootstrap, physical SD integration, firmware application integration, dashboard, and end-to-end hardware verification remain release gates.
+**Not production-ready yet.** The owner/device authorization code is implemented on the feature branch. The latest GitHub Actions run for commit `6e38ad8930ad632a477bbb9da60e0f986998f8b5` passed all three jobs: Cloud Worker validation, mock-device syntax, and owner-dashboard syntax. This verifies the code checks in that workflow, not production deployment or physical hardware behavior.
+
+Production D1, Access configuration, secrets, owner bootstrap, physical SD integration, firmware application integration, remaining dashboard/product features, and end-to-end hardware verification remain release gates.
 
 Never mark an item complete solely because its source code exists.
