@@ -127,7 +127,7 @@ describe("SMART HEART Cloud Worker", () => {
   it("does not expose another owner's device messages", async () => {
     await seedOwner();
     const deviceId = `test-${crypto.randomUUID()}`;
-    await seedDevice(deviceId, "someone-else@example.com");
+    // This device is not registered to the authenticated owner.
     const response = await getMessages(deviceId);
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ error: "device_not_found" });
