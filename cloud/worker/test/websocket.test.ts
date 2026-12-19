@@ -340,6 +340,14 @@ describe("SMART HEART WebSocket delivery", () => {
 
     const device = await connectSocket(deviceId, "device");
     try {
+      const replayedCommand = JSON.parse((await device.firstMessage).data as string) as {
+        type: string;
+      };
+      expect(replayedCommand.type).toBe("command.message");
+
+      const errorPromise = new Promise<MessageEvent>((resolve) => {
+        device.socket.addEventListener("message", resolve, { once: true });
+      });
       device.socket.send(JSON.stringify({
         type: "device.quick_action",
         payload: {
@@ -352,7 +360,7 @@ describe("SMART HEART WebSocket delivery", () => {
         },
       }));
 
-      const error = JSON.parse((await device.firstMessage).data as string) as {
+      const error = JSON.parse((await errorPromise).data as string) as {
         type: string;
         code: string;
       };
