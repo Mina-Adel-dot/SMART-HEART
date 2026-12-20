@@ -42,6 +42,13 @@ ScreenLayout makeScreenLayout() {
             layout.navigation.height
         };
     }
+    const std::int16_t actionX[2] = {18, 160};
+    const std::int16_t actionY[3] = {50, 94, 138};
+    for (std::int16_t index = 0; index < 5; ++index) {
+        layout.quickActionItems[index] = {
+            actionX[index % 2], actionY[index / 2], 132, 38
+        };
+    }
     return layout;
 }
 
@@ -52,6 +59,15 @@ NavigationItem hitTestNavigation(const ScreenLayout& layout, Point point) {
         }
     }
     return NavigationItem::None;
+}
+
+QuickActionItem hitTestQuickAction(const ScreenLayout& layout, Point point) {
+    for (std::uint8_t index = 0; index < 5; ++index) {
+        if (layout.quickActionItems[index].contains(point)) {
+            return static_cast<QuickActionItem>(index + 1);
+        }
+    }
+    return QuickActionItem::None;
 }
 
 Screen screenForNavigation(NavigationItem item, Screen current) {
