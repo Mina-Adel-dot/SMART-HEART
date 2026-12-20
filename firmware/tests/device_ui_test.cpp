@@ -31,6 +31,12 @@ int main() {
     }
 
     assert(hitTestNavigation(layout, {10, 200}) == NavigationItem::Inbox);
+    assert(hitTestQuickAction(layout, {20, 55}) == QuickActionItem::ThinkingOfYou);
+    assert(hitTestQuickAction(layout, {170, 100}) == QuickActionItem::MissYou);
+    assert(hitTestQuickAction(layout, {20, 145}) == QuickActionItem::ThankYou);
+    assert(hitTestQuickAction(layout, {170, 145}) == QuickActionItem::GoodNight);
+    assert(hitTestQuickAction(layout, {230, 160}) == QuickActionItem::MessageMe);
+    assert(hitTestQuickAction(layout, {150, 190}) == QuickActionItem::None);
     assert(hitTestNavigation(layout, {90, 200}) == NavigationItem::QuickActions);
     assert(hitTestNavigation(layout, {170, 200}) == NavigationItem::Lighting);
     assert(hitTestNavigation(layout, {250, 200}) == NavigationItem::More);
