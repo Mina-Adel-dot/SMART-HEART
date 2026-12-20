@@ -178,3 +178,13 @@ target_include_directories(device_ui_test PRIVATE ../include)
 target_compile_features(device_ui_test PRIVATE cxx_std_11)
 target_compile_options(device_ui_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
 add_test(NAME device_ui_layout COMMAND device_ui_test)
+
+add_executable(device_ui_renderer_test
+    device_ui_renderer_test.cpp
+    ../src/device_ui.cpp
+    ../src/device_ui_renderer.cpp
+)
+target_include_directories(device_ui_renderer_test PRIVATE ../include)
+target_compile_features(device_ui_renderer_test PRIVATE cxx_std_11)
+target_compile_options(device_ui_renderer_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+add_test(NAME device_ui_renderer COMMAND device_ui_renderer_test)
