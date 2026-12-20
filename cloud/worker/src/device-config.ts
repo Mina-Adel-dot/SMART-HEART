@@ -53,7 +53,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isIntegerIn = (value: unknown, min: number, max: number): value is number =>
   Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
 const isClockTime = (value: unknown): value is string =>
-  typeof value === "string" && /^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(value);
+  typeof value === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
 
 export function validateDeviceConfiguration(value: unknown): value is DeviceConfiguration {
   if (!isRecord(value) || !KEYS(value, ["schemaVersion", "lighting", "ambient", "privacy"]) ||
