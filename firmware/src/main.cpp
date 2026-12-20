@@ -1,12 +1,17 @@
 #include <Arduino.h>
 
 #include "smart_heart/device_configuration.hpp"
+#include "smart_heart/device_ui_session.hpp"
 #include "smart_heart/esp32_preferences_configuration_storage.hpp"
 #include "smart_heart/esp32_preferences_outbox_storage.hpp"
+#include "smart_heart/esp32_quick_action_metadata_provider.hpp"
+#include "smart_heart/esp32_websocket_transport.hpp"
 #include "smart_heart/littlefs_archive_storage.hpp"
 #include "smart_heart/lighting_controller.hpp"
-#include "smart_heart/quick_action_queue.hpp"
 #include "smart_heart/persistent_message_store.hpp"
+#include "smart_heart/quick_action_queue.hpp"
+#include "smart_heart/quick_action_runtime_coordinator.hpp"
+#include "smart_heart/quick_action_ui_bridge.hpp"
 
 namespace smart_heart {
 namespace {
@@ -16,9 +21,17 @@ platform::Esp32PreferencesConfigurationStorage configurationStorage;
 core::DeviceConfigurationManager configurationManager(configurationStorage);
 platform::Esp32PreferencesOutboxStorage outboxStorage;
 core::QuickActionQueue quickActionQueue(outboxStorage);
+platform::Esp32WebSocketTransport websocketTransport;
+core::QuickActionOutbox quickActionOutbox(quickActionQueue, websocketTransport);
+platform::Esp32QuickActionMetadataProvider metadataProvider;
+ui::QuickActionUiBridge quickActionUiBridge(quickActionOutbox);
+ui::DeviceUiSession deviceUiSession;
+runtime::QuickActionRuntimeCoordinator quickActionRuntime(
+    deviceUiSession, metadataProvider, quickActionUiBridge, quickActionOutbox);
 platform::LittleFsArchiveStorage archiveStorage;
 core::PersistentMessageStore messageStore(archiveStorage);
 std::uint32_t lastLightingReportAtMs = 0;
+std::uint32_t lastRuntimeReportAtMs = 0;
 
 void initializeMessageArchive() {
     if (!archiveStorage.begin()) {
@@ -47,9 +60,7 @@ void initializeMessageArchive() {
 
 void reportLightingPreview(std::uint32_t nowMs) {
     constexpr std::uint32_t kReportIntervalMs = 1000;
-    if (nowMs - lastLightingReportAtMs < kReportIntervalMs) {
-        return;
-    }
+    if (nowMs - lastLightingReportAtMs < kReportIntervalMs) return;
 
     lastLightingReportAtMs = nowMs;
     const core::RgbColor color = lightingController.pwmColor();
@@ -60,6 +71,32 @@ void reportLightingPreview(std::uint32_t nowMs) {
     Serial.print(color.green);
     Serial.print(" B: ");
     Serial.println(color.blue);
+}
+
+void serviceQuickActionRuntime(std::uint32_t nowMs) {
+    // The UI session emits typed actions. Trusted metadata is generated only
+    // after NVS identity provisioning and SNTP synchronization are available.
+    const runtime::QuickActionRuntimeStatus actionStatus =
+        quickActionRuntime.processPendingUiAction();
+
+    if (actionStatus == runtime::QuickActionRuntimeStatus::MetadataUnavailable) {
+        Serial.println("Quick-action runtime: trusted device identity/UTC unavailable; action not queued");
+    } else if (actionStatus == runtime::QuickActionRuntimeStatus::Enqueued) {
+        Serial.println("Quick-action runtime: action durably queued");
+    } else if (actionStatus == runtime::QuickActionRuntimeStatus::QueueRejected) {
+        Serial.println("Quick-action runtime: queue rejected action");
+    }
+
+    // A successful WebSocket send is not an acceptance. The durable event is
+    // retained until DeviceProtocolDispatcher validates Cloud's matching ACK.
+    websocketTransport.loop();
+    const runtime::QuickActionRuntimeStatus dispatchStatus =
+        quickActionRuntime.dispatchPending(websocketTransport.isConnected());
+    if (dispatchStatus == runtime::QuickActionRuntimeStatus::DispatchFailed &&
+        nowMs - lastRuntimeReportAtMs >= 5000) {
+        lastRuntimeReportAtMs = nowMs;
+        Serial.println("Quick-action runtime: dispatch failed; durable item retained");
+    }
 }
 
 }  // namespace
@@ -133,13 +170,15 @@ void initialize() {
     }
     lightingController.setConfig(initialLighting, millis());
 
-    Serial.println("Lighting runtime: settings-driven preview enabled");
-    Serial.println("RGB GPIO output is not enabled until the LED driver and pinout are verified");
+    Serial.println("Quick-action runtime: UI -> trusted metadata -> durable outbox orchestrated");
+    Serial.println("Network session remains fail-closed until secure Wi-Fi/device provisioning is implemented");
+    Serial.println("Physical display/touch and RGB GPIO remain disabled pending verified board pinout");
 }
 
 void update() {
     const std::uint32_t nowMs = millis();
     lightingController.update(nowMs);
+    serviceQuickActionRuntime(nowMs);
     reportLightingPreview(nowMs);
 }
 
