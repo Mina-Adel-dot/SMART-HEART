@@ -44,6 +44,28 @@ int main() {
     assert(screenForNavigation(NavigationItem::More, Screen::Home) == Screen::More);
     assert(screenForNavigation(NavigationItem::None, Screen::Inbox) == Screen::Inbox);
 
+    NavigationState navigation;
+    assert(navigation.currentScreen() == Screen::Home);
+    assert(navigation.activeNavigationItem() == NavigationItem::None);
+    assert(!navigation.goHome());
+    assert(!navigation.navigate(NavigationItem::None));
+
+    assert(navigation.navigate(NavigationItem::Inbox));
+    assert(navigation.currentScreen() == Screen::Inbox);
+    assert(navigation.activeNavigationItem() == NavigationItem::Inbox);
+    assert(!navigation.navigate(NavigationItem::Inbox));
+
+    assert(navigation.navigate(NavigationItem::Lighting));
+    assert(navigation.currentScreen() == Screen::Lighting);
+    assert(navigation.activeNavigationItem() == NavigationItem::Lighting);
+
+    assert(navigation.navigate(NavigationItem::More));
+    assert(navigation.activeNavigationItem() == NavigationItem::More);
+    assert(navigation.goHome());
+    assert(navigation.currentScreen() == Screen::Home);
+    assert(navigation.activeNavigationItem() == NavigationItem::None);
+    assert(!navigation.goHome());
+
     const Rect invalid{0, 0, 0, 20};
     assert(!invalid.isValid());
     assert(!invalid.contains({0, 0}));

@@ -53,5 +53,24 @@ ScreenLayout makeScreenLayout();
 NavigationItem hitTestNavigation(const ScreenLayout& layout, Point point);
 Screen screenForNavigation(NavigationItem item, Screen current);
 
+// Platform-independent navigation state. Rendering and touch drivers remain
+// separate so this state machine can be tested without ESP32 hardware.
+class NavigationState {
+public:
+    NavigationState();
+
+    Screen currentScreen() const;
+    NavigationItem activeNavigationItem() const;
+
+    // Returns true only when a valid item changes the current screen.
+    bool navigate(NavigationItem item);
+
+    // Returns true when Back leaves a non-Home screen.
+    bool goHome();
+
+private:
+    Screen currentScreen_;
+};
+
 }  // namespace ui
 }  // namespace smart_heart
