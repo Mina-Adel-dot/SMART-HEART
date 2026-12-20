@@ -35,9 +35,9 @@ The device API and device WebSocket paths must not be placed behind interactive 
 
 - No logout control yet; Access session lifecycle is managed by Cloudflare Access.
 - No media upload or attachments.
-- No Inbox filters, timeline, reactions, time capsule, lighting studio, privacy PIN flow, health center, ambient schedules, or OTA UI yet.
+- No advanced Inbox filters/search, media attachments, dedicated Custom Lighting Studio, device health center, privacy PIN enrollment UI, or OTA UI yet.\n- Privacy PIN remains local to the device; the dashboard does not collect or store the PIN.
 - The dashboard does not persist or cache device credentials. A provisioning/rotation credential is displayed once for secure manual device provisioning.
-- Device online status is based on last-seen telemetry, not a live sensor.
+- Device online status is based on last-seen telemetry, not a live sensor.\n- Cloud and dashboard features have automated Worker tests, but live browser acceptance against configured Cloudflare Access and a remote D1 database remains a release gate.
 - Browser UI acceptance and end-to-end tests against a deployed Access/D1 environment remain required.
 
 ## Local and CI checks
