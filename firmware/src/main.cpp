@@ -2,7 +2,9 @@
 
 #include "smart_heart/device_configuration.hpp"
 #include "smart_heart/esp32_preferences_configuration_storage.hpp"
+#include "smart_heart/esp32_preferences_outbox_storage.hpp"
 #include "smart_heart/lighting_controller.hpp"
+#include "smart_heart/quick_action_queue.hpp"
 
 namespace smart_heart {
 namespace {
@@ -10,6 +12,8 @@ namespace {
 core::LightingController lightingController;
 platform::Esp32PreferencesConfigurationStorage configurationStorage;
 core::DeviceConfigurationManager configurationManager(configurationStorage);
+platform::Esp32PreferencesOutboxStorage outboxStorage;
+core::QuickActionQueue quickActionQueue(outboxStorage);
 std::uint32_t lastLightingReportAtMs = 0;
 
 void reportLightingPreview(std::uint32_t nowMs) {
@@ -37,6 +41,16 @@ void initialize() {
     Serial.println();
     Serial.println("SMART HEART firmware booting");
     Serial.println("Board profile: ESP32-2432S024R CYD; hardware outputs pending verification");
+
+    const core::QuickActionQueueStatus queueState = quickActionQueue.load();
+    if (queueState == core::QuickActionQueueStatus::Ok) {
+        Serial.print("Quick-action outbox: restored pending items ");
+        Serial.println(static_cast<unsigned int>(quickActionQueue.size()));
+    } else if (queueState == core::QuickActionQueueStatus::CorruptData) {
+        Serial.println("Quick-action outbox: corrupt data preserved; manual recovery required");
+    } else {
+        Serial.println("Quick-action outbox: storage unavailable");
+    }
 
     const core::DeviceConfigurationState configurationState =
         configurationManager.initialize();
