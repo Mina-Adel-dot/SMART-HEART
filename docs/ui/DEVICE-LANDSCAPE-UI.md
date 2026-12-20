@@ -28,6 +28,7 @@
 
 - Use a compact list with message preview, sender, and time.
 - The current UI core provides a three-message recent preview (newest first) with unread indicators and bounded UTF-8-safe text spans. Full selection, detail view, and paging are still pending.
+- The platform-independent `DeviceUiSession` composes calibrated touch mapping, contact debouncing, navigation, view-model generation, and display rendering. It does not replace the physical display/touch adapters.
 - Reserve a readable message-detail area for the selected message.
 - Provide clear unread/read state and safe navigation back to the list.
 - Message content must be rendered as text, not interpreted as markup.
