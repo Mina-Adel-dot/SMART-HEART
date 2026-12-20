@@ -154,14 +154,17 @@ void serviceQuickActionRuntime(std::uint32_t nowMs) {
     // The UI session emits typed actions. Trusted metadata is generated only
     // after NVS identity provisioning and SNTP synchronization are available.
     const runtime::QuickActionRuntimeStatus actionStatus =
-        quickActionRuntime.processPendingUiAction();
+        quickActionRuntime.processPendingUiAction(nowMs);
 
-    if (actionStatus == runtime::QuickActionRuntimeStatus::MetadataUnavailable) {
-        Serial.println("Quick-action runtime: trusted device identity/UTC unavailable; action not queued");
-    } else if (actionStatus == runtime::QuickActionRuntimeStatus::Enqueued) {
+    if (actionStatus == runtime::QuickActionRuntimeStatus::Enqueued) {
         Serial.println("Quick-action runtime: action durably queued");
-    } else if (actionStatus == runtime::QuickActionRuntimeStatus::QueueRejected) {
-        Serial.println("Quick-action runtime: queue rejected action");
+    } else if ((actionStatus == runtime::QuickActionRuntimeStatus::MetadataUnavailable ||
+                actionStatus == runtime::QuickActionRuntimeStatus::QueueRejected) &&
+               nowMs - lastRuntimeReportAtMs >= 5000) {
+        lastRuntimeReportAtMs = nowMs;
+        Serial.println(actionStatus == runtime::QuickActionRuntimeStatus::MetadataUnavailable
+            ? "Quick-action runtime: trusted identity/UTC unavailable; action retained"
+            : "Quick-action runtime: queue rejected action; action retained");
     }
 
     // A successful WebSocket send is not an acceptance. The durable event is
