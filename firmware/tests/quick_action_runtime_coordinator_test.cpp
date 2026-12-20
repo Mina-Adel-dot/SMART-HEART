@@ -105,13 +105,15 @@ int main() {
     session.updateTouch(false, thinkingOfYou, calibration, 160);
     session.updateTouch(true, thinkingOfYou, calibration, 170);
     session.updateTouch(true, thinkingOfYou, calibration, 200);
-    assert(runtime.processPendingUiAction(0) ==
+    assert(runtime.processPendingUiAction(200) ==
            runtime::QuickActionRuntimeStatus::MetadataUnavailable);
     assert(queue.size() == 0);
 
     // The coordinator retains the typed action while trusted metadata is unavailable.
     metadata.available = true;
-    assert(runtime.processPendingUiAction() ==
+    assert(runtime.processPendingUiAction(201) ==
+           runtime::QuickActionRuntimeStatus::MetadataRetryDeferred);
+    assert(runtime.processPendingUiAction(1200) ==
            runtime::QuickActionRuntimeStatus::Enqueued);
     assert(queue.size() == 1);
 
