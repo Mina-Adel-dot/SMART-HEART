@@ -34,7 +34,11 @@ beforeAll(async () => {
       version INTEGER NOT NULL CHECK (version >= 1),
       schema_version INTEGER NOT NULL CHECK (schema_version = 1),
       config_json TEXT NOT NULL CHECK (length(config_json) BETWEEN 2 AND 8192),
-      updated_at TEXT NOT NULL
+      updated_at TEXT NOT NULL,
+      last_ack_version INTEGER NOT NULL DEFAULT 0 CHECK (last_ack_version >= 0),
+      last_ack_status TEXT NOT NULL DEFAULT 'pending' CHECK (last_ack_status IN ('pending', 'applied', 'rejected')),
+      last_ack_at TEXT,
+      last_ack_error TEXT
     )
   `).run();
 });
