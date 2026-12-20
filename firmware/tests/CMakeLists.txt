@@ -235,3 +235,16 @@ target_include_directories(device_ui_session_test PRIVATE ../include)
 target_compile_features(device_ui_session_test PRIVATE cxx_std_11)
 target_compile_options(device_ui_session_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
 add_test(NAME device_ui_session COMMAND device_ui_session_test)
+
+add_executable(quick_action_ui_bridge_test
+    quick_action_ui_bridge_test.cpp
+    ../src/quick_action_ui_bridge.cpp
+    ../src/device_ui.cpp
+    ../src/quick_action_outbox.cpp
+    ../src/quick_action_queue.cpp
+    ../src/message.cpp
+)
+target_include_directories(quick_action_ui_bridge_test PRIVATE ../include)
+target_compile_features(quick_action_ui_bridge_test PRIVATE cxx_std_11)
+target_compile_options(quick_action_ui_bridge_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+add_test(NAME quick_action_ui_bridge COMMAND quick_action_ui_bridge_test)
