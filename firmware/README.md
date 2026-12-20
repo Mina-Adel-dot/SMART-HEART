@@ -63,3 +63,12 @@ cmake -S .\tests -B .\tests\build
 cmake --build .\tests\build
 ctest --test-dir .\tests\build --output-on-failure
 ```
+
+
+## Device configuration and NVS
+
+The transport-independent `DeviceConfigurationManager` validates schema-v1 settings, enforces monotonically increasing versions, and commits a candidate through `IDeviceConfigurationStorage` before updating its in-memory state. The ESP32 adapter stores the non-secret configuration as one fixed-size, versioned, CRC-checked NVS blob through Preferences. Corrupt data is reported as recovery-required and is not silently replaced.
+
+The protocol dispatcher accepts `command.config`, rejects unknown or malformed fields, applies the configuration through the manager, and sends `config.ack` only after durable NVS storage succeeds. Duplicate versions are acknowledged idempotently; stale versions are ignored; failed storage is reported as rejected. The main boot path loads persisted settings and applies the lighting preview configuration.
+
+The NVS record contains lighting, ambient/quiet-hours, and privacy flags only. It does not contain the device bearer credential, Wi-Fi password, Privacy PIN, or PIN verifier. The SD-card message archive remains a separate final implementation phase and is not replaced by this settings adapter.
