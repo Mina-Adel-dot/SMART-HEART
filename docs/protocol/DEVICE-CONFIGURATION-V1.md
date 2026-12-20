@@ -18,7 +18,7 @@ This protocol delivers owner-managed device preferences independently of firmwar
 - `GET /api/devices/{deviceId}/config` requires the device bearer credential.
 - The Worker may also push `command.config` over the authenticated device WebSocket.
 - The command payload contains `schemaVersion`, monotonically increasing `version`, `updatedAt`, and the validated `config` document.
-- Devices must ignore older versions, validate the full document before applying it, persist accepted settings locally, and acknowledge only after successful apply. These device-side steps remain firmware integration requirements until implemented and tested.
+- Devices must ignore older versions, validate the full document before applying it, persist accepted settings locally, and acknowledge only after successful apply. The device acknowledgement is a `config.ack` WebSocket frame with `schemaVersion`, `deviceId`, `version`, `status` (`applied` or `rejected`), `receivedAt`, and an optional bounded `errorCode`. The Worker records the latest acknowledgement and notifies owner WebSocket clients. Device-side validation, local persistence, and acknowledgement generation remain firmware integration requirements until implemented and tested.
 
 ## Schema v1
 
@@ -40,4 +40,4 @@ Validation rejects unknown keys, unsupported enums, out-of-range values, malform
 
 ## Acceptance evidence
 
-Cloud validation tests cover defaults, schema validation, optimistic concurrency, device authorization, persistence, and live push to a connected device. Firmware validation must separately cover version monotonicity, invalid-document rejection, local persistence, offline catch-up, and applied/failed acknowledgements.
+Cloud validation tests cover defaults, schema validation, optimistic concurrency, device authorization, persistence, live push, and applied acknowledgement handling. Firmware-side application and acknowledgement generation remain pending. Firmware validation must separately cover version monotonicity, invalid-document rejection, local persistence, offline catch-up, and applied/failed acknowledgements.
