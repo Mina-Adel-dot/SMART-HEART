@@ -168,7 +168,7 @@ void serviceQuickActionRuntime(std::uint32_t nowMs) {
     // retained until DeviceProtocolDispatcher validates Cloud's matching ACK.
     websocketTransport.loop();
     const runtime::QuickActionRuntimeStatus dispatchStatus =
-        quickActionRuntime.dispatchPending(websocketTransport.isConnected());
+        quickActionRuntime.dispatchPending(websocketTransport.isConnected(), nowMs);
     if (dispatchStatus == runtime::QuickActionRuntimeStatus::DispatchFailed &&
         nowMs - lastRuntimeReportAtMs >= 5000) {
         lastRuntimeReportAtMs = nowMs;
