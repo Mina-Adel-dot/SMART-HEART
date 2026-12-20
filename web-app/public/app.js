@@ -73,7 +73,7 @@ function renderMessages(){
   }
   root.scrollTop=root.scrollHeight;
 }
-async function loadMessages(){if(!state.selected)return;const data=await api("/api/v1/devices/"+encodeURIComponent(state.selected)+"/messages");state.messages=data.messages||[];renderMessages()}
+async function loadMessages(){const selected=state.selected;if(!selected)return;const data=await api("/api/v1/devices/"+encodeURIComponent(selected)+"/messages");if(state.selected!==selected)return;state.messages=data.messages||[];renderMessages()}
 function renderCapsules(){
   const root=$("capsules");
   root.replaceChildren();
