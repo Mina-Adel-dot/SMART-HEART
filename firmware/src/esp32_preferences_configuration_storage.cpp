@@ -87,7 +87,7 @@ bool decodeRecord(
     core::DeviceConfigurationRecord& record) {
     if (std::memcmp(bytes, kMagic, sizeof(kMagic)) != 0 ||
         bytes[4] != kFormatVersion ||
-        readU32(bytes + kChecksumOffset) != crc32(bytes, kChecksumOffset)) {
+        ([&bytes]() { std::size_t checksumOffset = kChecksumOffset; return readU32(bytes, checksumOffset); })() != crc32(bytes, kChecksumOffset)) {
         return false;
     }
 
