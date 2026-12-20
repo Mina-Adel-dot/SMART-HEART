@@ -93,6 +93,7 @@ The bounded quick-action retry queue uses its own Preferences/NVS blob and is re
 ## Touch coordinate core
 
 - Added a platform-independent touch coordinate mapper for the fixed 320×240 landscape UI.
+- Navigation state now accepts logical touch points and routes bottom-navigation taps through the same half-open hit regions used by the layout tests.
 - Mapping requires explicit raw X/Y calibration bounds measured on the physical panel; no assumed calibration or GPIO defaults are embedded.
 - Supports 0°, 90°, 180°, and 270° coordinate transforms and rejects invalid calibration or out-of-range raw samples.
 - Native tests cover all four rotations, corner mapping, invalid ranges, and out-of-calibration samples.
