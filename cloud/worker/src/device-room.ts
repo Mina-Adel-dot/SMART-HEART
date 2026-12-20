@@ -29,7 +29,7 @@ interface StoredMessage extends Record<string, SqlStorageValue> {
   ackStatus: string | null;
 }
 
-interface Env {}
+interface Env { DB: D1Database }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const QUICK_ACTION_CATALOG_VERSION = 1;
@@ -106,9 +106,11 @@ function isMessageInput(value: unknown): value is { content: string; sender?: st
 
 export class DeviceRoom {
   private readonly state: DurableObjectState;
+  private readonly env: Env;
 
-  constructor(state: DurableObjectState, _env: Env) {
+  constructor(state: DurableObjectState, env: Env) {
     this.state = state;
+    this.env = env;
     this.state.storage.sql.exec(`
       CREATE TABLE IF NOT EXISTS messages (
         event_id TEXT PRIMARY KEY,
@@ -359,7 +361,7 @@ export class DeviceRoom {
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): void {
+  async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
     const attachment = ws.deserializeAttachment() as { deviceId?: string; role?: string } | null;
     if (attachment?.role !== "device") return;
     if (typeof message !== "string") {
@@ -381,6 +383,10 @@ export class DeviceRoom {
 
     if (!frame || typeof frame !== "object") return;
     const record = frame as Record<string, unknown>;
+    if (record.type === "config.ack") {
+      await this.handleConfigurationAck(ws, attachment.deviceId ?? "", record.payload);
+      return;
+    }
     if (record.type === "device.quick_action") {
       if (!attachment.deviceId || !isQuickActionPayload(record.payload, attachment.deviceId)) {
         ws.send(JSON.stringify({ type: "error", code: "invalid_quick_action" }));
@@ -461,6 +467,87 @@ export class DeviceRoom {
       },
     };
     this.sendToWebClients(update);
+  }
+
+  private async handleConfigurationAck(
+    ws: WebSocket,
+    deviceId: string,
+    value: unknown,
+  ): Promise<void> {
+    if (!deviceId || !value || typeof value !== "object") {
+      ws.send(JSON.stringify({ type: "error", code: "invalid_configuration_ack" }));
+      return;
+    }
+    const ack = value as Record<string, unknown>;
+    if (ack.schemaVersion !== 1 || ack.deviceId !== deviceId ||
+        !Number.isInteger(ack.version) || (ack.version as number) < 1 ||
+        !["applied", "rejected"].includes(String(ack.status)) ||
+        typeof ack.receivedAt !== "string" ||
+        !Number.isFinite(Date.parse(ack.receivedAt)) ||
+        (ack.errorCode !== undefined &&
+          (typeof ack.errorCode !== "string" || ack.errorCode.length > 64))) {
+      ws.send(JSON.stringify({ type: "error", code: "invalid_configuration_ack" }));
+      return;
+    }
+
+    const row = await this.env.DB.prepare(
+      `SELECT version, last_ack_version AS lastAckVersion,
+              last_ack_status AS lastAckStatus
+       FROM device_configurations WHERE device_id = ? LIMIT 1`,
+    ).bind(deviceId).first<{
+      version: number;
+      lastAckVersion: number;
+      lastAckStatus: string;
+    }>();
+    if (!row || (ack.version as number) > row.version) {
+      ws.send(JSON.stringify({ type: "error", code: "unknown_configuration_version" }));
+      return;
+    }
+    if ((ack.version as number) < row.lastAckVersion) {
+      ws.send(JSON.stringify({ type: "error", code: "stale_configuration_ack" }));
+      return;
+    }
+    if ((ack.version as number) === row.lastAckVersion) {
+      if (ack.status !== row.lastAckStatus) {
+        ws.send(JSON.stringify({ type: "error", code: "configuration_ack_conflict" }));
+        return;
+      }
+      ws.send(JSON.stringify({
+        type: "config.ack.received",
+        payload: { schemaVersion: 1, deviceId, version: ack.version, status: ack.status, duplicate: true },
+      }));
+      return;
+    }
+
+    await this.env.DB.prepare(
+      `UPDATE device_configurations
+       SET last_ack_version = ?, last_ack_status = ?, last_ack_at = ?, last_ack_error = ?
+       WHERE device_id = ? AND version >= ?`,
+    ).bind(
+      ack.version as number,
+      ack.status as string,
+      ack.receivedAt as string,
+      typeof ack.errorCode === "string" ? ack.errorCode : null,
+      deviceId,
+      ack.version as number,
+    ).run();
+
+    const update = {
+      type: "device.configuration.acknowledged",
+      payload: {
+        schemaVersion: 1,
+        deviceId,
+        version: ack.version,
+        status: ack.status,
+        receivedAt: ack.receivedAt,
+        ...(typeof ack.errorCode === "string" ? { errorCode: ack.errorCode } : {}),
+      },
+    };
+    this.sendToWebClients(update);
+    ws.send(JSON.stringify({
+      type: "config.ack.received",
+      payload: { schemaVersion: 1, deviceId, version: ack.version, status: ack.status, duplicate: false },
+    }));
   }
 
   private handleDeviceQuickAction(
