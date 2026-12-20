@@ -1,5 +1,5 @@
 # Copy to .dev.vars for local development. Never commit real values.
-# Configure Cloudflare Access for the Worker hostname and enable Email OTP.
+# ACCESS_AUD accepts a comma-separated list of exact Cloudflare Access application AUD tags.
 ACCESS_TEAM_DOMAIN=your-team.cloudflareaccess.com
-ACCESS_AUD=replace-with-cloudflare-access-application-audience
+ACCESS_AUD=dashboard-root-aud,owner-api-aud,owner-websocket-aud
 OWNER_BOOTSTRAP_SECRET=replace-with-a-long-random-one-time-bootstrap-secret

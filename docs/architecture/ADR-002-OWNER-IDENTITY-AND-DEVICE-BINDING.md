@@ -20,11 +20,11 @@ Required Worker bindings/secrets:
 - `OWNER_BOOTSTRAP_SECRET`: random, high-entropy secret used once to initialize the owner
 
 Cloudflare Access application:
-1. Protect the Worker API hostname.
+1. Create path-scoped applications protecting `/`, `/api/v1/*`, and `/ws/owner/*` on the Worker hostname.
 2. Enable Email OTP as the login method.
 3. Add a narrowly scoped Allow policy for the single intended owner email.
-4. Copy the application's exact Audience (AUD) tag into `ACCESS_AUD`.
-5. Ensure the Access application covers the API and WebSocket paths.
+4. Put the exact Audience (AUD) tags for all three owner-facing applications into `ACCESS_AUD` as a comma-separated list.
+5. Do not protect `/api/devices/*` or `/ws/device/*` with interactive Access. Device requests must reach the Worker directly so its individual bearer-credential check can run; those paths are not anonymous because the Worker enforces device authentication.
 
 ## Bootstrap and provisioning
 
@@ -46,3 +46,11 @@ Cloudflare Access application:
 ## Release gate
 
 This code is not production-ready until the D1 migration is applied to the intended Cloudflare database, Access is configured with the correct team domain/AUD and owner allowlist, secrets are set outside Git, and live tests confirm valid-owner, wrong-owner, invalid-token, revoked-device, and reconnect flows. No credentials belong in repository files.
+
+
+## WebSocket path separation
+
+- Owner dashboard: `/ws/owner/devices/{deviceId}` — protected by Cloudflare Access; the Worker validates the Access JWT and D1 ownership.
+- ESP32/simulator: `/ws/device/devices/{deviceId}` — excluded from the Access login gate; the Worker validates the individual device bearer credential and limits it to that device.
+
+This separation is mandatory. Putting the device WebSocket behind the interactive Email OTP application would prevent an unattended ESP32 from reaching the Worker.

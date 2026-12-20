@@ -2,9 +2,11 @@
 
 ## 1. Product boundaries
 
-SMART HEART is a single-owner connected companion. The device is not a multi-user chat terminal. The owner uses a web/mobile dashboard for comfortable free-text composition and remote administration. The device uses its small touchscreen for reading, selecting predefined quick actions, reactions, and local controls.
+SMART HEART is a single-owner connected companion. The owner uses a web/mobile dashboard for comfortable free-text composition and remote administration. The device uses its small touchscreen for reading, selecting predefined quick actions, reactions, and local controls.
 
 No external/environmental sensors are in scope. Ambient behavior is driven by user settings and time schedules only.
+
+The physical ESP32-2432S024R touchscreen is installed in **landscape (horizontal) orientation**. Device UI implementation must use a landscape-first layout; do not design the device screens as portrait.
 
 ## 2. Logical components
 
@@ -36,7 +38,7 @@ ESP32 Application
   |-- Health monitor
   |-- Storage manager
   v
-Touchscreen + RGB output + SD card + NVS/LittleFS
+Landscape Touchscreen + RGB output + SD card + NVS/LittleFS
 ```
 
 ## 3. Communication directions
@@ -65,8 +67,9 @@ Device-originated events such as a deliberate Time Capsule completion or a user-
 
 | Storage | Data |
 |---|---|
-| SD card | Persistent message archive, timeline records, archive indexes, and future bounded attachments |
-| NVS / LittleFS | Device settings, calibration/configuration metadata, active catalog version, recovery/update metadata |
+| SD card | Intended final long-term message archive, timeline records, archive indexes, and future bounded attachments (final phase; hardware not yet installed/verified) |
+| LittleFS | Pre-SD persistent message archive using two alternating CRC-checked slots and recovery fallback |
+| NVS | Device settings, calibration/configuration metadata, active catalog version, and recovery/update metadata |
 | RAM | Bounded queues, current UI state, transient message processing |
 | Cloud database / Durable Object storage | Authoritative synchronized messages, owner/device events, idempotency records, acknowledgements, configuration versions, update status |
 
@@ -90,4 +93,8 @@ Firmware OTA must use authenticated manifests, cryptographic image authenticity 
 
 ## 7. Hardware/software boundary
 
-The current firmware starter can build for a generic ESP32 target, but its `main.cpp` is a serial lighting preview. It does not yet initialize the display, touch controller, RGB hardware, SD card, Wi-Fi, or cloud transport. Keep these adapters behind interfaces and do not freeze pin mappings without checking the exact CYD revision. Physical behavior remains HARDWARE PENDING until tested on the actual board.
+The firmware boot path now initializes NVS-backed configuration/outbox state and mounts the two-slot LittleFS message archive without formatting on failure. It still does not initialize the display, touch controller, RGB hardware, SD card, Wi-Fi, or cloud transport. Keep these adapters behind interfaces and do not freeze pin mappings without checking the exact CYD revision. Physical behavior remains HARDWARE PENDING until tested on the actual board.
+
+## 8. Device UI orientation
+
+The device display is landscape. See [Device Landscape UI Specification](../ui/DEVICE-LANDSCAPE-UI.md) for layout rules. All new device UI work must follow that specification; dashboard responsive breakpoints are separate from the physical display orientation.

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  <title>SMART HEART — Connected Memory</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="SMART HEART home"><span class="brand-mark">♥</span><span>SMART HEART<small>CONNECTED MEMORY</small></span></a>
+      <div class="top-actions"><span id="connection" class="status-pill">Checking session…</span><button id="refresh" class="button ghost" type="button">Refresh</button></div>
+    </header>
+    <section id="signed-out" class="panel auth-panel" hidden>
+      <div class="eyebrow">PRIVATE OWNER SPACE</div><h1>Your memories,<br>closer than ever.</h1>
+      <p>Sign in through the protected Cloudflare Access Email OTP page to open your SMART HEART dashboard.</p>
+      <button id="retry-auth" class="button primary" type="button">Check sign-in again</button>
+      <p class="muted small">Your messages and device details are never loaded until the Cloud API confirms your owner identity.</p>
+    </section>
+    <section id="dashboard" hidden>
+      <div class="welcome"><div><div class="eyebrow">YOUR CONNECTED MEMORY</div><h1>Good to see you.</h1><p id="owner-email" class="muted"></p></div><button id="add-device" class="button secondary" type="button">＋ Add device</button></div>
+      <div id="notice" class="notice" role="status" hidden></div>
+      <section class="device-section"><div class="section-heading"><div><div class="eyebrow">HARDWARE</div><h2>Your device</h2></div><span id="device-count" class="muted small"></span></div><div id="devices" class="device-grid"></div></section>
+      <section class="workspace">
+        <aside class="panel inbox-panel"><div class="section-heading"><div><div class="eyebrow">CONVERSATION</div><h2>Inbox</h2></div><span id="message-count" class="muted small">0 messages</span></div><div id="messages" class="messages"><div class="empty">Choose a device to see your messages.</div></div>
+          <form id="composer" class="composer"><label for="message-input">Write a message to your device</label><textarea id="message-input" maxlength="2000" rows="3" placeholder="Type a message…" required></textarea><div class="composer-footer"><span class="muted small">Delivered status appears after the device acknowledges.</span><button id="send" class="button primary" type="submit">Send message</button></div></form>
+        </aside>
+        <aside class="panel details-panel"><div class="eyebrow">DEVICE DETAILS</div><h2 id="selected-name">No device selected</h2><p id="selected-meta" class="muted">Select a device to inspect its connection.</p><div class="detail-list"><div><span>Connection</span><strong id="detail-connection">—</strong></div><div><span>Last seen</span><strong id="detail-last-seen">—</strong></div><div><span>Device ID</span><strong id="detail-id">—</strong></div></div><button id="rotate-credential" class="button ghost danger" type="button" disabled>Rotate device credential</button><p class="muted tiny">Credential rotation immediately invalidates the previous device credential. Only do this when you are ready to provision the new credential on the device.</p></aside>
+      </section>
+      <section class="panel capsule-panel">
+        <div class="section-heading">
+          <div><div class="eyebrow">FUTURE MEMORIES</div><h2>Time Capsules</h2></div>
+          <span id="capsule-count" class="muted small">0 capsules</span>
+        </div>
+        <p class="muted small">Write a memory now and choose when it can be opened. Sealed capsules stay hidden until their release time.</p>
+        <form id="capsule-form" class="capsule-form">
+          <div class="capsule-fields">
+            <div><label for="capsule-title">Capsule title</label><input id="capsule-title" maxlength="80" placeholder="A little note for the future" required></div>
+            <div><label for="capsule-unlock">Open on</label><input id="capsule-unlock" type="datetime-local" required></div>
+          </div>
+          <label for="capsule-content">Your memory</label>
+          <textarea id="capsule-content" maxlength="2000" rows="3" placeholder="Write something worth remembering…" required></textarea>
+          <div class="capsule-footer"><span class="muted tiny">Maximum 2,000 characters · unlock time uses your local timezone</span><button id="create-capsule" class="button primary" type="submit" disabled>Create time capsule</button></div>
+        </form>
+        <div id="capsules" class="capsules-list"><div class="empty">Choose a device to view its time capsules.</div></div>
+      </section>
+      <section class="panel settings-panel">
+        <div class="section-heading">
+          <div><div class="eyebrow">REMOTE EXPERIENCE</div><h2>Device settings</h2></div>
+          <span id="config-version" class="muted small">Not loaded</span>
+        </div>
+        <p class="muted small">Settings are versioned and saved before delivery. The device must confirm application before a change is considered active.</p>
+        <form id="config-form">
+          <div class="settings-grid">
+            <section class="settings-group">
+              <h3>Heart lighting</h3>
+              <label for="lighting-mode">Color mode</label>
+              <select id="lighting-mode"><option value="preset">Preset</option><option value="custom">Custom RGB</option></select>
+              <label for="lighting-preset">Color preset</label>
+              <select id="lighting-preset"><option value="ruby_red">Ruby red</option><option value="rose">Rose</option><option value="violet">Violet</option><option value="warm_white">Warm white</option></select>
+              <label for="lighting-color">Custom color</label>
+              <input id="lighting-color" type="color" value="#dc0c30">
+              <label for="lighting-brightness">Brightness <output id="brightness-value">70%</output></label>
+              <input id="lighting-brightness" type="range" min="0" max="100" value="70">
+              <label for="lighting-effect">Effect</label>
+              <select id="lighting-effect"><option value="steady">Steady</option><option value="breathing">Breathing</option><option value="pulse">Pulse</option></select>
+              <label for="lighting-period">Effect period (ms)</label>
+              <input id="lighting-period" type="number" min="500" max="10000" step="100" value="2400">
+            </section>
+            <section class="settings-group">
+              <h3>Ambient mode</h3>
+              <label class="check-row"><input id="ambient-enabled" type="checkbox" checked> Enable ambient mode</label>
+              <label class="check-row"><input id="quiet-enabled" type="checkbox"> Enable quiet hours</label>
+              <div class="time-grid">
+                <div><label for="quiet-start">Quiet hours start</label><input id="quiet-start" type="time" value="22:00"></div>
+                <div><label for="quiet-end">Quiet hours end</label><input id="quiet-end" type="time" value="07:00"></div>
+              </div>
+              <h3 class="privacy-heading">Privacy</h3>
+              <label class="check-row"><input id="hide-previews" type="checkbox" checked> Hide secret-message previews</label>
+              <p class="muted tiny">Privacy PIN enrollment stays local to the device. This dashboard never receives or stores the PIN itself.</p>
+            </section>
+          </div>
+          <div class="config-footer">
+            <span id="config-status" class="muted small" role="status">Choose a device to load its settings.</span>
+            <button id="save-config" class="button primary" type="submit" disabled>Save settings</button>
+          </div>
+        </form>
+      </section>
+    </section>
+    <footer><span>SMART HEART · PRIVATE BY DESIGN</span><span>Owner dashboard · Preview implementation</span></footer>
+  </main>
+  <dialog id="device-dialog" class="modal"><form id="device-form" method="dialog"><button class="modal-close" value="cancel" aria-label="Close">×</button><div class="eyebrow">PAIR A DEVICE</div><h2>Give your device a name</h2><label for="device-name">Device name</label><input id="device-name" name="displayName" maxlength="80" value="SMART HEART" required><button class="button primary full" type="submit">Create device</button></form></dialog>
+  <dialog id="credential-dialog" class="modal"><form method="dialog"><div class="eyebrow">SAVE THIS ONCE</div><h2>Device credential</h2><p class="muted">This credential is shown only once. Copy it now and store it securely during device provisioning. Do not share it or commit it to source control.</p><code id="credential-value" class="credential"></code><button id="copy-credential" class="button primary full" type="button">Copy credential</button><button class="button ghost full" value="close">Close</button></form></dialog>
+</body>
+</html>

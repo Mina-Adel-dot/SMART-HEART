@@ -8,7 +8,8 @@ namespace core {
 enum class LightingEffect {
     Off,
     Solid,
-    Breathing
+    Breathing,
+    Pulse
 };
 
 enum class HeartColorPreset {
@@ -29,6 +30,9 @@ struct LightingConfig {
     LightingEffect effect = LightingEffect::Off;
     HeartColorPreset color = HeartColorPreset::RubyRed;
     std::uint32_t periodMs = 3000;
+    bool useCustomColor = false;
+    RgbColor customColor = {220, 12, 48};
+    std::uint8_t brightnessPercent = 100;
 };
 
 struct LightingFrame {

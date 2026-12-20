@@ -6,7 +6,10 @@ async function connectSocket(deviceId: string, role: "device" | "web") {
   const headers = role === "device"
     ? { Authorization: `Bearer ${await seedDevice(deviceId)}` }
     : await ownerHeaders();
-  const response = await exports.default.fetch(`http://localhost/ws/devices/${deviceId}`, {
+  const socketPath = role === "device"
+    ? `/ws/device/devices/${deviceId}`
+    : `/ws/owner/devices/${deviceId}`;
+  const response = await exports.default.fetch(`http://localhost${socketPath}`, {
     headers: { ...headers, Upgrade: "websocket" },
   });
   expect(response.status).toBe(101);
@@ -16,6 +19,10 @@ async function connectSocket(deviceId: string, role: "device" | "web") {
     socket.addEventListener("message", resolve, { once: true });
     socket.addEventListener("error", () => reject(new Error("WebSocket connection failed")), { once: true });
   });
+  // The credential-rotation test intentionally closes a socket before its first message.
+  // Attach a handler immediately so that expected closure cannot become an unhandled rejection;
+  // awaiting firstMessage elsewhere still observes the original rejection.
+  void firstMessage.catch(() => undefined);
   socket.accept();
   return { socket, firstMessage };
 }
@@ -71,9 +78,65 @@ describe("SMART HEART WebSocket delivery", () => {
     }
   }, 10000);
 
+  it("stores owner reactions on messages and supports removing them", async () => {
+    await seedOwner();
+    const deviceId = `reaction-${crypto.randomUUID()}`;
+    await seedDevice(deviceId);
+    const createdResponse = await postMessage(deviceId, "A message worth remembering");
+    expect(createdResponse.status).toBe(201);
+    const created = await createdResponse.json() as { command: { messageId: string } };
+    const reactionUrl = `/api/v1/devices/${deviceId}/messages/${created.command.messageId}/reaction`;
+
+    const setResponse = await exports.default.fetch(`http://localhost${reactionUrl}`, {
+      method: "PUT",
+      headers: { ...(await ownerHeaders()), "Content-Type": "application/json" },
+      body: JSON.stringify({ reaction: "heart" }),
+    });
+    expect(setResponse.status).toBe(200);
+    expect(await setResponse.json()).toMatchObject({
+      deviceId,
+      messageId: created.command.messageId,
+      reaction: "heart",
+    });
+
+    const history = await (await getMessages(deviceId)).json() as {
+      messages: Array<{ messageId: string; reaction: string | null }>;
+    };
+    expect(history.messages[0]).toMatchObject({
+      messageId: created.command.messageId,
+      reaction: "heart",
+    });
+
+    const updateResponse = await exports.default.fetch(`http://localhost${reactionUrl}`, {
+      method: "PUT",
+      headers: { ...(await ownerHeaders()), "Content-Type": "application/json" },
+      body: JSON.stringify({ reaction: "sparkles" }),
+    });
+    expect(updateResponse.status).toBe(200);
+
+    const clearResponse = await exports.default.fetch(`http://localhost${reactionUrl}`, {
+      method: "PUT",
+      headers: { ...(await ownerHeaders()), "Content-Type": "application/json" },
+      body: JSON.stringify({ reaction: null }),
+    });
+    expect(clearResponse.status).toBe(200);
+    const cleared = await (await getMessages(deviceId)).json() as {
+      messages: Array<{ reaction: string | null }>;
+    };
+    expect(cleared.messages[0].reaction).toBeNull();
+
+    const invalidResponse = await exports.default.fetch(`http://localhost${reactionUrl}`, {
+      method: "PUT",
+      headers: { ...(await ownerHeaders()), "Content-Type": "application/json" },
+      body: JSON.stringify({ reaction: "custom-script" }),
+    });
+    expect(invalidResponse.status).toBe(400);
+  }, 10000);
+
   it("replays pending messages when the device reconnects", async () => {
     await seedOwner();
     const deviceId = `replay-${crypto.randomUUID()}`;
+    await seedDevice(deviceId);
     const createdResponse = await postMessage(deviceId, "Offline replay test");
     expect(createdResponse.status).toBe(201);
     const created = await createdResponse.json() as { command: { eventId: string } };
@@ -158,6 +221,7 @@ describe("SMART HEART WebSocket delivery", () => {
   it("rejects a device event ID that collides with an existing owner message", async () => {
     await seedOwner();
     const deviceId = `quick-action-collision-${crypto.randomUUID()}`;
+    await seedDevice(deviceId);
     const ownerResponse = await postMessage(deviceId, "Owner-originated message");
     const ownerResult = await ownerResponse.json() as { command: { eventId: string } };
     const device = await connectSocket(deviceId, "device");
@@ -203,4 +267,213 @@ describe("SMART HEART WebSocket delivery", () => {
       }
     }
   }, 10000);
+  it("closes device sockets that send oversized frames", async () => {
+    await seedOwner();
+    const deviceId = `oversized-frame-${crypto.randomUUID()}`;
+    const device = await connectSocket(deviceId, "device");
+    try {
+      const closed = new Promise<CloseEvent>((resolve) => {
+        device.socket.addEventListener("close", resolve, { once: true });
+      });
+      device.socket.send("x".repeat(8_193));
+      const closeEvent = await closed;
+      expect(closeEvent.code).toBe(1009);
+    } finally {
+      closeSocket(device.socket);
+    }
+  }, 10000);
+
+  it("closes an active device WebSocket during credential rotation", async () => {
+    await seedOwner();
+    const deviceId = `credential-rotation-${crypto.randomUUID()}`;
+    const device = await connectSocket(deviceId, "device");
+    try {
+      const closed = new Promise<CloseEvent>((resolve) => {
+        device.socket.addEventListener("close", resolve, { once: true });
+      });
+      const response = await exports.default.fetch(
+        `http://localhost/api/v1/devices/${deviceId}/credential/rotate`,
+        { method: "POST", headers: await ownerHeaders() },
+      );
+      expect(response.status).toBe(201);
+      const result = await response.json() as { credential: string; activeConnectionsDisconnected: boolean };
+      expect(result.credential).toBeTruthy();
+      expect(result.activeConnectionsDisconnected).toBe(true);
+      const closeEvent = await closed;
+      expect(closeEvent.code).toBe(4001);
+    } finally {
+      closeSocket(device.socket);
+    }
+  }, 10000);
+
+  it("replays the latest committed configuration when a device reconnects", async () => {
+    await seedOwner();
+    const deviceId = `config-reconnect-${crypto.randomUUID()}`;
+    await seedDevice(deviceId);
+    const config = {
+      schemaVersion: 1,
+      lighting: {
+        mode: "custom", preset: "rose",
+        color: { red: 12, green: 34, blue: 56 },
+        brightness: 42, effect: "breathing", periodMs: 2600,
+      },
+      ambient: {
+        enabled: false,
+        quietHours: { enabled: true, start: "23:15", end: "06:45" },
+      },
+      privacy: { pinEnabled: false, hideSecretMessagePreviews: true },
+    };
+
+    const update = await exports.default.fetch(
+      `http://localhost/api/v1/devices/${deviceId}/config`,
+      {
+        method: "PUT",
+        headers: { ...(await ownerHeaders()), "Content-Type": "application/json" },
+        body: JSON.stringify({ expectedVersion: 0, config }),
+      },
+    );
+    expect(update.status).toBe(200);
+    const saved = await update.json() as { version: number; delivery: string; connectedDevices: number };
+    expect(saved).toMatchObject({ version: 1, delivery: "stored_for_sync", connectedDevices: 0 });
+
+    const device = await connectSocket(deviceId, "device");
+    try {
+      const replay = JSON.parse((await device.firstMessage).data as string) as {
+        type: string;
+        payload: { schemaVersion: number; version: number; updatedAt: string; config: typeof config };
+      };
+      expect(replay.type).toBe("command.config");
+      expect(replay.payload.schemaVersion).toBe(1);
+      expect(replay.payload.version).toBe(1);
+      expect(Number.isFinite(Date.parse(replay.payload.updatedAt))).toBe(true);
+      expect(replay.payload.config).toEqual(config);
+    } finally {
+      closeSocket(device.socket);
+    }
+  }, 10000);
+
+  it("pushes a committed remote configuration to a connected device", async () => {
+    await seedOwner();
+    const deviceId = `config-push-${crypto.randomUUID()}`;
+    const device = await connectSocket(deviceId, "device");
+    try {
+      const pushedFrame = new Promise<MessageEvent>((resolve) => {
+        device.socket.addEventListener("message", resolve, { once: true });
+      });
+      const config = {
+        schemaVersion: 1,
+        lighting: {
+          mode: "preset", preset: "rose",
+          color: { red: 255, green: 80, blue: 120 },
+          brightness: 65, effect: "pulse", periodMs: 1800,
+        },
+        ambient: {
+          enabled: true,
+          quietHours: { enabled: true, start: "22:30", end: "06:30" },
+        },
+        privacy: { pinEnabled: false, hideSecretMessagePreviews: true },
+      };
+      const response = await exports.default.fetch(
+        `http://localhost/api/v1/devices/${deviceId}/config`,
+        {
+          method: "PUT",
+          headers: { ...(await ownerHeaders()), "Content-Type": "application/json" },
+          body: JSON.stringify({ expectedVersion: 0, config }),
+        },
+      );
+      const result = await response.json() as { version: number; delivery: string; connectedDevices: number };
+      expect(response.status).toBe(200);
+      expect(result.version).toBe(1);
+      expect(result.delivery).toBe("pushed");
+      expect(result.connectedDevices).toBe(1);
+
+      const frame = JSON.parse((await pushedFrame).data as string) as {
+        type: string;
+        payload: { schemaVersion: number; version: number; config: typeof config };
+      };
+      expect(frame.type).toBe("command.config");
+      expect(frame.payload.schemaVersion).toBe(1);
+      expect(frame.payload.version).toBe(1);
+      expect(frame.payload.config).toEqual(config);
+    } finally {
+      closeSocket(device.socket);
+    }
+  }, 10000);
+
+  it("records applied configuration acknowledgements and notifies the owner", async () => {
+    await seedOwner();
+    const deviceId = `config-ack-${crypto.randomUUID()}`;
+    const device = await connectSocket(deviceId, "device");
+    const web = await connectSocket(deviceId, "web");
+    try {
+      const config = {
+        schemaVersion: 1,
+        lighting: {
+          mode: "preset", preset: "violet",
+          color: { red: 120, green: 60, blue: 220 },
+          brightness: 45, effect: "steady", periodMs: 2400,
+        },
+        ambient: {
+          enabled: true,
+          quietHours: { enabled: false, start: "22:00", end: "07:00" },
+        },
+        privacy: { pinEnabled: false, hideSecretMessagePreviews: true },
+      };
+      const commandPromise = new Promise<MessageEvent>((resolve) => {
+        device.socket.addEventListener("message", resolve, { once: true });
+      });
+      const update = await exports.default.fetch(
+        `http://localhost/api/v1/devices/${deviceId}/config`,
+        {
+          method: "PUT",
+          headers: { ...(await ownerHeaders()), "Content-Type": "application/json" },
+          body: JSON.stringify({ expectedVersion: 0, config }),
+        },
+      );
+      expect(update.status).toBe(200);
+      const command = JSON.parse((await commandPromise).data as string) as {
+        type: string; payload: { version: number };
+      };
+      expect(command.type).toBe("command.config");
+      expect(command.payload.version).toBe(1);
+
+      const ownerEventPromise = new Promise<MessageEvent>((resolve) => {
+        web.socket.addEventListener("message", resolve, { once: true });
+      });
+      const deviceAckPromise = new Promise<MessageEvent>((resolve) => {
+        device.socket.addEventListener("message", resolve, { once: true });
+      });
+      device.socket.send(JSON.stringify({
+        type: "config.ack",
+        payload: {
+          schemaVersion: 1,
+          deviceId,
+          version: 1,
+          status: "applied",
+          receivedAt: new Date().toISOString(),
+        },
+      }));
+      const deviceAck = JSON.parse((await deviceAckPromise).data as string) as { type: string };
+      expect(deviceAck.type).toBe("config.ack.received");
+      const ownerEvent = JSON.parse((await ownerEventPromise).data as string) as {
+        type: string; payload: { version: number; status: string };
+      };
+      expect(ownerEvent.type).toBe("device.configuration.acknowledged");
+      expect(ownerEvent.payload).toMatchObject({ version: 1, status: "applied" });
+
+      const statusResponse = await exports.default.fetch(
+        `http://localhost/api/v1/devices/${deviceId}/config`,
+        { headers: await ownerHeaders() },
+      );
+      const status = await statusResponse.json() as {
+        version: number; applyStatus: string; lastAckVersion: number;
+      };
+      expect(status.applyStatus).toBe("applied");
+      expect(status.lastAckVersion).toBe(1);
+    } finally {
+      closeSocket(device.socket);
+      closeSocket(web.socket);
+    }
+  }, 10000);
+
 });

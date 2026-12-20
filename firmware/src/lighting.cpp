@@ -23,14 +23,17 @@ RgbColor colorForPreset(HeartColorPreset preset) {
 }
 
 LightingFrame evaluateLighting(const LightingConfig& config, std::uint32_t elapsedMs) {
-    const RgbColor color = colorForPreset(config.color);
+    const RgbColor color = config.useCustomColor
+        ? config.customColor : colorForPreset(config.color);
+    const float maximumBrightness =
+        static_cast<float>(config.brightnessPercent > 100 ? 100 : config.brightnessPercent) / 100.0f;
 
     switch (config.effect) {
         case LightingEffect::Off:
             return {color, 0.0f};
 
         case LightingEffect::Solid:
-            return {color, 1.0f};
+            return {color, maximumBrightness};
 
         case LightingEffect::Breathing: {
             const std::uint32_t period =
@@ -38,9 +41,22 @@ LightingFrame evaluateLighting(const LightingConfig& config, std::uint32_t elaps
             const std::uint32_t phaseMs = elapsedMs % period;
             const double phase = static_cast<double>(phaseMs) / static_cast<double>(period);
             const double wave = 0.5 - 0.5 * std::cos(2.0 * 3.14159265358979323846 * phase);
+            const float minimum = kMinimumBreathingBrightness * maximumBrightness;
             const float brightness = static_cast<float>(
-                kMinimumBreathingBrightness +
-                (1.0 - kMinimumBreathingBrightness) * wave);
+                minimum + (maximumBrightness - minimum) * wave);
+            return {color, brightness};
+        }
+
+        case LightingEffect::Pulse: {
+            const std::uint32_t period =
+                config.periodMs == 0 ? kDefaultBreathingPeriodMs : config.periodMs;
+            const std::uint32_t phaseMs = elapsedMs % period;
+            const double phase = static_cast<double>(phaseMs) / static_cast<double>(period);
+            const double wave = 0.5 - 0.5 * std::cos(2.0 * 3.14159265358979323846 * phase);
+            const double pulse = wave * wave * wave * wave;
+            const float minimum = 0.02f * maximumBrightness;
+            const float brightness = static_cast<float>(
+                minimum + (maximumBrightness - minimum) * pulse);
             return {color, brightness};
         }
     }

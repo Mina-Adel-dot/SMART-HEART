@@ -1,3 +1,4 @@
+import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { ownerHeaders, seedDevice, seedOwner } from "./test-helpers";
@@ -185,6 +186,214 @@ describe("SMART HEART Cloud Worker", () => {
     );
     expect(response.status).toBe(403);
     expect(await response.json()).toEqual({ error: "cross_origin_request_denied" });
+  });
+
+  it("rejects oversized message request bodies", async () => {
+    await seedOwner();
+    const deviceId = `oversized-${crypto.randomUUID()}`;
+    await seedDevice(deviceId);
+    const response = await exports.default.fetch(
+      `http://localhost/api/v1/devices/${deviceId}/messages`,
+      {
+        method: "POST",
+        headers: {
+          ...(await ownerHeaders()),
+          "Content-Type": "application/json",
+          "Idempotency-Key": crypto.randomUUID(),
+        },
+        body: " ".repeat(16_385),
+      },
+    );
+    expect(response.status).toBe(413);
+    expect(await response.json()).toEqual({ error: "request_body_too_large" });
+  });
+
+  it("serves defaults and versions owner configuration updates", async () => {
+    await seedOwner();
+    const deviceId = `config-${crypto.randomUUID()}`;
+    const credential = await seedDevice(deviceId);
+    const owner = await ownerHeaders();
+
+    const initial = await exports.default.fetch(
+      `http://localhost/api/v1/devices/${deviceId}/config`,
+      { headers: owner },
+    );
+    const initialData = await initial.json() as { version: number; config: { lighting: { preset: string } } };
+    expect(initial.status).toBe(200);
+    expect(initialData.version).toBe(0);
+    expect(initialData.config.lighting.preset).toBe("ruby_red");
+
+    const config = {
+      schemaVersion: 1,
+      lighting: {
+        mode: "custom",
+        preset: "ruby_red",
+        color: { red: 180, green: 20, blue: 70 },
+        brightness: 55,
+        effect: "breathing",
+        periodMs: 3200,
+      },
+      ambient: {
+        enabled: true,
+        quietHours: { enabled: true, start: "23:00", end: "07:30" },
+      },
+      privacy: { pinEnabled: true, hideSecretMessagePreviews: true },
+    };
+    const update = await exports.default.fetch(
+      `http://localhost/api/v1/devices/${deviceId}/config`,
+      {
+        method: "PUT",
+        headers: { ...owner, "Content-Type": "application/json" },
+        body: JSON.stringify({ expectedVersion: 0, config }),
+      },
+    );
+    const updated = await update.json() as { version: number; delivery: string; config: typeof config };
+    expect(update.status).toBe(200);
+    expect(updated.version).toBe(1);
+    expect(updated.delivery).toBe("stored_for_sync");
+    expect(updated.config).toEqual(config);
+
+    const deviceRead = await exports.default.fetch(
+      `http://localhost/api/devices/${deviceId}/config`,
+      { headers: { Authorization: `Bearer ${credential}` } },
+    );
+    const deviceData = await deviceRead.json() as { version: number; config: typeof config };
+    expect(deviceRead.status).toBe(200);
+    expect(deviceData.version).toBe(1);
+    expect(deviceData.config).toEqual(config);
+  });
+
+  it("rejects stale configuration versions and unsafe configuration fields", async () => {
+    await seedOwner();
+    const deviceId = `config-conflict-${crypto.randomUUID()}`;
+    await seedDevice(deviceId);
+    const url = `http://localhost/api/v1/devices/${deviceId}/config`;
+    const owner = await ownerHeaders();
+    const validConfig = {
+      schemaVersion: 1,
+      lighting: {
+        mode: "preset", preset: "ruby_red",
+        color: { red: 220, green: 12, blue: 48 },
+        brightness: 70, effect: "steady", periodMs: 2400,
+      },
+      ambient: {
+        enabled: true,
+        quietHours: { enabled: false, start: "22:00", end: "07:00" },
+      },
+      privacy: { pinEnabled: false, hideSecretMessagePreviews: true },
+    };
+
+    const first = await exports.default.fetch(url, {
+      method: "PUT",
+      headers: { ...owner, "Content-Type": "application/json" },
+      body: JSON.stringify({ expectedVersion: 0, config: validConfig }),
+    });
+    expect(first.status).toBe(200);
+
+    const stale = await exports.default.fetch(url, {
+      method: "PUT",
+      headers: { ...owner, "Content-Type": "application/json" },
+      body: JSON.stringify({ expectedVersion: 0, config: validConfig }),
+    });
+    expect(stale.status).toBe(409);
+    expect(await stale.json()).toMatchObject({
+      error: "configuration_version_conflict",
+      currentVersion: 1,
+    });
+
+    const unsafe = {
+      ...validConfig,
+      privacy: { ...validConfig.privacy, pin: "1234" },
+    };
+    const invalid = await exports.default.fetch(url, {
+      method: "PUT",
+      headers: { ...owner, "Content-Type": "application/json" },
+      body: JSON.stringify({ expectedVersion: 1, config: unsafe }),
+    });
+    expect(invalid.status).toBe(400);
+    expect(await invalid.json()).toEqual({ error: "invalid_configuration_request" });
+  });
+
+  it("creates, lists, and unlocks time capsules when their release time arrives", async () => {
+    await seedOwner();
+    const deviceId = `capsule-${crypto.randomUUID()}`;
+    await seedDevice(deviceId);
+    const url = `http://localhost/api/v1/devices/${deviceId}/time-capsules`;
+    const unlockAt = new Date(Date.now() + 60_000).toISOString();
+
+    const create = await exports.default.fetch(url, {
+      method: "POST",
+      headers: { ...(await ownerHeaders()), "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: "A future memory",
+        content: "Open this when the time is right.",
+        unlockAt,
+      }),
+    });
+    expect(create.status).toBe(201);
+    const created = await create.json() as {
+      capsule: { capsuleId: string; title: string; status: string; unlockAt: string; content: string | null };
+    };
+    expect(created.capsule).toMatchObject({
+      title: "A future memory",
+      status: "sealed",
+      unlockAt,
+      content: null,
+    });
+
+    const before = await exports.default.fetch(url, { headers: await ownerHeaders() });
+    const beforeData = await before.json() as { capsules: Array<{ capsuleId: string; status: string; content: string | null }> };
+    expect(before.status).toBe(200);
+    expect(beforeData.capsules[0]).toMatchObject({
+      capsuleId: created.capsule.capsuleId,
+      status: "sealed",
+      content: null,
+    });
+
+    await env.DB.prepare(
+      "UPDATE time_capsules SET unlock_at = ? WHERE capsule_id = ?",
+    ).bind(new Date(Date.now() - 1000).toISOString(), created.capsule.capsuleId).run();
+
+    const after = await exports.default.fetch(url, { headers: await ownerHeaders() });
+    const afterData = await after.json() as {
+      capsules: Array<{ capsuleId: string; status: string; unlockedAt: string | null; content: string | null }>;
+    };
+    expect(after.status).toBe(200);
+    expect(afterData.capsules[0].status).toBe("unlocked");
+    expect(afterData.capsules[0].unlockedAt).toBeTruthy();
+    expect(afterData.capsules[0].content).toBe("Open this when the time is right.");
+  });
+
+  it("rejects invalid time capsules and unauthorized capsule access", async () => {
+    await seedOwner();
+    const deviceId = `capsule-validation-${crypto.randomUUID()}`;
+    await seedDevice(deviceId);
+    const url = `http://localhost/api/v1/devices/${deviceId}/time-capsules`;
+    const past = new Date(Date.now() - 60_000).toISOString();
+
+    const invalid = await exports.default.fetch(url, {
+      method: "POST",
+      headers: { ...(await ownerHeaders()), "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "Expired", content: "Too late", unlockAt: past }),
+    });
+    expect(invalid.status).toBe(400);
+
+    const unauthorized = await exports.default.fetch(url, {
+      headers: await ownerHeaders("different-owner@example.com"),
+    });
+    expect(unauthorized.status).toBe(401);
+  });
+
+  it("does not expose device configuration to invalid device credentials", async () => {
+    await seedOwner();
+    const deviceId = `config-auth-${crypto.randomUUID()}`;
+    await seedDevice(deviceId);
+    const response = await exports.default.fetch(
+      `http://localhost/api/devices/${deviceId}/config`,
+      { headers: { Authorization: "Bearer invalid-credential" } },
+    );
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ error: "unauthorized" });
   });
 
 });

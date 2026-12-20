@@ -13,6 +13,8 @@ constexpr std::size_t kDefaultMessageArchiveCapacity = 20;
 enum class ArchiveInsertResult {
     Inserted,
     Duplicate,
+    IdentityConflict,
+    Full,
     InvalidMessage
 };
 

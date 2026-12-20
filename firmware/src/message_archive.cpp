@@ -4,6 +4,24 @@
 
 namespace smart_heart {
 namespace core {
+namespace {
+
+bool hasSameIdentity(const Message& stored, const Message& incoming) {
+    return stored.eventId == incoming.eventId ||
+           stored.messageId == incoming.messageId;
+}
+
+bool hasSamePayload(const Message& stored, const Message& incoming) {
+    return stored.schemaVersion == incoming.schemaVersion &&
+           stored.eventId == incoming.eventId &&
+           stored.deviceId == incoming.deviceId &&
+           stored.messageId == incoming.messageId &&
+           stored.createdAt == incoming.createdAt &&
+           stored.sender == incoming.sender &&
+           stored.content == incoming.content;
+}
+
+}  // namespace
 
 MessageArchive::MessageArchive(std::size_t capacity)
     : capacity_(capacity == 0 ? 1 : capacity) {
@@ -15,20 +33,22 @@ ArchiveInsertResult MessageArchive::insert(const Message& message) {
         return ArchiveInsertResult::InvalidMessage;
     }
 
-    const bool duplicateEvent = std::any_of(
+    const auto existing = std::find_if(
         messages_.begin(), messages_.end(),
-        [&message](const Message& stored) { return stored.eventId == message.eventId; });
-    const bool duplicateMessage = std::any_of(
-        messages_.begin(), messages_.end(),
-        [&message](const Message& stored) { return stored.messageId == message.messageId; });
+        [&message](const Message& stored) {
+            return hasSameIdentity(stored, message);
+        });
 
-    if (duplicateEvent || duplicateMessage) {
-        return ArchiveInsertResult::Duplicate;
+    if (existing != messages_.end()) {
+        return hasSamePayload(*existing, message)
+            ? ArchiveInsertResult::Duplicate
+            : ArchiveInsertResult::IdentityConflict;
     }
 
-    if (messages_.size() == capacity_) {
-        messages_.erase(messages_.begin());
+    if (messages_.size() >= capacity_) {
+        return ArchiveInsertResult::Full;
     }
+
     messages_.push_back(message);
     return ArchiveInsertResult::Inserted;
 }

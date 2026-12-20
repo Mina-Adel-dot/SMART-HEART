@@ -75,5 +75,25 @@ int main() {
     frame = evaluateLighting(config, 1500);
     assert(near(frame.brightness, 1.0f));
 
+    config.effect = LightingEffect::Solid;
+    config.useCustomColor = true;
+    config.customColor = {200, 100, 50};
+    config.brightnessPercent = 50;
+    frame = evaluateLighting(config, 0);
+    assert(frame.color.red == 200 && frame.color.green == 100 && frame.color.blue == 50);
+    assert(near(frame.brightness, 0.5f));
+    pwm = toPwmColor(frame);
+    assert(pwm.red == 100 && pwm.green == 50 && pwm.blue == 25);
+
+    config.effect = LightingEffect::Pulse;
+    config.periodMs = 2000;
+    frame = evaluateLighting(config, 0);
+    assert(near(frame.brightness, 0.01f));
+    frame = evaluateLighting(config, 1000);
+    assert(near(frame.brightness, 0.5f));
+    config.brightnessPercent = 0;
+    frame = evaluateLighting(config, 1000);
+    assert(near(frame.brightness, 0.0f));
+
     return 0;
 }
