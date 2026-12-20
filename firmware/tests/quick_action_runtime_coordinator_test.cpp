@@ -135,7 +135,7 @@ int main() {
     // A successful socket send is not an ACK; the item remains until the
     // authenticated protocol dispatcher validates Cloud acceptance.
     transport.failSend = false;
-    assert(runtime.dispatchPending(true) ==
+    assert(runtime.dispatchPending(true, 7000) ==
            runtime::QuickActionRuntimeStatus::Sent);
     assert(queue.size() == 1);
     assert(transport.sendCount == 1);
