@@ -299,4 +299,80 @@ describe("SMART HEART WebSocket delivery", () => {
     }
   }, 10000);
 
+  it("records applied configuration acknowledgements and notifies the owner", async () => {
+    await seedOwner();
+    const deviceId = `config-ack-${crypto.randomUUID()}`;
+    const device = await connectSocket(deviceId, "device");
+    const web = await connectSocket(deviceId, "web");
+    try {
+      const config = {
+        schemaVersion: 1,
+        lighting: {
+          mode: "preset", preset: "violet",
+          color: { red: 120, green: 60, blue: 220 },
+          brightness: 45, effect: "steady", periodMs: 2400,
+        },
+        ambient: {
+          enabled: true,
+          quietHours: { enabled: false, start: "22:00", end: "07:00" },
+        },
+        privacy: { pinEnabled: false, hideSecretMessagePreviews: true },
+      };
+      const commandPromise = new Promise<MessageEvent>((resolve) => {
+        device.socket.addEventListener("message", resolve, { once: true });
+      });
+      const update = await exports.default.fetch(
+        `http://localhost/api/v1/devices/${deviceId}/config`,
+        {
+          method: "PUT",
+          headers: { ...(await ownerHeaders()), "Content-Type": "application/json" },
+          body: JSON.stringify({ expectedVersion: 0, config }),
+        },
+      );
+      expect(update.status).toBe(200);
+      const command = JSON.parse((await commandPromise).data as string) as {
+        type: string; payload: { version: number };
+      };
+      expect(command.type).toBe("command.config");
+      expect(command.payload.version).toBe(1);
+
+      const ownerEventPromise = new Promise<MessageEvent>((resolve) => {
+        web.socket.addEventListener("message", resolve, { once: true });
+      });
+      const deviceAckPromise = new Promise<MessageEvent>((resolve) => {
+        device.socket.addEventListener("message", resolve, { once: true });
+      });
+      device.socket.send(JSON.stringify({
+        type: "config.ack",
+        payload: {
+          schemaVersion: 1,
+          deviceId,
+          version: 1,
+          status: "applied",
+          receivedAt: new Date().toISOString(),
+        },
+      }));
+      const deviceAck = JSON.parse((await deviceAckPromise).data as string) as { type: string };
+      expect(deviceAck.type).toBe("config.ack.received");
+      const ownerEvent = JSON.parse((await ownerEventPromise).data as string) as {
+        type: string; payload: { version: number; status: string };
+      };
+      expect(ownerEvent.type).toBe("device.configuration.acknowledged");
+      expect(ownerEvent.payload).toMatchObject({ version: 1, status: "applied" });
+
+      const statusResponse = await exports.default.fetch(
+        `http://localhost/api/v1/devices/${deviceId}/config`,
+        { headers: await ownerHeaders() },
+      );
+      const status = await statusResponse.json() as {
+        version: number; applyStatus: string; lastAckVersion: number;
+      };
+      expect(status.applyStatus).toBe("applied");
+      expect(status.lastAckVersion).toBe(1);
+    } finally {
+      closeSocket(device.socket);
+      closeSocket(web.socket);
+    }
+  }, 10000);
+
 });
