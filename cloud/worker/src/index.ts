@@ -152,10 +152,10 @@ export default {
         return json({ error: "device_not_found" }, 404);
       }
 
-      if (url.pathname === \`/api/v1/devices/\${deviceId}/config\` && request.method === "GET") {
+      if (url.pathname === `/api/v1/devices/${deviceId}/config` && request.method === "GET") {
         const row = await env.DB.prepare(
-          \`SELECT version, config_json AS configJson, updated_at AS updatedAt
-           FROM device_configurations WHERE device_id = ? LIMIT 1\`,
+          `SELECT version, config_json AS configJson, updated_at AS updatedAt
+           FROM device_configurations WHERE device_id = ? LIMIT 1`,
         ).bind(deviceId).first<{ version: number; configJson: string; updatedAt: string }>();
         return json({
           schemaVersion: 1,
@@ -165,7 +165,7 @@ export default {
         });
       }
 
-      if (url.pathname === \`/api/v1/devices/\${deviceId}/config\` && request.method === "PUT") {
+      if (url.pathname === `/api/v1/devices/${deviceId}/config` && request.method === "PUT") {
         const rawBody = await request.text();
         if (new TextEncoder().encode(rawBody).byteLength > 8192) {
           return json({ error: "configuration_too_large" }, 413);
@@ -199,15 +199,15 @@ export default {
         try {
           if (currentVersion === 0) {
             await env.DB.prepare(
-              \`INSERT INTO device_configurations
+              `INSERT INTO device_configurations
                (device_id, version, schema_version, config_json, updated_at)
-               VALUES (?, ?, 1, ?, ?)\`,
+               VALUES (?, ?, 1, ?, ?)`,
             ).bind(deviceId, nextVersion, configJson, updatedAt).run();
           } else {
             const result = await env.DB.prepare(
-              \`UPDATE device_configurations
+              `UPDATE device_configurations
                SET version = ?, schema_version = 1, config_json = ?, updated_at = ?
-               WHERE device_id = ? AND version = ?\`,
+               WHERE device_id = ? AND version = ?`,
             ).bind(nextVersion, configJson, updatedAt, deviceId, currentVersion).run();
             if (result.meta.changes !== 1) {
               const latest = await env.DB.prepare(
@@ -321,12 +321,12 @@ export default {
       return json({ error: "not_found" }, 404);
     }
 
-    if (url.pathname === \`/api/devices/\${deviceId}/config\`) {
+    if (url.pathname === `/api/devices/${deviceId}/config`) {
       if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
       if (!await deviceFor(request, env, deviceId)) return json({ error: "unauthorized" }, 401);
       const row = await env.DB.prepare(
-        \`SELECT version, config_json AS configJson, updated_at AS updatedAt
-         FROM device_configurations WHERE device_id = ? LIMIT 1\`,
+        `SELECT version, config_json AS configJson, updated_at AS updatedAt
+         FROM device_configurations WHERE device_id = ? LIMIT 1`,
       ).bind(deviceId).first<{ version: number; configJson: string; updatedAt: string }>();
       return json({
         schemaVersion: 1,
