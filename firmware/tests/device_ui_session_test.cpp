@@ -41,19 +41,46 @@ int main() {
     assert(session.updateTouch(true, inboxPoint, calibration, 130));
     assert(session.navigation().currentScreen() == ui::Screen::Inbox);
 
-    // Release and press another navigation target.
+    // Release and navigate to Quick Actions.
     assert(!session.updateTouch(false, inboxPoint, calibration, 140));
     assert(!session.updateTouch(false, inboxPoint, calibration, 170));
+    const ui::RawTouchPoint actionsNavPoint{413, 903};
+    assert(!session.updateTouch(true, actionsNavPoint, calibration, 180));
+    assert(session.updateTouch(true, actionsNavPoint, calibration, 210));
+    assert(session.navigation().currentScreen() == ui::Screen::QuickActions);
+    assert(session.takeQuickAction() == ui::QuickActionItem::None);
+
+    // Touching an action tile emits one typed event, without changing screens.
+    assert(!session.updateTouch(false, actionsNavPoint, calibration, 220));
+    assert(!session.updateTouch(false, actionsNavPoint, calibration, 250));
+    const ui::RawTouchPoint thinkingOfYou{363, 431};
+    assert(!session.updateTouch(true, thinkingOfYou, calibration, 260));
+    assert(!session.updateTouch(true, thinkingOfYou, calibration, 290));
+    assert(session.navigation().currentScreen() == ui::Screen::QuickActions);
+    assert(session.takeQuickAction() == ui::QuickActionItem::ThinkingOfYou);
+    assert(session.takeQuickAction() == ui::QuickActionItem::None);
+
+    // A different tile produces a different typed event.
+    assert(!session.updateTouch(false, thinkingOfYou, calibration, 300));
+    assert(!session.updateTouch(false, thinkingOfYou, calibration, 330));
+    const ui::RawTouchPoint messageMe{806, 725};
+    assert(!session.updateTouch(true, messageMe, calibration, 340));
+    assert(!session.updateTouch(true, messageMe, calibration, 370));
+    assert(session.takeQuickAction() == ui::QuickActionItem::MessageMe);
+
+    // Release, then navigate to More.
+    assert(!session.updateTouch(false, messageMe, calibration, 380));
+    assert(!session.updateTouch(false, messageMe, calibration, 410));
     const ui::RawTouchPoint morePoint{884, 903};
-    assert(!session.updateTouch(true, morePoint, calibration, 180));
-    assert(session.updateTouch(true, morePoint, calibration, 210));
+    assert(!session.updateTouch(true, morePoint, calibration, 420));
+    assert(session.updateTouch(true, morePoint, calibration, 450));
     assert(session.navigation().currentScreen() == ui::Screen::More);
 
     // Invalid calibration samples cannot activate a stale coordinate.
     const ui::TouchCalibration invalid{
         100, 100, 200, 1000, ui::DisplayRotation::Deg0
     };
-    assert(!session.updateTouch(true, inboxPoint, invalid, 220));
+    assert(!session.updateTouch(true, inboxPoint, invalid, 460));
     assert(session.navigation().currentScreen() == ui::Screen::More);
 
     core::MessageArchive archive;
