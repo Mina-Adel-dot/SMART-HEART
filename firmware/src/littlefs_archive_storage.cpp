@@ -52,6 +52,16 @@ std::uint32_t crc32(const std::uint8_t* data, std::size_t size) {
     return ~crc;
 }
 
+std::uint32_t recordCrc(const std::uint8_t* metadata,
+                       const std::vector<std::uint8_t>& payload) {
+    // Protect version, generation, payload length, and payload as one record.
+    std::vector<std::uint8_t> integrity;
+    integrity.reserve(9 + payload.size());
+    integrity.insert(integrity.end(), metadata, metadata + 9);
+    integrity.insert(integrity.end(), payload.begin(), payload.end());
+    return crc32(integrity.data(), integrity.size());
+}
+
 bool readExact(fs::FS& filesystem, const char* path,
                std::vector<std::uint8_t>& bytes) {
     File file = filesystem.open(path, "r");
@@ -87,7 +97,7 @@ Slot readSlot(fs::FS& filesystem, const char* path) {
         bytes.size() != kHeaderSize + payloadSize) return slot;
 
     slot.payload.assign(bytes.begin() + kHeaderSize, bytes.end());
-    if (crc32(slot.payload.data(), slot.payload.size()) != expectedCrc) {
+    if (recordCrc(&bytes[4], slot.payload) != expectedCrc) {
         slot.payload.clear();
         return slot;
     }
@@ -119,7 +129,7 @@ std::vector<std::uint8_t> makeRecord(
     record.push_back(kFormatVersion);
     appendU32(record, generation);
     appendU32(record, static_cast<std::uint32_t>(payload.size()));
-    appendU32(record, crc32(payload.data(), payload.size()));
+    appendU32(record, recordCrc(&record[4], payload));
     record.insert(record.end(), payload.begin(), payload.end());
     return record;
 }
