@@ -15,7 +15,8 @@ enum class QuickActionRuntimeStatus {
     QueueRejected,
     Sent,
     WaitingForConnection,
-    DispatchFailed
+    DispatchFailed,
+    RetryDeferred
 };
 
 // Application-level composition of the hardware-neutral UI session,
@@ -29,13 +30,16 @@ public:
         core::QuickActionOutbox& outbox);
 
     QuickActionRuntimeStatus processPendingUiAction();
-    QuickActionRuntimeStatus dispatchPending(bool connected);
+    QuickActionRuntimeStatus dispatchPending(bool connected, std::uint32_t nowMs);
 
 private:
     ui::DeviceUiSession& uiSession_;
     const core::IQuickActionMetadataProvider& metadataProvider_;
     ui::QuickActionUiBridge& bridge_;
     core::QuickActionOutbox& outbox_;
+    ui::QuickActionItem pendingAction_;
+    std::uint32_t lastDispatchAtMs_;
+    bool dispatchAttempted_;
 };
 
 }  // namespace runtime
