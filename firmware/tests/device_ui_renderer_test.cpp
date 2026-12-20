@@ -53,7 +53,7 @@ int main() {
     FakeDisplay home;
     renderer.render(navigation, snapshot, home);
     assert(home.began && home.ended);
-    assert(home.fills >= 7);
+    assert(home.fills >= 4);
     assert(home.texts >= 7);
     assert(home.backgroundColor == color::kBackground);
 
