@@ -53,9 +53,9 @@
 - [ ] Wire the outbox into the authenticated WebSocket network adapter and validate Cloud acceptance frames before acknowledging queue entries.
 - [x] Add a validated device connection configuration and ESP32 CA-verified WSS transport adapter (runtime wiring and production trust material still pending).
 - [x] Add a tested inbound-message handler seam that persists idempotently before sending `accepted`; production durable storage and runtime wiring still pending.
-- [ ] Add inbound Cloud-frame parsing, bounded dispatch and end-to-end delivery acknowledgements.
+- [x] Add bounded inbound Cloud-frame parsing for messages, quick-action acceptance, and versioned configuration commands; configuration is acknowledged only after NVS commit.\n- [ ] Finish end-to-end delivery acknowledgements, reconnect/backoff, heartbeat, sync cursor, and replay wiring.
 - [ ] Add reconnect/backoff, heartbeat, sync cursor and idempotent replay behavior.
-- [ ] Implement NVS/LittleFS settings and recovery metadata adapters only; do not implement SD archive yet.
+- [x] Implement NVS Preferences storage for versioned non-secret device settings with a fixed-size CRC-checked record and non-destructive corruption reporting; SD archive remains deferred.
 - [ ] Add device credential provisioning/storage with no credential logging.
 - [ ] Implement a landscape UI state/navigation model and touch-coordinate transform/calibration interface.
 - [ ] Implement RGB output adapter only after matching the verified CYD board pinout and electrical constraints.
@@ -63,7 +63,7 @@
 
 ### Phase 4 — Product features and remote configuration
 - [ ] Complete Inbox, Timeline, Reactions and Time Capsule device flows.
-- [ ] Complete lighting presets, custom lighting configuration and schedule synchronization.
+- [x] Implement core lighting presets, custom RGB, brightness, steady/breathing/pulse effects, and NVS-backed remote settings.\n- [ ] Complete schedule synchronization and physical RGB output integration.
 - [ ] Complete Privacy PIN / Secret Messages behavior without implying encryption.
 - [ ] Complete Device Health Center telemetry and health reporting.
 - [ ] Complete Ambient Mode and Quiet Hours.
