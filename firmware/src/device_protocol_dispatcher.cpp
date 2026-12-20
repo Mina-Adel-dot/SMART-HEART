@@ -530,7 +530,7 @@ DeviceFrameStatus DeviceProtocolDispatcher::handleFrame(
                 receivedAt, errorCode, ack)) {
             return DeviceFrameStatus::InvalidTimestamp;
         }
-        if (!incomingMessages_.sendTextFrame(ack)) {
+        if (!quickActions_.sendFrame(ack)) {
             return DeviceFrameStatus::ConfigurationAckPending;
         }
         if (accepted) {
