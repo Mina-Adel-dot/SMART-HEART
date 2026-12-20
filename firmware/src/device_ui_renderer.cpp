@@ -96,14 +96,26 @@ void DeviceUiRenderer::drawContent(Screen screen, const UiSnapshot& snapshot,
             break;
         }
         case Screen::Inbox:
-            drawLabel(display, 18, 52, "YOUR MESSAGES", 13, color::kAccent);
-            if (snapshot.hasLatestMessage) {
-                display.drawText(18, 82, safeText(snapshot.latestMessage, literal("No message available.", 21)), color::kText, 1);
+            drawLabel(display, 18, 44, "RECENT MEMORIES", 15, color::kAccent);
+            if (snapshot.inboxCount == 0) {
+                drawLabel(display, 18, 86, "No messages yet.", 16, color::kMuted);
             } else {
-                drawLabel(display, 18, 96, "No messages yet.", 16, color::kMuted);
+                for (std::uint8_t i = 0; i < snapshot.inboxCount; ++i) {
+                    const std::int16_t y = static_cast<std::int16_t>(52 + i * 43);
+                    display.fillRect({14, y, 292, 39}, color::kSurface);
+                    display.fillRect({22, static_cast<std::int16_t>(y + 8), 6, 6},
+                        snapshot.inboxUnread[i] ? color::kAccent : color::kMuted);
+                    display.drawText(36, static_cast<std::int16_t>(y + 5),
+                        safeText(snapshot.inboxSenders[i], literal("Someone", 7)),
+                        color::kText, 1);
+                    display.drawText(226, static_cast<std::int16_t>(y + 5),
+                        safeText(snapshot.inboxDates[i], literal("", 0)),
+                        color::kMuted, 1);
+                    display.drawText(36, static_cast<std::int16_t>(y + 22),
+                        safeText(snapshot.inboxContents[i], literal("Message unavailable", 19)),
+                        color::kMuted, 1);
+                }
             }
-            drawLabel(display, 18, 158, "Messages stay on this device when offline.", 42,
-                      color::kMuted);
             break;
         case Screen::QuickActions:
             for (std::uint8_t i = 0; i < 5; ++i) {
