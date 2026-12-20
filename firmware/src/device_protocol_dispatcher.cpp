@@ -499,8 +499,10 @@ DeviceFrameStatus DeviceProtocolDispatcher::handleFrame(
         if (configurationManager_ == nullptr) return DeviceFrameStatus::UnsupportedFrame;
         std::uint32_t schemaVersion = 0, version = 0;
         std::string updatedAt;
+        const char* const payloadKeys[] = {"schemaVersion", "version", "updatedAt", "config"};
         const JsonNode* configNode = member(nodes, payloadIndex, "config");
-        if (!integerMember(nodes, payloadIndex, "schemaVersion", schemaVersion) ||
+        if (!hasExactMembers(nodes, payloadIndex, payloadKeys, 4) ||
+            !integerMember(nodes, payloadIndex, "schemaVersion", schemaVersion) ||
             schemaVersion != 1 ||
             !integerMember(nodes, payloadIndex, "version", version) || version == 0 ||
             !stringMember(nodes, payloadIndex, "updatedAt", updatedAt) ||
@@ -510,7 +512,15 @@ DeviceFrameStatus DeviceProtocolDispatcher::handleFrame(
         const std::size_t configIndex = static_cast<std::size_t>(configNode - nodes.data());
         DeviceConfiguration configuration;
         if (!parseDeviceConfiguration(nodes, configIndex, configuration)) {
-            return DeviceFrameStatus::ConfigurationRejected;
+            std::string rejectedAck;
+            if (!encodeConfigurationAck(
+                    deviceId_, version, "rejected", receivedAt,
+                    "invalid_configuration", rejectedAck)) {
+                return DeviceFrameStatus::InvalidTimestamp;
+            }
+            return quickActions_.sendFrame(rejectedAck)
+                ? DeviceFrameStatus::ConfigurationRejected
+                : DeviceFrameStatus::ConfigurationAckPending;
         }
         const DeviceConfigurationApplyStatus applied =
             configurationManager_->apply(version, configuration);
