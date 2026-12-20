@@ -1,11 +1,15 @@
 #include <Arduino.h>
 
+#include "smart_heart/device_configuration.hpp"
+#include "smart_heart/esp32_preferences_configuration_storage.hpp"
 #include "smart_heart/lighting_controller.hpp"
 
 namespace smart_heart {
 namespace {
 
 core::LightingController lightingController;
+platform::Esp32PreferencesConfigurationStorage configurationStorage;
+core::DeviceConfigurationManager configurationManager(configurationStorage);
 std::uint32_t lastLightingReportAtMs = 0;
 
 void reportLightingPreview(std::uint32_t nowMs) {
@@ -33,6 +37,17 @@ void initialize() {
     Serial.println();
     Serial.println("SMART HEART firmware booting");
     Serial.println("Board profile: ESP32-2432S024R CYD; hardware outputs pending verification");
+
+    const core::DeviceConfigurationState configurationState =
+        configurationManager.initialize();
+    if (configurationState == core::DeviceConfigurationState::Ready) {
+        Serial.print("Device configuration: loaded version ");
+        Serial.println(static_cast<unsigned long>(configurationManager.version()));
+    } else if (configurationState == core::DeviceConfigurationState::RecoveryRequired) {
+        Serial.println("Device configuration: invalid NVS record; defaults not written");
+    } else {
+        Serial.println("Device configuration: NVS read failure");
+    }
 
     core::LightingConfig initialLighting;
     initialLighting.effect = core::LightingEffect::Breathing;
