@@ -12,11 +12,18 @@ struct TextSpan {
     std::uint16_t length = 0;
 };
 
+constexpr std::uint8_t kInboxPreviewCount = 3;
+
 struct UiSnapshot {
     TextSpan clockText;
     TextSpan connectionText;
     TextSpan latestMessage;
     TextSpan quickActionLabels[5];
+    TextSpan inboxSenders[kInboxPreviewCount];
+    TextSpan inboxContents[kInboxPreviewCount];
+    TextSpan inboxDates[kInboxPreviewCount];
+    bool inboxUnread[kInboxPreviewCount] = {};
+    std::uint8_t inboxCount = 0;
     std::uint16_t unreadCount = 0;
     std::uint8_t brightnessPercent = 65;
     bool hasLatestMessage = false;
