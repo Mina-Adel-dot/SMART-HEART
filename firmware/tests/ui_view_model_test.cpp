@@ -36,7 +36,8 @@ int main() {
     assert(!empty.isConnected);
     assert(std::strcmp(empty.connectionText.data, "OFFLINE") == 0);
     assert(empty.brightnessPercent == 73);
-    assert(std::strcmp(empty.quickActionLabels[0].data, "I LOVE YOU") == 0);
+    assert(std::strcmp(empty.quickActionLabels[0].data, "THINKING OF YOU") == 0);
+    assert(std::strcmp(empty.quickActionLabels[4].data, "MESSAGE ME") == 0);
 
     assert(archive.insert(makeMessage("00000000-0000-4000-8000-000000000001", "First memory",
                                       core::DeliveryState::Pending)) ==
