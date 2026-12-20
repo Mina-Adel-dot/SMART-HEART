@@ -32,7 +32,7 @@
 - [x] Server-owned quick-action catalog and idempotent device event handling.
 - [ ] Finish message lifecycle: durable persistence, delivery/read states, replay, reconnect and duplicate-event handling.
 - [ ] Complete owner/device API authorization tests, including negative and cross-owner cases.
-- [ ] Add versioned configuration APIs and atomic configuration validation.
+- [x] Add versioned owner/device configuration APIs, strict schema validation, optimistic concurrency, durable D1 persistence, offline catch-up reads, and live WebSocket push (Cloud tests added; firmware apply/ACK remains pending).
 - [ ] Add OTA manifest, release-channel, compatibility and device update-status APIs.
 - [ ] Deploy and verify only after actual Cloudflare D1, Access and secrets are configured.
 
