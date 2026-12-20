@@ -21,6 +21,7 @@ interface Env extends AuthEnv {
 }
 
 const DEVICE_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+const MESSAGE_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function json(data: unknown, status = 200): Response {
   return Response.json(data, {
@@ -150,6 +151,21 @@ export default {
       }
       if (!await ownerOwnsDevice(env, ownerEmail, deviceId)) {
         return json({ error: "device_not_found" }, 404);
+      }
+
+      const reactionPrefix = `/api/v1/devices/${deviceId}/messages/`;
+      if (url.pathname.startsWith(reactionPrefix) && url.pathname.endsWith("/reaction")) {
+        if (request.method !== "PUT") return json({ error: "method_not_allowed" }, 405);
+        const messageId = url.pathname.slice(reactionPrefix.length, -"/reaction".length);
+        if (!MESSAGE_ID_PATTERN.test(messageId)) return json({ error: "message_not_found" }, 404);
+        const id = env.DEVICE_ROOMS.idFromName(deviceId);
+        const stub = env.DEVICE_ROOMS.get(id);
+        const headers = new Headers(request.headers);
+        headers.set("X-SH-Device-Id", deviceId);
+        headers.set("X-SH-Client-Role", "web");
+        const internalUrl = new URL(request.url);
+        internalUrl.pathname = `/messages/${messageId}/reaction`;
+        return stub.fetch(new Request(internalUrl, { method: "PUT", headers, body: request.body }));
       }
 
       if (url.pathname === `/api/v1/devices/${deviceId}/config` && request.method === "GET") {
