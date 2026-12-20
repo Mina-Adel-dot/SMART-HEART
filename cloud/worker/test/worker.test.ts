@@ -1,3 +1,4 @@
+import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { ownerHeaders, seedDevice, seedOwner } from "./test-helpers";
@@ -311,6 +312,73 @@ describe("SMART HEART Cloud Worker", () => {
     });
     expect(invalid.status).toBe(400);
     expect(await invalid.json()).toEqual({ error: "invalid_configuration_request" });
+  });
+
+  it("creates, lists, and unlocks time capsules when their release time arrives", async () => {
+    await seedOwner();
+    const deviceId = `capsule-${crypto.randomUUID()}`;
+    await seedDevice(deviceId);
+    const url = `http://localhost/api/v1/devices/${deviceId}/time-capsules`;
+    const unlockAt = new Date(Date.now() + 60_000).toISOString();
+
+    const create = await exports.default.fetch(url, {
+      method: "POST",
+      headers: { ...(await ownerHeaders()), "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: "A future memory",
+        content: "Open this when the time is right.",
+        unlockAt,
+      }),
+    });
+    expect(create.status).toBe(201);
+    const created = await create.json() as {
+      capsule: { capsuleId: string; title: string; status: string; unlockAt: string };
+    };
+    expect(created.capsule).toMatchObject({
+      title: "A future memory",
+      status: "sealed",
+      unlockAt,
+    });
+
+    const before = await exports.default.fetch(url, { headers: await ownerHeaders() });
+    const beforeData = await before.json() as { capsules: Array<{ capsuleId: string; status: string }> };
+    expect(before.status).toBe(200);
+    expect(beforeData.capsules[0]).toMatchObject({
+      capsuleId: created.capsule.capsuleId,
+      status: "sealed",
+    });
+
+    await env.DB.prepare(
+      "UPDATE time_capsules SET unlock_at = ? WHERE capsule_id = ?",
+    ).bind(new Date(Date.now() - 1000).toISOString(), created.capsule.capsuleId).run();
+
+    const after = await exports.default.fetch(url, { headers: await ownerHeaders() });
+    const afterData = await after.json() as {
+      capsules: Array<{ capsuleId: string; status: string; unlockedAt: string | null }>;
+    };
+    expect(after.status).toBe(200);
+    expect(afterData.capsules[0].status).toBe("unlocked");
+    expect(afterData.capsules[0].unlockedAt).toBeTruthy();
+  });
+
+  it("rejects invalid time capsules and unauthorized capsule access", async () => {
+    await seedOwner();
+    const deviceId = `capsule-validation-${crypto.randomUUID()}`;
+    await seedDevice(deviceId);
+    const url = `http://localhost/api/v1/devices/${deviceId}/time-capsules`;
+    const past = new Date(Date.now() - 60_000).toISOString();
+
+    const invalid = await exports.default.fetch(url, {
+      method: "POST",
+      headers: { ...(await ownerHeaders()), "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "Expired", content: "Too late", unlockAt: past }),
+    });
+    expect(invalid.status).toBe(400);
+
+    const unauthorized = await exports.default.fetch(url, {
+      headers: await ownerHeaders("different-owner@example.com"),
+    });
+    expect(unauthorized.status).toBe(401);
   });
 
   it("does not expose device configuration to invalid device credentials", async () => {
