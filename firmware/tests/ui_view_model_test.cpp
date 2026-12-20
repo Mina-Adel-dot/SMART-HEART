@@ -55,6 +55,7 @@ int main() {
     assert(std::strcmp(populated.connectionText.data, "ONLINE") == 0);
     assert(std::strcmp(populated.clockText.data, "08:45") == 0);
 
+    assert(archive.markDelivered("00000000-0000-4000-8000-000000000001"));
     assert(archive.markRead("00000000-0000-4000-8000-000000000001"));
     ui::UiSnapshot read = viewModel.build(archive, lighting, true,
                                            {"08:46", 5});
