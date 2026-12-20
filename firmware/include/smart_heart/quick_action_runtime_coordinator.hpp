@@ -14,6 +14,7 @@ enum class QuickActionRuntimeStatus {
     NoAction,
     Enqueued,
     MetadataUnavailable,
+    MetadataRetryDeferred,
     QueueRejected,
     Sent,
     WaitingForConnection,
@@ -31,7 +32,7 @@ public:
         ui::QuickActionUiBridge& bridge,
         core::QuickActionOutbox& outbox);
 
-    QuickActionRuntimeStatus processPendingUiAction();
+    QuickActionRuntimeStatus processPendingUiAction(std::uint32_t nowMs);
     QuickActionRuntimeStatus dispatchPending(bool connected, std::uint32_t nowMs);
 
 private:
@@ -42,6 +43,8 @@ private:
     ui::QuickActionItem pendingAction_;
     std::uint32_t lastDispatchAtMs_;
     bool dispatchAttempted_;
+    std::uint32_t lastActionAttemptAtMs_;
+    bool actionAttempted_;
 };
 
 }  // namespace runtime
