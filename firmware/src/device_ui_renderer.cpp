@@ -139,7 +139,7 @@ void DeviceUiRenderer::drawContent(Screen screen, const UiSnapshot& snapshot,
                 snapshot.isConnected ? literal("ONLINE", 6) : literal("OFFLINE", 7),
                 snapshot.isConnected ? color::kSuccess : color::kWarning, 1);
             drawLabel(display, 18, 120, "Privacy", 7, color::kMuted);
-            drawLabel(display, 126, 120, "PIN protected", 13, color::kText);
+            drawLabel(display, 126, 120, "Privacy settings", 16, color::kText);
             drawLabel(display, 18, 152, "Settings managed remotely", 25, color::kMuted);
             break;
     }
