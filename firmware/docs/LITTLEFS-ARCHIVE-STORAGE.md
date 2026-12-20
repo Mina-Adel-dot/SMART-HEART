@@ -8,7 +8,7 @@ two alternating archive slots:
 - `/archive.a` and `/archive.b` are committed generations.
 - `/archive.tmp` is a staging record.
 - Each record contains a magic value, format version, monotonically increasing
-  generation, payload length, and CRC32 of the payload.
+  generation, payload length, and CRC32 covering the format version, generation, payload length, and payload.
 - Reads validate both slots and return the newest valid generation. A corrupt
   newest slot falls back to the other valid slot.
 - Writes stage and read back a complete record before replacing the inactive
