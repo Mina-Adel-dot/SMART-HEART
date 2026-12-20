@@ -251,6 +251,52 @@ describe("SMART HEART WebSocket delivery", () => {
     }
   }, 10000);
 
+  it("replays the latest committed configuration when a device reconnects", async () => {
+    await seedOwner();
+    const deviceId = `config-reconnect-${crypto.randomUUID()}`;
+    await seedDevice(deviceId);
+    const config = {
+      schemaVersion: 1,
+      lighting: {
+        mode: "custom", preset: "rose",
+        color: { red: 12, green: 34, blue: 56 },
+        brightness: 42, effect: "breathing", periodMs: 2600,
+      },
+      ambient: {
+        enabled: false,
+        quietHours: { enabled: true, start: "23:15", end: "06:45" },
+      },
+      privacy: { pinEnabled: false, hideSecretMessagePreviews: true },
+    };
+
+    const update = await exports.default.fetch(
+      `http://localhost/api/v1/devices/${deviceId}/config`,
+      {
+        method: "PUT",
+        headers: { ...(await ownerHeaders()), "Content-Type": "application/json" },
+        body: JSON.stringify({ expectedVersion: 0, config }),
+      },
+    );
+    expect(update.status).toBe(200);
+    const saved = await update.json() as { version: number; delivery: string; connectedDevices: number };
+    expect(saved).toMatchObject({ version: 1, delivery: "stored_for_sync", connectedDevices: 0 });
+
+    const device = await connectSocket(deviceId, "device");
+    try {
+      const replay = JSON.parse((await device.firstMessage).data as string) as {
+        type: string;
+        payload: { schemaVersion: number; version: number; updatedAt: string; config: typeof config };
+      };
+      expect(replay.type).toBe("command.config");
+      expect(replay.payload.schemaVersion).toBe(1);
+      expect(replay.payload.version).toBe(1);
+      expect(Number.isFinite(Date.parse(replay.payload.updatedAt))).toBe(true);
+      expect(replay.payload.config).toEqual(config);
+    } finally {
+      closeSocket(device.socket);
+    }
+  }, 10000);
+
   it("pushes a committed remote configuration to a connected device", async () => {
     await seedOwner();
     const deviceId = `config-push-${crypto.randomUUID()}`;
