@@ -1,0 +1,51 @@
+#include "smart_heart/device_ui.hpp"
+
+#include <cassert>
+
+using namespace smart_heart::ui;
+
+int main() {
+    const ScreenLayout layout = makeScreenLayout();
+
+    assert(layout.header.x == 0);
+    assert(layout.header.y == 0);
+    assert(layout.header.width == 320);
+    assert(layout.header.height == 32);
+
+    assert(layout.navigation.x == 0);
+    assert(layout.navigation.y == 192);
+    assert(layout.navigation.width == 320);
+    assert(layout.navigation.height == 48);
+
+    assert(layout.content.isValid());
+    assert(layout.content.y >= layout.header.y + layout.header.height);
+    assert(layout.content.y + layout.content.height <= layout.navigation.y);
+
+    for (int index = 0; index < 4; ++index) {
+        const Rect& target = layout.navigationItems[index];
+        assert(target.isValid());
+        assert(target.width >= kMinimumTouchTarget);
+        assert(target.height >= kMinimumTouchTarget);
+        assert(target.y == layout.navigation.y);
+        assert(target.y + target.height == kViewportHeight);
+    }
+
+    assert(hitTestNavigation(layout, {10, 200}) == NavigationItem::Inbox);
+    assert(hitTestNavigation(layout, {90, 200}) == NavigationItem::QuickActions);
+    assert(hitTestNavigation(layout, {170, 200}) == NavigationItem::Lighting);
+    assert(hitTestNavigation(layout, {250, 200}) == NavigationItem::More);
+    assert(hitTestNavigation(layout, {319, 239}) == NavigationItem::More);
+    assert(hitTestNavigation(layout, {320, 200}) == NavigationItem::None);
+    assert(hitTestNavigation(layout, {100, 191}) == NavigationItem::None);
+
+    assert(screenForNavigation(NavigationItem::Inbox, Screen::Home) == Screen::Inbox);
+    assert(screenForNavigation(NavigationItem::QuickActions, Screen::Home) == Screen::QuickActions);
+    assert(screenForNavigation(NavigationItem::Lighting, Screen::Home) == Screen::Lighting);
+    assert(screenForNavigation(NavigationItem::More, Screen::Home) == Screen::More);
+    assert(screenForNavigation(NavigationItem::None, Screen::Inbox) == Screen::Inbox);
+
+    const Rect invalid{0, 0, 0, 20};
+    assert(!invalid.isValid());
+    assert(!invalid.contains({0, 0}));
+    return 0;
+}

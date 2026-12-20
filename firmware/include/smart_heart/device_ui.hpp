@@ -1,0 +1,57 @@
+#pragma once
+
+#include <cstdint>
+
+namespace smart_heart {
+namespace ui {
+
+constexpr std::int16_t kViewportWidth = 320;
+constexpr std::int16_t kViewportHeight = 240;
+constexpr std::int16_t kHeaderHeight = 32;
+constexpr std::int16_t kNavigationHeight = 48;
+constexpr std::int16_t kMinimumTouchTarget = 36;
+
+struct Point {
+    std::int16_t x = 0;
+    std::int16_t y = 0;
+};
+
+struct Rect {
+    std::int16_t x = 0;
+    std::int16_t y = 0;
+    std::int16_t width = 0;
+    std::int16_t height = 0;
+
+    bool contains(Point point) const;
+    bool isValid() const;
+};
+
+enum class Screen : std::uint8_t {
+    Home,
+    Inbox,
+    QuickActions,
+    Lighting,
+    More
+};
+
+enum class NavigationItem : std::uint8_t {
+    None,
+    Inbox,
+    QuickActions,
+    Lighting,
+    More
+};
+
+struct ScreenLayout {
+    Rect header;
+    Rect content;
+    Rect navigation;
+    Rect navigationItems[4];
+};
+
+ScreenLayout makeScreenLayout();
+NavigationItem hitTestNavigation(const ScreenLayout& layout, Point point);
+Screen screenForNavigation(NavigationItem item, Screen current);
+
+}  // namespace ui
+}  // namespace smart_heart
