@@ -61,7 +61,8 @@ void DeviceUiRenderer::drawNavigation(NavigationItem active,
             static_cast<std::uint8_t>(i + 1);
         const Rect& item = layout.navigationItems[i];
         if (selected) {
-            display.fillRect({static_cast<std::int16_t>(item.x + 4),\n                              static_cast<std::int16_t>(item.y + 4),
+            display.fillRect({static_cast<std::int16_t>(item.x + 4),
+                              static_cast<std::int16_t>(item.y + 4),
                               static_cast<std::int16_t>(item.width - 8), 40},
                              color::kSurfaceRaised);
         }
@@ -97,7 +98,7 @@ void DeviceUiRenderer::drawContent(Screen screen, const UiSnapshot& snapshot,
         case Screen::Inbox:
             drawLabel(display, 18, 52, "YOUR MESSAGES", 13, color::kAccent);
             if (snapshot.hasLatestMessage) {
-                display.drawText(18, 82, safeText(snapshot.latestMessage, literal("No message available.", 22)), color::kText, 1);
+                display.drawText(18, 82, safeText(snapshot.latestMessage, literal("No message available.", 21)), color::kText, 1);
             } else {
                 drawLabel(display, 18, 96, "No messages yet.", 16, color::kMuted);
             }
