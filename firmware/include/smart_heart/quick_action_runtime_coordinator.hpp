@@ -1,6 +1,8 @@
 #pragma once
 
 #include "smart_heart/device_ui_session.hpp"
+
+#include <cstdint>
 #include "smart_heart/quick_action_metadata_provider.hpp"
 #include "smart_heart/quick_action_outbox.hpp"
 #include "smart_heart/quick_action_ui_bridge.hpp"
