@@ -2,7 +2,7 @@
 
 #include "smart_heart/device_configuration.hpp"
 #include "smart_heart/esp32_preferences_configuration_storage.hpp"
-#include "smart_heart/esp32_preferences_outbox_storage.hpp"\n#include "smart_heart/esp32_littlefs_archive_storage.hpp"
+#include "smart_heart/esp32_preferences_outbox_storage.hpp"\n#include "smart_heart/littlefs_archive_storage.hpp"
 #include "smart_heart/lighting_controller.hpp"
 #include "smart_heart/quick_action_queue.hpp"\n#include "smart_heart/persistent_message_store.hpp"
 
@@ -13,7 +13,7 @@ core::LightingController lightingController;
 platform::Esp32PreferencesConfigurationStorage configurationStorage;
 core::DeviceConfigurationManager configurationManager(configurationStorage);
 platform::Esp32PreferencesOutboxStorage outboxStorage;
-core::QuickActionQueue quickActionQueue(outboxStorage);\nplatform::Esp32LittleFsArchiveStorage archiveStorage;\ncore::PersistentMessageStore messageStore(archiveStorage);
+core::QuickActionQueue quickActionQueue(outboxStorage);\nplatform::LittleFsArchiveStorage archiveStorage;\ncore::PersistentMessageStore messageStore(archiveStorage);
 std::uint32_t lastLightingReportAtMs = 0;
 
 void reportLightingPreview(std::uint32_t nowMs) {

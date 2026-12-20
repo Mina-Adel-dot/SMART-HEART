@@ -2,23 +2,26 @@
 
 #include "smart_heart/archive_storage.hpp"
 
+#include <LittleFS.h>
+
 namespace smart_heart {
 namespace platform {
 
-// LittleFS-backed bounded archive storage for pre-SD development and recovery.
-// The SD adapter will implement the same interface when the card is installed.
-class Esp32LittleFsArchiveStorage : public core::IArchiveStorage {
+// Two-slot, checksummed archive storage for the ESP32 Arduino LittleFS port.
+// Call begin() before passing this adapter to PersistentMessageStore.
+class LittleFsArchiveStorage : public core::IArchiveStorage {
 public:
-    Esp32LittleFsArchiveStorage();
+    LittleFsArchiveStorage();
+
+    // Mounts the existing "spiffs" partition without formatting it on failure.
+    bool begin();
 
     core::StorageStatus read(std::vector<std::uint8_t>& data) override;
     core::StorageStatus write(const std::vector<std::uint8_t>& data) override;
     core::StorageStatus clear() override;
 
 private:
-    bool ensureMounted();
-    bool readPath(const char* path, std::vector<std::uint8_t>& data);
-
+    fs::FS& filesystem_;
     bool mounted_;
 };
 
