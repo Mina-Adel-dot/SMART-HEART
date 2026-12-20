@@ -50,12 +50,45 @@ void initialize() {
     }
 
     core::LightingConfig initialLighting;
-    initialLighting.effect = core::LightingEffect::Breathing;
-    initialLighting.color = core::HeartColorPreset::RubyRed;
-    initialLighting.periodMs = core::kDefaultBreathingPeriodMs;
+    if (configurationState == core::DeviceConfigurationState::Ready) {
+        const core::DeviceConfiguration& config = configurationManager.configuration();
+        switch (config.effect) {
+            case core::DeviceLightingEffect::Steady:
+                initialLighting.effect = core::LightingEffect::Solid;
+                break;
+            case core::DeviceLightingEffect::Breathing:
+                initialLighting.effect = core::LightingEffect::Breathing;
+                break;
+            case core::DeviceLightingEffect::Pulse:
+                initialLighting.effect = core::LightingEffect::Pulse;
+                break;
+        }
+        switch (config.preset) {
+            case core::DeviceColorPreset::RubyRed:
+                initialLighting.color = core::HeartColorPreset::RubyRed;
+                break;
+            case core::DeviceColorPreset::Rose:
+                initialLighting.color = core::HeartColorPreset::SoftPink;
+                break;
+            case core::DeviceColorPreset::Violet:
+                initialLighting.color = core::HeartColorPreset::Violet;
+                break;
+            case core::DeviceColorPreset::WarmWhite:
+                initialLighting.color = core::HeartColorPreset::WarmWhite;
+                break;
+        }
+        initialLighting.useCustomColor = config.colorMode == core::DeviceColorMode::Custom;
+        initialLighting.customColor = {config.red, config.green, config.blue};
+        initialLighting.brightnessPercent = config.brightness;
+        initialLighting.periodMs = config.periodMs;
+    } else {
+        initialLighting.effect = core::LightingEffect::Breathing;
+        initialLighting.color = core::HeartColorPreset::RubyRed;
+        initialLighting.periodMs = core::kDefaultBreathingPeriodMs;
+    }
     lightingController.setConfig(initialLighting, millis());
 
-    Serial.println("Lighting runtime: RubyRed breathing preview enabled");
+    Serial.println("Lighting runtime: settings-driven preview enabled");
     Serial.println("RGB GPIO output is not enabled until the LED driver and pinout are verified");
 }
 
