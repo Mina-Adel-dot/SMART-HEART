@@ -62,6 +62,29 @@ int main() {
     renderer.render(navigation, snapshot, inbox);
     assert(inbox.began && inbox.ended);
     assert(inbox.texts >= 8);
+    snapshot.inboxCount = 0;
+    FakeDisplay emptyInbox;
+    renderer.render(navigation, snapshot, emptyInbox);
+    assert(emptyInbox.began && emptyInbox.ended);
+    assert(emptyInbox.texts >= 7);
+    snapshot.inboxCount = 3;
+    snapshot.inboxSenders[0] = {"owner", 5};
+    snapshot.inboxSenders[1] = {"owner", 5};
+    snapshot.inboxSenders[2] = {"owner", 5};
+    snapshot.inboxContents[0] = {"Third memory", 12};
+    snapshot.inboxContents[1] = {"Second memory", 13};
+    snapshot.inboxContents[2] = {"First memory", 12};
+    snapshot.inboxDates[0] = {"2026-12-20", 10};
+    snapshot.inboxDates[1] = {"2026-12-20", 10};
+    snapshot.inboxDates[2] = {"2026-12-20", 10};
+    snapshot.inboxUnread[0] = false;
+    snapshot.inboxUnread[1] = true;
+    snapshot.inboxUnread[2] = true;
+    FakeDisplay populatedInbox;
+    renderer.render(navigation, snapshot, populatedInbox);
+    assert(populatedInbox.began && populatedInbox.ended);
+    assert(populatedInbox.fills >= 10);
+    assert(populatedInbox.texts >= 10);
 
     assert(navigation.navigate(NavigationItem::Lighting));
     snapshot.brightnessPercent = 150;  // Renderer must clamp untrusted view data.
