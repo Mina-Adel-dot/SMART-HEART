@@ -37,6 +37,12 @@ int main() {
     assert(hitTestQuickAction(layout, {170, 145}) == QuickActionItem::GoodNight);
     assert(hitTestQuickAction(layout, {230, 160}) == QuickActionItem::MessageMe);
     assert(hitTestQuickAction(layout, {150, 190}) == QuickActionItem::None);
+    assert(std::strcmp(quickActionIdFor(QuickActionItem::ThinkingOfYou), "thinking_of_you") == 0);
+    assert(std::strcmp(quickActionIdFor(QuickActionItem::MissYou), "miss_you") == 0);
+    assert(std::strcmp(quickActionIdFor(QuickActionItem::ThankYou), "thank_you") == 0);
+    assert(std::strcmp(quickActionIdFor(QuickActionItem::GoodNight), "good_night") == 0);
+    assert(std::strcmp(quickActionIdFor(QuickActionItem::MessageMe), "send_message") == 0);
+    assert(quickActionIdFor(QuickActionItem::None) == nullptr);
     assert(hitTestNavigation(layout, {90, 200}) == NavigationItem::QuickActions);
     assert(hitTestNavigation(layout, {170, 200}) == NavigationItem::Lighting);
     assert(hitTestNavigation(layout, {250, 200}) == NavigationItem::More);
