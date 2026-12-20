@@ -70,5 +70,50 @@ Screen screenForNavigation(NavigationItem item, Screen current) {
     }
 }
 
+NavigationState::NavigationState() : currentScreen_(Screen::Home) {}
+
+Screen NavigationState::currentScreen() const {
+    return currentScreen_;
+}
+
+NavigationItem NavigationState::activeNavigationItem() const {
+    switch (currentScreen_) {
+        case Screen::Inbox:
+            return NavigationItem::Inbox;
+        case Screen::QuickActions:
+            return NavigationItem::QuickActions;
+        case Screen::Lighting:
+            return NavigationItem::Lighting;
+        case Screen::More:
+            return NavigationItem::More;
+        case Screen::Home:
+        default:
+            return NavigationItem::None;
+    }
+}
+
+bool NavigationState::navigate(NavigationItem item) {
+    if (item == NavigationItem::None) {
+        return false;
+    }
+
+    const Screen nextScreen = screenForNavigation(item, currentScreen_);
+    if (nextScreen == currentScreen_) {
+        return false;
+    }
+
+    currentScreen_ = nextScreen;
+    return true;
+}
+
+bool NavigationState::goHome() {
+    if (currentScreen_ == Screen::Home) {
+        return false;
+    }
+
+    currentScreen_ = Screen::Home;
+    return true;
+}
+
 }  // namespace ui
 }  // namespace smart_heart

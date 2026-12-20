@@ -31,12 +31,13 @@ The transport adapter is a compile-time integration slice, not a connected produ
 
 ## Device UI core (implemented; hardware adapter pending)
 
-- Added a platform-independent landscape layout model for the 320×240 logical viewport.
-- Defines a 32 px header, bounded content region, and 48 px bottom navigation.
+- Platform-independent landscape layout model for the 320×240 logical viewport.
+- 32 px header, bounded content region, and 48 px bottom navigation.
 - Navigation hit-testing uses half-open rectangles to prevent adjacent buttons from both accepting an edge tap.
 - Four navigation targets (Inbox, Quick Actions, Lighting, More) each meet the 36 px minimum touch-target rule.
-- Added native tests for viewport geometry, content bounds, touch-target dimensions, navigation hit-testing, and safe no-op navigation.
-- This is the UI geometry/state foundation only. It does not claim that the TFT driver, XPT2046 calibration, rendering, or physical touch integration is complete.
+- Platform-independent navigation state tracks the active screen and selected navigation item, with safe no-op behavior for invalid/repeated selections and a Home return action.
+- Native tests cover layout geometry, touch targets, hit-testing, navigation transitions, active-tab state, and Home return behavior.
+- This is the UI geometry and navigation-state foundation only. It does not claim that the TFT driver, XPT2046 calibration, rendering, or physical touch integration is complete.
 
 ## Planned modules
 
@@ -75,7 +76,6 @@ cmake --build .\tests\build
 ctest --test-dir .\tests\build --output-on-failure
 ```
 
-
 ## Device configuration and NVS
 
 The transport-independent `DeviceConfigurationManager` validates schema-v1 settings, enforces monotonically increasing versions, and commits a candidate through `IDeviceConfigurationStorage` before updating its in-memory state. The ESP32 adapter stores the non-secret configuration as one fixed-size, versioned, CRC-checked NVS blob through Preferences. Corrupt data is reported as recovery-required and is not silently replaced.
@@ -83,7 +83,6 @@ The transport-independent `DeviceConfigurationManager` validates schema-v1 setti
 The protocol dispatcher accepts `command.config`, rejects unknown or malformed fields, applies the configuration through the manager, and sends `config.ack` only after durable NVS storage succeeds. Duplicate versions are acknowledged idempotently; stale versions are ignored; failed storage is reported as rejected. The main boot path loads persisted settings and applies the lighting preview configuration.
 
 The NVS record contains lighting, ambient/quiet-hours, and privacy flags only. It does not contain the device bearer credential, Wi-Fi password, Privacy PIN, or PIN verifier. The SD-card message archive remains a separate final implementation phase and is not replaced by this settings adapter.
-
 
 ## Quick-action outbox persistence
 
