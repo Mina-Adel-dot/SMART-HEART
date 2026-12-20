@@ -1,12 +1,44 @@
 #include <Arduino.h>
 
 #include "smart_heart/lighting_controller.hpp"
+#include "smart_heart/littlefs_archive_storage.hpp"
+#include "smart_heart/persistent_message_store.hpp"
 
 namespace smart_heart {
 namespace {
 
 core::LightingController lightingController;
+platform::LittleFsArchiveStorage archiveStorage;
+core::PersistentMessageStore persistentMessageStore(archiveStorage);
 std::uint32_t lastLightingReportAtMs = 0;
+
+void initializePersistentStorage() {
+    if (!archiveStorage.begin()) {
+        Serial.println("Archive storage: mount failed; automatic format is disabled");
+        return;
+    }
+
+    const core::PersistentMessageStoreState state =
+        persistentMessageStore.initialize();
+
+    switch (state) {
+        case core::PersistentMessageStoreState::Ready:
+            Serial.print("Archive storage: ready; restored messages: ");
+            Serial.println(
+                static_cast<unsigned int>(persistentMessageStore.archive().size()));
+            break;
+        case core::PersistentMessageStoreState::RecoveryRequired:
+            Serial.println("Archive storage: recovery required; archive preserved");
+            break;
+        case core::PersistentMessageStoreState::StorageFailure:
+            Serial.println("Archive storage: read failure; archive preserved");
+            break;
+        case core::PersistentMessageStoreState::NotInitialized:
+        default:
+            Serial.println("Archive storage: initialization incomplete");
+            break;
+    }
+}
 
 void reportLightingPreview(std::uint32_t nowMs) {
     constexpr std::uint32_t kReportIntervalMs = 1000;
@@ -33,6 +65,8 @@ void initialize() {
     Serial.println();
     Serial.println("SMART HEART firmware booting");
     Serial.println("Board profile: ESP32-2432S024R CYD; hardware outputs pending verification");
+
+    initializePersistentStorage();
 
     core::LightingConfig initialLighting;
     initialLighting.effect = core::LightingEffect::Breathing;
