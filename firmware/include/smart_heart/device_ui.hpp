@@ -34,6 +34,15 @@ enum class Screen : std::uint8_t {
     More
 };
 
+enum class QuickActionItem : std::uint8_t {
+    None,
+    ThinkingOfYou,
+    MissYou,
+    ThankYou,
+    GoodNight,
+    MessageMe
+};
+
 enum class NavigationItem : std::uint8_t {
     None,
     Inbox,
@@ -47,10 +56,12 @@ struct ScreenLayout {
     Rect content;
     Rect navigation;
     Rect navigationItems[4];
+    Rect quickActionItems[5];
 };
 
 ScreenLayout makeScreenLayout();
 NavigationItem hitTestNavigation(const ScreenLayout& layout, Point point);
+QuickActionItem hitTestQuickAction(const ScreenLayout& layout, Point point);
 Screen screenForNavigation(NavigationItem item, Screen current);
 
 // Platform-independent navigation state. Rendering and touch drivers remain
