@@ -14,6 +14,7 @@ Target: ESP32-2432S024R CYD, **landscape 320×240 logical display**, no external
 - Platform-independent archive snapshot codec (SHAR) with record framing, CRC32 integrity checks, and restore validation.
 - Bounded outbound quick-action queue with atomic storage persistence, stable event IDs, catalog-v1 validation, CRC32-protected snapshots, and protocol-v1 JSON frame encoding.
 - Transport-independent quick-action outbox that retains events until authenticated Cloud acceptance is validated.
+- Hardware-independent UI-to-outbox bridge that maps the five typed touch actions to the exact Cloud catalog-v1 IDs and persists them before reporting success; event UUID, device ID and UTC timestamp remain supplied by the trusted runtime.
 - Validated device connection configuration: hostname, device ID, 64-character Cloud-issued device token, TLS CA certificate and fixed device WebSocket path.
 - ESP32 WebSocket transport adapter using WebSockets 2.4.1, bearer authorization headers, CA-verified WSS, heartbeat and reconnect interval. It is not yet wired into the runtime composition root.
 - Inbound owner-message handler that validates protocol-v1 messages and sends `accepted` only after an injected store confirms durable, idempotent persistence. Failed persistence deliberately produces no ACK so Cloud replay remains enabled.
