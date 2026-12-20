@@ -93,6 +93,7 @@ The bounded quick-action retry queue uses its own Preferences/NVS blob and is re
 ## Touch coordinate core
 
 - Added a platform-independent touch coordinate mapper for the fixed 320×240 landscape UI.
+- Added a debounced touch-navigation controller that emits one action per stable press, ignores contact bounce and held-finger repeats, and handles `millis()` rollover safely.
 - Navigation state now accepts logical touch points and routes bottom-navigation taps through the same half-open hit regions used by the layout tests.
 - The Quick Actions screen renders all five predefined actions from Cloud catalog v1 using a compact three-row landscape grid; labels are kept aligned with the server catalog.
 - Mapping requires explicit raw X/Y calibration bounds measured on the physical panel; no assumed calibration or GPIO defaults are embedded.
