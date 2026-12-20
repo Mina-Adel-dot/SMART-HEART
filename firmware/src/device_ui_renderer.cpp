@@ -83,7 +83,7 @@ void DeviceUiRenderer::drawContent(Screen screen, const UiSnapshot& snapshot,
                       color::kMuted);
             if (snapshot.hasLatestMessage) {
                 drawLabel(display, 18, 88, "LATEST MESSAGE", 14, color::kAccent);
-                display.drawText(18, 112, safeText(snapshot.latestMessage, literal("No message available.", 22)), color::kText, 1);
+                display.drawText(18, 112, safeText(snapshot.latestMessage, literal("No message available.", 21)), color::kText, 1);
             } else {
                 drawLabel(display, 18, 100, "Your memories will appear here.", 31);
             }
@@ -127,7 +127,7 @@ void DeviceUiRenderer::drawContent(Screen screen, const UiSnapshot& snapshot,
                 display.fillRect({18, 94, width, 14}, color::kAccent);
             }
             drawLabel(display, 18, 128, "PREVIEW", 7, color::kMuted);
-            drawLabel(display, 18, 154, "Choose a preset in the companion app.", 38);
+            drawLabel(display, 18, 154, "Choose a preset in the companion app.", 37);
             break;
         }
         case Screen::More:
