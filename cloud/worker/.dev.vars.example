@@ -1,5 +1,0 @@
-# Copy to .dev.vars for local development. Never commit real values.
-# ACCESS_AUD accepts a comma-separated list of exact Cloudflare Access application AUD tags.
-ACCESS_TEAM_DOMAIN=your-team.cloudflareaccess.com
-ACCESS_AUD=dashboard-root-aud,owner-api-aud,owner-websocket-aud
-OWNER_BOOTSTRAP_SECRET=replace-with-a-long-random-one-time-bootstrap-secret

@@ -1,78 +1,65 @@
-# SMART HEART — A Connected Memory
+# ESP32 Firmware
 
-A rechargeable, two-way connected desk companion combining a touchscreen interface, ambient heart lighting, and a synchronized personal media/message archive.
+**Status:** PlatformIO baseline builds successfully. Hardware integration remains pending physical board verification.
 
-## Project objective
+Target: ESP32-2432S024R CYD, **landscape 320×240 logical display**, no external PSRAM.
 
-Complete and verify the software before the ordered hardware arrives. Hardware arrival should be used for board-specific bring-up, wiring, integration, and physical validation—not to begin core software development.
+## Current implementation
 
-## Current project status
+- Generic ESP32 compile baseline using the `esp32dev` PlatformIO profile.
+- Serial boot confirmation at 115200 baud.
+- Hardware-independent message domain model and protocol-v1 validation.
+- Bounded in-memory message archive with duplicate detection and delivery/read state transitions.
+- Platform-independent binary message codec (SHM1) with strict bounds, validation, and corruption/truncation rejection.
+- Platform-independent archive snapshot codec (SHAR) with record framing, CRC32 integrity checks, and restore validation.
+- Bounded outbound quick-action queue with atomic storage persistence, stable event IDs, catalog-v1 validation, CRC32-protected snapshots, and protocol-v1 JSON frame encoding.
+- Transport-independent quick-action outbox that retains events until authenticated Cloud acceptance is validated.
+- Validated device connection configuration: hostname, device ID, 64-character Cloud-issued device token, TLS CA certificate and fixed device WebSocket path.
+- ESP32 WebSocket transport adapter using WebSockets 2.4.1, bearer authorization headers, CA-verified WSS, heartbeat and reconnect interval. It is not yet wired into the runtime composition root.
+- Inbound owner-message handler that validates protocol-v1 messages and sends `accepted` only after an injected store confirms durable, idempotent persistence. Failed persistence deliberately produces no ACK so Cloud replay remains enabled.
+- Native tests for connection configuration and persistence-before-ACK behavior.
+- Hardware-independent RGB lighting effects and 8-bit PWM level conversion.
+- Hardware-independent lighting controller with non-blocking time-based updates.
+- Main runtime starts a RubyRed breathing effect and reports calculated RGB levels once per second over Serial.
+- Native C++ tests for message validation, message and archive encoding/decoding, lighting behavior, controller timing, quick-action queue/outbox, and connection configuration.
 
-- Repository foundation: in progress
-- Cloud architecture: decision pending
-- Web companion app: not started
-- ESP32 firmware: starter baseline exists in prior project work; migration/refactor and test coverage pending
-- Media synchronization: design pending
-- Hardware integration: pending physical delivery
+## Integration status
 
-## Readiness labels
+The transport adapter is a compile-time integration slice, not a connected product yet. Wi-Fi provisioning, secure credential storage, CA trust provisioning, authenticated acceptance-frame parsing, a production durable message-store adapter, and runtime composition remain outstanding. The inbound handler is a tested core seam only; it is not connected to the current RAM-only archive. No credentials or production host are embedded in the repository. The adapter fails closed unless a valid host, Cloud-issued device token and trusted CA PEM are supplied.
 
-Use these labels consistently:
+## Planned modules
 
-- **SOFTWARE VERIFIED** — implemented and validated by repeatable unit, simulator, or integration tests.
-- **HARDWARE PENDING** — software is ready, but the relevant behavior requires the actual board or physical circuit to validate.
-- **BLOCKED** — an unresolved prerequisite prevents reliable implementation or verification.
+- runtime lifecycle and diagnostics
+- persistent message storage adapter (the current archive is RAM-only; SD archive remains deferred to the final phase)
+- RGB hardware output adapter with non-blocking animation
+- Wi-Fi provisioning and reconnect manager
+- authenticated Cloud acceptance-frame validation and command acknowledgement integration
+- landscape display driver and partial-render UI engine
+- touch input abstraction with rotation-aware coordinate transformation and calibration
+- HOME / INBOX / QUICK ACTIONS / LIGHTING / TIMELINE screens
+- bounded media downloader and SD archive
+- watchdog strategy and OTA update path
 
-Code being written is not, by itself, evidence that a subsystem is complete. Completion requires requirements, implementation, tests and results, documentation, a commit, and integration with dependent modules.
+## Engineering rules
 
-## Hardware baseline
+- Device UI is landscape-first; baseline logical viewport is 320×240. Verify actual display rotation and touch mapping together on the physical board.
+- Keep UI, animation, and network operations non-blocking.
+- Keep hardware behind interfaces so business logic can be host-tested.
+- Avoid full-screen framebuffer assumptions.
+- Do not freeze GPIO assignments until the exact CYD revision and exposed pins are physically checked.
+- Do not enable RGB GPIO output until the LED driver circuit and pin assignments are verified.
+- Never log credentials, access tokens, or private URLs.
+- Never use insecure TLS or disable certificate verification.
+- Physical behavior remains **HARDWARE PENDING** until tested on the actual board.
 
-The current ordered hardware baseline is the **V3 CYD-based design** recorded in the latest project decisions. Do not silently substitute the older ESP32 DevKit V1 concept.
+See [Device Landscape UI Specification](../docs/ui/DEVICE-LANDSCAPE-UI.md) for the screen layout and interaction rules.
 
-Board-specific details that still require physical verification must be marked **[VERIFY ON HARDWARE]**, including the exact display controller, touch variant/calibration, SD behavior, exposed GPIO availability, and actual power/thermal behavior.
+## Run native core tests
 
-The uploaded SMART_HEART_Project_Spec.md.txt is Revision 1.0 and describes an earlier preliminary ESP32 DevKit V1 / ST7789 / potentiometer concept. Keep it as historical reference until it is reconciled with the current V3 ordered hardware baseline; do not use its pin map as the current wiring specification.
+From this directory, with CMake and a C++ compiler installed:
 
-## Software delivery sequence
-
-1. Repository, requirements, protocol schemas, architecture decision records, and CI foundation.
-2. Cloud service: device identity, authentication, message/state synchronization, acknowledgements, presence, and media metadata.
-3. Web companion: messaging, mood/pulse controls, media upload, and device status.
-4. ESP32 firmware: display/UI, touch input, lighting control, networking, local storage, reconnect behavior, and OTA strategy.
-5. Media pipeline: upload processing, bounded/chunked device downloads, SD storage, and archive rendering.
-6. Simulator, automated contract/integration tests, observability, security review, and release-candidate checklist.
-
-## Proposed repository layout
-
-    SMART-HEART/
-    ├── firmware/
-    ├── cloud/
-    ├── web-app/
-    ├── protocol/
-    ├── simulator/
-    ├── docs/
-    │   ├── architecture/
-    │   ├── hardware/
-    │   ├── firmware/
-    │   └── cloud/
-    └── .github/
-        └── workflows/
-
-Create subsystem files as their requirements and interfaces are agreed. Avoid placeholder code that appears production-ready.
-
-## Engineering constraints
-
-- Keep media transfer separate from real-time control events; do not send image/video payloads through the real-time messaging channel.
-- Design for bounded RAM use on the ESP32; avoid assuming a full-screen framebuffer or external PSRAM.
-- Support offline behavior and reconnect-safe synchronization.
-- Never commit passwords, private keys, service-role keys, or device secrets.
-- Keep unresolved board-specific assumptions explicit and testable.
-- Prefer small, reviewable commits and automated checks.
-
-## First milestone: foundation
-
-- [ ] Reconcile current V3 hardware baseline with the historical Revision 1.0 concept document.
-- [ ] Select and document the cloud architecture in an ADR.
-- [ ] Define versioned JSON event schemas and message acknowledgement rules.
-- [ ] Add CI checks for protocol validation, web tests, cloud tests, and firmware static/build checks where feasible.
-- [ ] Define simulator contracts before depending on physical hardware.
+```powershell
+cmake -S .\tests -B .\tests\build
+cmake --build .\tests\build
+ctest --test-dir .\tests\build --output-on-failure
+```
