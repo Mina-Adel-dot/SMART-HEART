@@ -209,3 +209,13 @@ target_include_directories(touch_coordinate_mapper_test PRIVATE ../include)
 target_compile_features(touch_coordinate_mapper_test PRIVATE cxx_std_11)
 target_compile_options(touch_coordinate_mapper_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
 add_test(NAME touch_coordinate_mapper COMMAND touch_coordinate_mapper_test)
+
+add_executable(touch_navigation_controller_test
+    touch_navigation_controller_test.cpp
+    ../src/device_ui.cpp
+    ../src/touch_navigation_controller.cpp
+)
+target_include_directories(touch_navigation_controller_test PRIVATE ../include)
+target_compile_features(touch_navigation_controller_test PRIVATE cxx_std_11)
+target_compile_options(touch_navigation_controller_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+add_test(NAME touch_navigation_controller COMMAND touch_navigation_controller_test)
