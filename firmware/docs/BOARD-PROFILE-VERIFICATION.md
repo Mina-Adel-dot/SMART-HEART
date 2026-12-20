@@ -22,7 +22,7 @@
 | TFT backlight | 27 | Candidate; do not enable until confirmed |
 | XPT2046 CS | 33 | Candidate |
 | XPT2046 IRQ | 36 | Candidate; input-only |
-| RGB R/G/B | 4/16/17 | Output pins tested; channel mapping still must remain board-verified |
+| RGB R/G/B | 4/16/17 | Pins and active-low behavior visually tested on this unit |
 | LDR | 34 | Input pin tested |
 
 Reference documentation for the 2.4-inch S024R family lists the ILI9341 SPI panel and the shared SPI/XPT2046 mapping. Other HW-950 listings and community projects report different display controllers, so the TFT controller must be identified on the physical unit before selecting a driver. The model string alone is not enough to authorize a driver.
