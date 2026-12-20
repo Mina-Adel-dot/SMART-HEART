@@ -11,11 +11,17 @@ QuickActionRuntimeCoordinator::QuickActionRuntimeCoordinator(
     : uiSession_(uiSession),
       metadataProvider_(metadataProvider),
       bridge_(bridge),
-      outbox_(outbox) {}
+      outbox_(outbox),
+      pendingAction_(ui::QuickActionItem::None),
+      lastDispatchAtMs_(0),
+      dispatchAttempted_(false) {}
 
 QuickActionRuntimeStatus
 QuickActionRuntimeCoordinator::processPendingUiAction() {
-    const ui::QuickActionItem action = uiSession_.takeQuickAction();
+    if (pendingAction_ == ui::QuickActionItem::None) {
+        pendingAction_ = uiSession_.takeQuickAction();
+    }
+    const ui::QuickActionItem action = pendingAction_;
     if (action == ui::QuickActionItem::None) {
         return QuickActionRuntimeStatus::NoAction;
     }
@@ -31,15 +37,25 @@ QuickActionRuntimeCoordinator::processPendingUiAction() {
     }
 
     const core::QuickActionQueueStatus queued = bridge_.enqueue(action, metadata);
-    return queued == core::QuickActionQueueStatus::Ok
-        ? QuickActionRuntimeStatus::Enqueued
-        : QuickActionRuntimeStatus::QueueRejected;
+    if (queued != core::QuickActionQueueStatus::Ok) {
+        return QuickActionRuntimeStatus::QueueRejected;
+    }
+    pendingAction_ = ui::QuickActionItem::None;
+    return QuickActionRuntimeStatus::Enqueued;
 }
 
 QuickActionRuntimeStatus
-QuickActionRuntimeCoordinator::dispatchPending(bool connected) {
-    if (!connected) return QuickActionRuntimeStatus::WaitingForConnection;
-
+QuickActionRuntimeCoordinator::dispatchPending(bool connected, std::uint32_t nowMs) {
+    if (!connected) {
+        dispatchAttempted_ = false;
+        return QuickActionRuntimeStatus::WaitingForConnection;
+    }
+    constexpr std::uint32_t kRetryIntervalMs = 5000;
+    if (dispatchAttempted_ && nowMs - lastDispatchAtMs_ < kRetryIntervalMs) {
+        return QuickActionRuntimeStatus::RetryDeferred;
+    }
+    dispatchAttempted_ = true;
+    lastDispatchAtMs_ = nowMs;
     const core::QuickActionDispatchStatus status = outbox_.dispatchNext();
     switch (status) {
         case core::QuickActionDispatchStatus::Sent:
