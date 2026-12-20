@@ -23,6 +23,8 @@ public:
                 bool connected, TextSpan clockText,
                 IDisplaySurface& display) const;
 
+    QuickActionItem takeQuickAction();
+
     NavigationState& navigation();
     const NavigationState& navigation() const;
 
@@ -33,6 +35,7 @@ private:
     UiViewModel viewModel_;
     DeviceUiRenderer renderer_;
     Point lastLogicalPoint_;
+    QuickActionItem pendingQuickAction_;
 };
 
 }  // namespace ui
