@@ -137,14 +137,17 @@ Esp32PreferencesConfigurationStorage::load(core::DeviceConfigurationRecord& reco
     }
     if (length != kRecordSize) {
         preferences_.end();
-        return core::DeviceConfigurationStorageStatus::IoError;
+        return core::DeviceConfigurationStorageStatus::CorruptData;
     }
 
     std::uint8_t bytes[kRecordSize] = {};
     const std::size_t read = preferences_.getBytes(kKey, bytes, sizeof(bytes));
     preferences_.end();
-    if (read != sizeof(bytes) || !decodeRecord(bytes, record)) {
+    if (read != sizeof(bytes)) {
         return core::DeviceConfigurationStorageStatus::IoError;
+    }
+    if (!decodeRecord(bytes, record)) {
+        return core::DeviceConfigurationStorageStatus::CorruptData;
     }
     return core::DeviceConfigurationStorageStatus::Ok;
 }
