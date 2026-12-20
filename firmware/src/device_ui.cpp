@@ -106,6 +106,11 @@ bool NavigationState::navigate(NavigationItem item) {
     return true;
 }
 
+bool NavigationState::handleTouch(Point point) {
+    const NavigationItem item = hitTestNavigation(makeScreenLayout(), point);
+    return navigate(item);
+}
+
 bool NavigationState::goHome() {
     if (currentScreen_ == Screen::Home) {
         return false;
