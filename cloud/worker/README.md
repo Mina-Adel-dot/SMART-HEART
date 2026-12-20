@@ -60,11 +60,11 @@ The response contains a device ID and a random device credential exactly once. S
 - `GET /api/v1/auth/me` — verified owner identity.
 - `GET /api/v1/devices` — devices bound to the owner.
 - `POST /api/v1/devices` — provision a device; credential is returned once.
-- `GET|POST /api/v1/devices/{deviceId}/messages` — owner-authorized message history/creation.
+- `GET|POST /api/v1/devices/{deviceId}/messages` — owner-authorized message history/creation.\n- `PUT /api/v1/devices/{deviceId}/messages/{messageId}/reaction` — owner-authorized message reaction update/removal.\n- `GET|POST /api/v1/devices/{deviceId}/time-capsules` — owner-authorized sealed future memories; locked content is omitted from list responses.
 - `GET|PUT /api/v1/devices/{deviceId}/config` — owner-authorized versioned settings; PUT uses optimistic concurrency and pushes live configuration to connected devices.
 - `GET /api/devices/{deviceId}/config` — device-credential-only configuration sync for reconnect/offline catch-up.
 - `GET /api/devices/{deviceId}/quick-actions` — device-credential-only catalog.
-- `GET /ws/owner/devices/{deviceId}` — owner WebSocket protected by Access JWT and D1 ownership check.\n- `GET /ws/device/devices/{deviceId}` — device WebSocket; excluded from Access login and protected by the individual device credential.
+- `GET /ws/owner/devices/{deviceId}` — owner WebSocket protected by Access JWT and D1 ownership check.\n- `GET /ws/device/devices/{deviceId}` — device WebSocket; excluded from Access login and protected by the individual device credential.\n\nThe device WebSocket supports versioned message commands/ACKs, remote configuration commands/ACKs, and the fixed quick-action catalog. The owner WebSocket receives message ACKs, device quick-action events, message reaction updates, and configuration acknowledgements.
 
 ## Transport limits and credential lifecycle
 
