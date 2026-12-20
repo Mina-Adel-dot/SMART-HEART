@@ -50,6 +50,10 @@ DeviceConfigurationState DeviceConfigurationManager::initialize() {
         state_ = DeviceConfigurationState::Ready;
         return state_;
     }
+    if (status == DeviceConfigurationStorageStatus::CorruptData) {
+        state_ = DeviceConfigurationState::RecoveryRequired;
+        return state_;
+    }
     if (status != DeviceConfigurationStorageStatus::Ok) {
         state_ = DeviceConfigurationState::StorageFailure;
         return state_;
