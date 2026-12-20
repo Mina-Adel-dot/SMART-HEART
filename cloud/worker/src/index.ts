@@ -182,8 +182,22 @@ export default {
                   status, unlocked_at AS unlockedAt
            FROM time_capsules WHERE device_id = ?
            ORDER BY unlock_at DESC, created_at DESC LIMIT 100`,
-        ).bind(deviceId).all();
-        return json({ capsules: capsules.results ?? [] });
+        ).bind(deviceId).all<{
+          capsuleId: string;
+          deviceId: string;
+          title: string;
+          content: string;
+          unlockAt: string;
+          createdAt: string;
+          status: "sealed" | "unlocked";
+          unlockedAt: string | null;
+        }>();
+        return json({
+          capsules: (capsules.results ?? []).map((capsule) => ({
+            ...capsule,
+            content: capsule.status === "unlocked" ? capsule.content : null,
+          })),
+        });
       }
 
       if (url.pathname === capsulesPath && request.method === "POST") {
@@ -237,7 +251,7 @@ export default {
           capsule.unlockAt,
           capsule.createdAt,
         ).run();
-        return json({ capsule }, 201);
+        return json({ capsule: { ...capsule, content: null } }, 201);
       }
 
       if (url.pathname === `/api/v1/devices/${deviceId}/config` && request.method === "GET") {
