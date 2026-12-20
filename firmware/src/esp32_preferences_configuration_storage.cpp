@@ -163,9 +163,27 @@ Esp32PreferencesConfigurationStorage::save(const core::DeviceConfigurationRecord
     }
     const std::size_t written = preferences_.putBytes(kKey, bytes, sizeof(bytes));
     preferences_.end();
-    return written == sizeof(bytes)
-        ? core::DeviceConfigurationStorageStatus::Ok
-        : core::DeviceConfigurationStorageStatus::IoError;
+    if (written != sizeof(bytes)) {
+        return core::DeviceConfigurationStorageStatus::IoError;
+    }
+
+    // Re-open read-only and verify the committed record before reporting success.
+    // This is a read-back integrity check, not a substitute for encrypted NVS.
+    if (!preferences_.begin(kNamespace, true)) {
+        return core::DeviceConfigurationStorageStatus::IoError;
+    }
+    std::uint8_t verified[kRecordSize] = {};
+    const std::size_t verifiedLength = preferences_.getBytesLength(kKey);
+    const std::size_t verifiedRead = verifiedLength == sizeof(verified)
+        ? preferences_.getBytes(kKey, verified, sizeof(verified))
+        : 0;
+    preferences_.end();
+    if (verifiedLength != sizeof(verified) ||
+        verifiedRead != sizeof(verified) ||
+        std::memcmp(bytes, verified, sizeof(bytes)) != 0) {
+        return core::DeviceConfigurationStorageStatus::IoError;
+    }
+    return core::DeviceConfigurationStorageStatus::Ok;
 }
 
 }  // namespace platform

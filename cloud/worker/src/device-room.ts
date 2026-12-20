@@ -93,6 +93,12 @@ function json(data: unknown, status = 200): Response {
   });
 }
 
+function isCanonicalIsoTimestamp(value: unknown): value is string {
+  if (typeof value !== "string" || value.length !== 24) return false;
+  const parsed = new Date(value);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString() === value;
+}
+
 function isMessageInput(value: unknown): value is { content: string; sender?: string } {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Record<string, unknown>;
@@ -171,11 +177,15 @@ export class DeviceRoom {
       if (role !== "worker") return json({ error: "forbidden" }, 403);
       let payload: unknown;
       try { payload = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
-      if (!payload || typeof payload !== "object" ||
+      if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
           (payload as Record<string, unknown>).schemaVersion !== 1 ||
           !Number.isInteger((payload as Record<string, unknown>).version) ||
-          typeof (payload as Record<string, unknown>).updatedAt !== "string" ||
-          !("config" in payload)) {
+          ((payload as Record<string, unknown>).version as number) < 1 ||
+          !isCanonicalIsoTimestamp((payload as Record<string, unknown>).updatedAt) ||
+          !("config" in payload) ||
+          !(payload as Record<string, unknown>).config ||
+          typeof (payload as Record<string, unknown>).config !== "object" ||
+          Array.isArray((payload as Record<string, unknown>).config)) {
         return json({ error: "invalid_configuration_command" }, 400);
       }
       const command = payload as {
@@ -186,8 +196,8 @@ export class DeviceRoom {
       };
       const configJson = JSON.stringify(command.config);
       const existing = this.state.storage.sql
-        .exec<{ version: number; configJson: string }>(
-          `SELECT version, config_json AS configJson
+        .exec<{ version: number; updatedAt: string; configJson: string }>(
+          `SELECT version, updated_at AS updatedAt, config_json AS configJson
            FROM device_configuration WHERE device_id = ? LIMIT 1`,
           deviceId,
         )
@@ -196,7 +206,7 @@ export class DeviceRoom {
         return json({ error: "stale_configuration" }, 409);
       }
       if (existing && command.version === existing.version &&
-          configJson !== existing.configJson) {
+          (configJson !== existing.configJson || command.updatedAt !== existing.updatedAt)) {
         return json({ error: "configuration_version_conflict" }, 409);
       }
       if (!existing || command.version > existing.version) {
