@@ -2,9 +2,13 @@
 
 #include "smart_heart/device_configuration.hpp"
 #include "smart_heart/esp32_preferences_configuration_storage.hpp"
-#include "smart_heart/esp32_preferences_outbox_storage.hpp"\n#include "smart_heart/littlefs_archive_storage.hpp"
+#include "smart_heart/esp32_preferences_outbox_storage.hpp"
+#include "smart_heart/littlefs_archive_storage.hpp"
+#include "smart_heart/littlefs_archive_storage.hpp"
 #include "smart_heart/lighting_controller.hpp"
-#include "smart_heart/quick_action_queue.hpp"\n#include "smart_heart/persistent_message_store.hpp"
+#include "smart_heart/quick_action_queue.hpp"
+#include "smart_heart/persistent_message_store.hpp"
+#include "smart_heart/persistent_message_store.hpp"
 
 namespace smart_heart {
 namespace {
@@ -13,8 +17,37 @@ core::LightingController lightingController;
 platform::Esp32PreferencesConfigurationStorage configurationStorage;
 core::DeviceConfigurationManager configurationManager(configurationStorage);
 platform::Esp32PreferencesOutboxStorage outboxStorage;
-core::QuickActionQueue quickActionQueue(outboxStorage);\nplatform::LittleFsArchiveStorage archiveStorage;\ncore::PersistentMessageStore messageStore(archiveStorage);
+core::QuickActionQueue quickActionQueue(outboxStorage);
+platform::LittleFsArchiveStorage archiveStorage;
+core::PersistentMessageStore messageStore(archiveStorage);
+platform::LittleFsArchiveStorage archiveStorage;
+core::PersistentMessageStore messageStore(archiveStorage);
 std::uint32_t lastLightingReportAtMs = 0;
+
+void initializeMessageArchive() {
+    if (!archiveStorage.begin()) {
+        Serial.println("Message archive: LittleFS mount failed; automatic format is disabled");
+        return;
+    }
+
+    const core::PersistentMessageStoreState state = messageStore.initialize();
+    switch (state) {
+        case core::PersistentMessageStoreState::Ready:
+            Serial.print("Message archive: restored records ");
+            Serial.println(static_cast<unsigned int>(messageStore.archive().size()));
+            break;
+        case core::PersistentMessageStoreState::RecoveryRequired:
+            Serial.println("Message archive: integrity failure; stored slots preserved");
+            break;
+        case core::PersistentMessageStoreState::StorageFailure:
+            Serial.println("Message archive: read failure; stored slots preserved");
+            break;
+        case core::PersistentMessageStoreState::NotInitialized:
+        default:
+            Serial.println("Message archive: initialization incomplete");
+            break;
+    }
+}
 
 void reportLightingPreview(std::uint32_t nowMs) {
     constexpr std::uint32_t kReportIntervalMs = 1000;
@@ -51,6 +84,8 @@ void initialize() {
     } else {
         Serial.println("Quick-action outbox: storage unavailable");
     }
+
+    initializeMessageArchive();
 
     const core::DeviceConfigurationState configurationState =
         configurationManager.initialize();
