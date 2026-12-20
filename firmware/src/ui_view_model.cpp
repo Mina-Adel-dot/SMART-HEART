@@ -42,7 +42,7 @@ UiSnapshot UiViewModel::build(const core::MessageArchive& archive,
         ? nullptr : archive.at(archive.size() - 1);
     if (latest != nullptr && !latest->content.empty()) {
         snapshot.latestMessage = span(latest->content.c_str(),
-                                       latest->content.size());
+            boundedUtf8Bytes(latest->content, 60));
         snapshot.hasLatestMessage = true;
     }
 
