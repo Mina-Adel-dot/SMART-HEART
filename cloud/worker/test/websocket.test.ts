@@ -133,6 +133,42 @@ describe("SMART HEART WebSocket delivery", () => {
     expect(invalidResponse.status).toBe(400);
   }, 10000);
 
+  it("pushes live reaction updates to the owner dashboard WebSocket", async () => {
+    await seedOwner();
+    const deviceId = `reaction-live-${crypto.randomUUID()}`;
+    await seedDevice(deviceId);
+    const createdResponse = await postMessage(deviceId, "Live reaction event test");
+    expect(createdResponse.status).toBe(201);
+    const created = await createdResponse.json() as { command: { messageId: string } };
+    const web = await connectSocket(deviceId, "web");
+    try {
+      const updatePromise = new Promise<MessageEvent>((resolve) => {
+        web.socket.addEventListener("message", resolve, { once: true });
+      });
+      const response = await exports.default.fetch(
+        `http://localhost/api/v1/devices/${deviceId}/messages/${created.command.messageId}/reaction`,
+        {
+          method: "PUT",
+          headers: { ...(await ownerHeaders()), "Content-Type": "application/json" },
+          body: JSON.stringify({ reaction: "heart" }),
+        },
+      );
+      expect(response.status).toBe(200);
+      const event = JSON.parse((await updatePromise).data as string) as {
+        type: string;
+        payload: { deviceId: string; messageId: string; reaction: string };
+      };
+      expect(event.type).toBe("message.reaction.updated");
+      expect(event.payload).toMatchObject({
+        deviceId,
+        messageId: created.command.messageId,
+        reaction: "heart",
+      });
+    } finally {
+      closeSocket(web.socket);
+    }
+  }, 10000);
+
   it("replays pending messages when the device reconnects", async () => {
     await seedOwner();
     const deviceId = `replay-${crypto.randomUUID()}`;
