@@ -1,0 +1,254 @@
+import { exports } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
+import { ownerHeaders, seedDevice, seedOwner } from "./test-helpers";
+
+async function connectSocket(deviceId: string, role: "device" | "web") {
+  const headers = role === "device"
+    ? { Authorization: `Bearer ${await seedDevice(deviceId)}` }
+    : await ownerHeaders();
+  const socketPath = role === "device"
+    ? `/ws/device/devices/${deviceId}`
+    : `/ws/owner/devices/${deviceId}`;
+  const response = await exports.default.fetch(`http://localhost${socketPath}`, {
+    headers: { ...headers, Upgrade: "websocket" },
+  });
+  expect(response.status).toBe(101);
+  const socket = response.webSocket;
+  if (!socket) throw new Error("Expected a WebSocket connection");
+  const firstMessage = new Promise<MessageEvent>((resolve, reject) => {
+    socket.addEventListener("message", resolve, { once: true });
+    socket.addEventListener("error", () => reject(new Error("WebSocket connection failed")), { once: true });
+  });
+  // The credential-rotation test intentionally closes a socket before its first message.
+  // Attach a handler immediately so that expected closure cannot become an unhandled rejection;
+  // awaiting firstMessage elsewhere still observes the original rejection.
+  void firstMessage.catch(() => undefined);
+  socket.accept();
+  return { socket, firstMessage };
+}
+
+async function postMessage(deviceId: string, content: string) {
+  return exports.default.fetch(`http://localhost/api/v1/devices/${deviceId}/messages`, {
+    method: "POST",
+    headers: { ...(await ownerHeaders()), "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+    body: JSON.stringify({ content }),
+  });
+}
+
+async function getMessages(deviceId: string) {
+  return exports.default.fetch(`http://localhost/api/v1/devices/${deviceId}/messages`, {
+    headers: await ownerHeaders(),
+  });
+}
+
+function closeSocket(socket: WebSocket) {
+  if (socket.readyState === WebSocket.OPEN) socket.close(1000, "Test completed");
+}
+
+describe("SMART HEART WebSocket delivery", () => {
+  it("delivers a message and processes device acknowledgment", async () => {
+    await seedOwner();
+    const deviceId = `live-${crypto.randomUUID()}`;
+    const device = await connectSocket(deviceId, "device");
+    const web = await connectSocket(deviceId, "web");
+    try {
+      const deviceMessagePromise = device.firstMessage;
+      const webAckPromise = web.firstMessage;
+      const createResponse = await postMessage(deviceId, "Live WebSocket delivery test");
+      expect(createResponse.status).toBe(201);
+      const created = await createResponse.json() as { command: { eventId: string; content: string } };
+      const deviceEvent = JSON.parse((await deviceMessagePromise).data as string) as { type: string; payload: { eventId: string; content: string } };
+      expect(deviceEvent.type).toBe("command.message");
+      expect(deviceEvent.payload.eventId).toBe(created.command.eventId);
+      expect(deviceEvent.payload.content).toBe("Live WebSocket delivery test");
+      device.socket.send(JSON.stringify({
+        type: "ack",
+        payload: { schemaVersion: 1, eventId: deviceEvent.payload.eventId, deviceId, receivedAt: new Date().toISOString(), status: "accepted" },
+      }));
+      const webEvent = JSON.parse((await webAckPromise).data as string) as { type: string; payload: { eventId: string; status: string } };
+      expect(webEvent.type).toBe("message.acknowledged");
+      expect(webEvent.payload.eventId).toBe(deviceEvent.payload.eventId);
+      expect(webEvent.payload.status).toBe("accepted");
+      const history = await (await getMessages(deviceId)).json() as { messages: Array<{ delivery: string; ackStatus: string | null }> };
+      expect(history.messages[0].delivery).toBe("delivered");
+      expect(history.messages[0].ackStatus).toBe("accepted");
+    } finally {
+      closeSocket(device.socket);
+      closeSocket(web.socket);
+    }
+  }, 10000);
+
+  it("replays pending messages when the device reconnects", async () => {
+    await seedOwner();
+    const deviceId = `replay-${crypto.randomUUID()}`;
+    await seedDevice(deviceId);
+    const createdResponse = await postMessage(deviceId, "Offline replay test");
+    expect(createdResponse.status).toBe(201);
+    const created = await createdResponse.json() as { command: { eventId: string } };
+    const before = await (await getMessages(deviceId)).json() as { messages: Array<{ eventId: string; delivery: string; ackStatus: string | null }> };
+    expect(before.messages[0].delivery).toBe("pending");
+    expect(before.messages[0].ackStatus).toBeNull();
+    const device = await connectSocket(deviceId, "device");
+    try {
+      const replay = JSON.parse((await device.firstMessage).data as string) as { type: string; payload: { eventId: string; content: string; delivery: string } };
+      expect(replay.type).toBe("command.message");
+      expect(replay.payload.eventId).toBe(created.command.eventId);
+      expect(replay.payload.content).toBe("Offline replay test");
+      expect(replay.payload.delivery).toBe("pending");
+    } finally {
+      closeSocket(device.socket);
+    }
+  }, 10000);
+
+  it("persists a fixed device quick action and notifies the owner dashboard", async () => {
+    await seedOwner();
+    const deviceId = `quick-action-${crypto.randomUUID()}`;
+    const device = await connectSocket(deviceId, "device");
+    const web = await connectSocket(deviceId, "web");
+    try {
+      const eventId = crypto.randomUUID();
+      const webEventPromise = web.firstMessage;
+      const deviceAckPromise = device.firstMessage;
+      device.socket.send(JSON.stringify({
+        type: "device.quick_action",
+        payload: { schemaVersion: 1, eventId, deviceId, quickActionId: "miss_you", catalogVersion: 1, createdAt: new Date().toISOString() },
+      }));
+      const webEvent = JSON.parse((await webEventPromise).data as string) as { type: string; payload: { eventId: string; deviceId: string; messageId: string; content: string; sender: string; source: string; quickActionId: string } };
+      expect(webEvent.type).toBe("device.message.created");
+      expect(webEvent.payload.eventId).toBe(eventId);
+      expect(webEvent.payload.deviceId).toBe(deviceId);
+      expect(webEvent.payload.messageId).toBeTruthy();
+      expect(webEvent.payload.content).toBe("I miss you ❤️");
+      expect(webEvent.payload.sender).toBe("SMART HEART Device");
+      expect(webEvent.payload.source).toBe("device");
+      expect(webEvent.payload.quickActionId).toBe("miss_you");
+      const ack = JSON.parse((await deviceAckPromise).data as string) as { type: string; payload: { eventId: string; duplicate: boolean } };
+      expect(ack.type).toBe("device.quick_action.accepted");
+      expect(ack.payload.eventId).toBe(eventId);
+      expect(ack.payload.duplicate).toBe(false);
+      const history = await (await getMessages(deviceId)).json() as { messages: Array<{ eventId: string; content: string; delivery: string }> };
+      expect(history.messages).toHaveLength(1);
+      expect(history.messages[0].eventId).toBe(eventId);
+      expect(history.messages[0].content).toBe("I miss you ❤️");
+      expect(history.messages[0].delivery).toBe("delivered");
+    } finally {
+      closeSocket(device.socket);
+      closeSocket(web.socket);
+    }
+  }, 10000);
+
+  it("deduplicates a replayed device quick action event", async () => {
+    await seedOwner();
+    const deviceId = `quick-action-retry-${crypto.randomUUID()}`;
+    const device = await connectSocket(deviceId, "device");
+    try {
+      const event = {
+        type: "device.quick_action",
+        payload: { schemaVersion: 1, eventId: crypto.randomUUID(), deviceId, quickActionId: "thank_you", catalogVersion: 1, createdAt: new Date().toISOString() },
+      };
+      device.socket.send(JSON.stringify(event));
+      const first = JSON.parse((await device.firstMessage).data as string) as { type: string; payload: { messageId: string; duplicate: boolean } };
+      expect(first.type).toBe("device.quick_action.accepted");
+      expect(first.payload.duplicate).toBe(false);
+      const secondPromise = new Promise<MessageEvent>((resolve) => device.socket.addEventListener("message", resolve, { once: true }));
+      device.socket.send(JSON.stringify(event));
+      const second = JSON.parse((await secondPromise).data as string) as { type: string; payload: { messageId: string; duplicate: boolean } };
+      expect(second.type).toBe("device.quick_action.accepted");
+      expect(second.payload.messageId).toBe(first.payload.messageId);
+      expect(second.payload.duplicate).toBe(true);
+      const history = await (await getMessages(deviceId)).json() as { messages: unknown[] };
+      expect(history.messages).toHaveLength(1);
+    } finally {
+      closeSocket(device.socket);
+    }
+  }, 10000);
+
+  it("rejects a device event ID that collides with an existing owner message", async () => {
+    await seedOwner();
+    const deviceId = `quick-action-collision-${crypto.randomUUID()}`;
+    await seedDevice(deviceId);
+    const ownerResponse = await postMessage(deviceId, "Owner-originated message");
+    const ownerResult = await ownerResponse.json() as { command: { eventId: string } };
+    const device = await connectSocket(deviceId, "device");
+    try {
+      const pending = JSON.parse((await device.firstMessage).data as string) as { type: string };
+      expect(pending.type).toBe("command.message");
+      const errorPromise = new Promise<MessageEvent>((resolve) => device.socket.addEventListener("message", resolve, { once: true }));
+      device.socket.send(JSON.stringify({
+        type: "device.quick_action",
+        payload: { schemaVersion: 1, eventId: ownerResult.command.eventId, deviceId, quickActionId: "miss_you", catalogVersion: 1, createdAt: new Date().toISOString() },
+      }));
+      const error = JSON.parse((await errorPromise).data as string) as { type: string; code: string };
+      expect(error.type).toBe("error");
+      expect(error.code).toBe("event_id_conflict");
+      const history = await (await getMessages(deviceId)).json() as { messages: Array<{ content: string }> };
+      expect(history.messages).toHaveLength(1);
+      expect(history.messages[0].content).toBe("Owner-originated message");
+    } finally {
+      closeSocket(device.socket);
+    }
+  }, 10000);
+
+  it("rejects unknown quick actions and stale catalog versions", async () => {
+    await seedOwner();
+    for (const invalid of [
+      { quickActionId: "arbitrary_text", catalogVersion: 1 },
+      { quickActionId: "miss_you", catalogVersion: 999 },
+    ]) {
+      const deviceId = `quick-action-invalid-${crypto.randomUUID()}`;
+      const device = await connectSocket(deviceId, "device");
+      try {
+        device.socket.send(JSON.stringify({
+          type: "device.quick_action",
+          payload: { schemaVersion: 1, eventId: crypto.randomUUID(), deviceId, createdAt: new Date().toISOString(), ...invalid },
+        }));
+        const error = JSON.parse((await device.firstMessage).data as string) as { type: string; code: string };
+        expect(error.type).toBe("error");
+        expect(error.code).toBe("invalid_quick_action");
+        const history = await (await getMessages(deviceId)).json() as { messages: unknown[] };
+        expect(history.messages).toHaveLength(0);
+      } finally {
+        closeSocket(device.socket);
+      }
+    }
+  }, 10000);
+  it("closes device sockets that send oversized frames", async () => {
+    await seedOwner();
+    const deviceId = `oversized-frame-${crypto.randomUUID()}`;
+    const device = await connectSocket(deviceId, "device");
+    try {
+      const closed = new Promise<CloseEvent>((resolve) => {
+        device.socket.addEventListener("close", resolve, { once: true });
+      });
+      device.socket.send("x".repeat(8_193));
+      const closeEvent = await closed;
+      expect(closeEvent.code).toBe(1009);
+    } finally {
+      closeSocket(device.socket);
+    }
+  }, 10000);
+
+  it("closes an active device WebSocket during credential rotation", async () => {
+    await seedOwner();
+    const deviceId = `credential-rotation-${crypto.randomUUID()}`;
+    const device = await connectSocket(deviceId, "device");
+    try {
+      const closed = new Promise<CloseEvent>((resolve) => {
+        device.socket.addEventListener("close", resolve, { once: true });
+      });
+      const response = await exports.default.fetch(
+        `http://localhost/api/v1/devices/${deviceId}/credential/rotate`,
+        { method: "POST", headers: await ownerHeaders() },
+      );
+      expect(response.status).toBe(201);
+      const result = await response.json() as { credential: string; activeConnectionsDisconnected: boolean };
+      expect(result.credential).toBeTruthy();
+      expect(result.activeConnectionsDisconnected).toBe(true);
+      const closeEvent = await closed;
+      expect(closeEvent.code).toBe(4001);
+    } finally {
+      closeSocket(device.socket);
+    }
+  }, 10000);
+
+});

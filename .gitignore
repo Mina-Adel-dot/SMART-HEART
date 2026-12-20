@@ -1,0 +1,35 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Node
+node_modules/
+dist/
+.next/
+
+# Embedded build output
+.pio/
+build/
+*.elf
+*.bin
+*.map
+
+# Local/editor/OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+.dev.vars

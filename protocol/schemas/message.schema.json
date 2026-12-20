@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smart-heart.local/schemas/message.schema.json",
+  "title": "SMART HEART Message Event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "eventId", "deviceId", "messageId", "createdAt", "content"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "eventId": { "type": "string", "format": "uuid" },
+    "deviceId": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "messageId": { "type": "string", "format": "uuid" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "sender": { "type": "string", "maxLength": 80 },
+    "content": { "type": "string", "minLength": 1, "maxLength": 2000 },
+    "delivery": { "type": "string", "enum": ["pending", "delivered", "read"], "default": "pending" }
+  }
+}

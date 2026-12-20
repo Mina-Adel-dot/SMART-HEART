@@ -1,0 +1,85 @@
+# SMART HEART — Production Release Gates
+
+**Status:** Active release checklist  
+**Target:** Final production-capable product, not a demo  
+**Branch:** `codex/connected-memory-implementation`
+
+This document separates implemented code from external account configuration, physical hardware verification, and release evidence. A checked code item does not imply that the deployed service or physical device has passed production verification.
+
+## 1. Owner identity and device authorization
+
+| Gate | Current state | Evidence / next action |
+|---|---|---|
+| Cloudflare Access JWT signature verification in Worker | Implemented; latest branch CI passed | Validate RS256 signature against Access JWKS, issuer, audience, temporal claims, and signed email |
+| Single-owner D1 identity | Schema and Worker flow implemented | Create the production D1 database and apply migration |
+| One-time owner bootstrap | Implemented | Configure Access allowlist and bootstrap secret; bootstrap once; rotate/remove secret immediately afterward |
+| Per-device credential | Implemented | Provision device; securely store the one-time credential outside source control |
+| Credential rotation and revocation | Implemented | Verify against the production D1 record and test old credential rejection |
+| Owner/device WebSocket separation | Implemented | Access protects owner route; device route bypasses interactive Access and requires its own bearer credential |
+| Cross-origin write rejection | Implemented | Verify production browser origin and Access path configuration |
+| Access allowlist | Not configured in repository | Configure one exact owner email in Cloudflare Access; no wildcard domain or public signup |
+| Production secrets | Not configured in repository | Set team domain, exact Access AUD, and bootstrap secret as Worker secrets/vars |
+
+## 2. Cloud service deployment
+
+- [ ] Create production D1 database and record its database ID.
+- [ ] Replace the placeholder D1 ID in `cloud/worker/wrangler.toml` with the actual production ID.
+- [ ] Apply D1 migrations remotely and verify the migration list.
+- [ ] Create/verify the Cloudflare Access self-hosted application.
+- [ ] Protect `/api/v1/*` and `/ws/owner/*` with Email OTP and a single-owner Allow policy.
+- [ ] Exclude `/api/devices/*` and `/ws/device/*` from interactive Access login; Worker-level device authentication remains mandatory.
+- [ ] Configure Worker secrets without committing values.
+- [ ] Deploy Worker to a controlled environment.
+- [ ] Verify health, owner login, bootstrap, device provisioning, message delivery, quick actions, ACKs, replay, rotation, and revocation.
+- [ ] Remove/rotate the bootstrap secret after successful bootstrap.
+- [ ] Confirm logs and error responses do not expose credentials, message content, or JWTs.
+
+## 3. Product and firmware integration
+
+Approved product scope includes Interactive Inbox, Memory Timeline, Custom Lighting Studio, Time Capsule, Message Reactions, Privacy PIN / Secret Messages, Device Health Center, Ambient Mode + Quiet Hours, two-way communication, remote configuration, and secure firmware OTA.
+
+Implementation constraints:
+- No environmental or biometric sensors.
+- Physical device UI is landscape-first; follow `docs/ui/DEVICE-LANDSCAPE-UI.md`.
+- Device UI is touchscreen-only; no on-device free-text keyboard.
+- Device-to-owner messages use predefined quick actions; owner free text is composed in the dashboard.
+- Device health uses software/network/storage telemetry only.
+- SD card is the persistent local archive; NVS/LittleFS hold settings and recovery metadata.
+- Remote content/configuration updates remain separate from firmware OTA.
+- Firmware OTA requires authenticated metadata, cryptographic signature and integrity checks, compatibility checks, safe staging, power checks, post-boot health confirmation, and rollback/recovery.
+
+Current gates:
+- [ ] Integrate the persistent quick-action queue into the firmware application/network manager.
+- [ ] Implement SD archive storage and recovery behavior.
+- [ ] Implement device-side credential provisioning and secure storage.
+- [ ] Implement reconnect, retry, ACK and deduplication against the Cloud protocol.
+- [ ] Complete the owner dashboard, including approved product features and responsive mobile layout.
+- [ ] Implement remaining approved product features against the shared protocol and data model.
+- [ ] Complete signed OTA and rollback tests.
+- [ ] Test landscape display rotation and touch-coordinate calibration on the physical ESP32-2432S024R.
+- [ ] Test on the physical board; no production flash until the firmware release candidate is reviewed.
+- [ ] Verify SD card behavior on actual hardware after installation.
+- [ ] Run end-to-end tests with the physical device and production-like Cloud environment.
+
+## 4. Release evidence required
+
+A final release may be called production-ready only when all applicable evidence is recorded:
+
+1. CI is green on the exact release commit.
+2. Cloudflare D1 migrations are applied and verified in the target environment.
+3. Access policy, Worker secrets, and owner binding are verified without publishing secret values.
+4. Live API and WebSocket authorization tests pass for both allowed and denied cases.
+5. Owner-to-device and device-to-owner messages are persisted, deduplicated, acknowledged, and recovered after reconnect.
+6. SD archive and firmware recovery tests pass on physical hardware.
+7. OTA authenticity, compatibility, power safety, health confirmation, and rollback tests pass.
+8. Dashboard and landscape device UI flows pass accessibility, responsiveness, and end-to-end acceptance checks.
+9. No unresolved critical/high security findings remain.
+10. Release notes, firmware version, Cloud protocol version, migration version, and rollback procedure are documented.
+
+## 5. Current release decision
+
+**Not production-ready yet.** The owner/device authorization code is implemented on the feature branch. The latest GitHub Actions run for commit `6e38ad8930ad632a477bbb9da60e0f986998f8b5` passed all three jobs: Cloud Worker validation, mock-device syntax, and owner-dashboard syntax. This verifies the code checks in that workflow, not production deployment or physical hardware behavior.
+
+Production D1, Access configuration, secrets, owner bootstrap, physical SD integration, firmware application integration, remaining dashboard/product features, and end-to-end hardware verification remain release gates.
+
+Never mark an item complete solely because its source code exists.

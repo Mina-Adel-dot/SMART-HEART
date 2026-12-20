@@ -1,0 +1,31 @@
+name: Firmware Core Validation
+
+on:
+  push:
+    paths:
+      - "firmware/**"
+      - "docs/ui/**"
+      - "docs/architecture/**"
+      - ".github/workflows/firmware-core-validation.yml"
+  pull_request:
+    paths:
+      - "firmware/**"
+      - "docs/ui/**"
+      - "docs/architecture/**"
+      - ".github/workflows/firmware-core-validation.yml"
+
+jobs:
+  native-core-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure native tests
+        run: cmake -S firmware/tests -B firmware/tests/build
+
+      - name: Build native tests
+        run: cmake --build firmware/tests/build --parallel
+
+      - name: Run native tests
+        run: ctest --test-dir firmware/tests/build --output-on-failure
