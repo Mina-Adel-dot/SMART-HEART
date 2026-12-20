@@ -207,4 +207,122 @@ describe("SMART HEART Cloud Worker", () => {
     expect(await response.json()).toEqual({ error: "request_body_too_large" });
   });
 
+  it("serves defaults and versions owner configuration updates", async () => {
+    await seedOwner();
+    const deviceId = `config-${crypto.randomUUID()}`;
+    const credential = await seedDevice(deviceId);
+    const owner = await ownerHeaders();
+
+    const initial = await exports.default.fetch(
+      `http://localhost/api/v1/devices/${deviceId}/config`,
+      { headers: owner },
+    );
+    const initialData = await initial.json() as { version: number; config: { lighting: { preset: string } } };
+    expect(initial.status).toBe(200);
+    expect(initialData.version).toBe(0);
+    expect(initialData.config.lighting.preset).toBe("ruby_red");
+
+    const config = {
+      schemaVersion: 1,
+      lighting: {
+        mode: "custom",
+        preset: "ruby_red",
+        color: { red: 180, green: 20, blue: 70 },
+        brightness: 55,
+        effect: "breathing",
+        periodMs: 3200,
+      },
+      ambient: {
+        enabled: true,
+        quietHours: { enabled: true, start: "23:00", end: "07:30" },
+      },
+      privacy: { pinEnabled: true, hideSecretMessagePreviews: true },
+    };
+    const update = await exports.default.fetch(
+      `http://localhost/api/v1/devices/${deviceId}/config`,
+      {
+        method: "PUT",
+        headers: { ...owner, "Content-Type": "application/json" },
+        body: JSON.stringify({ expectedVersion: 0, config }),
+      },
+    );
+    const updated = await update.json() as { version: number; delivery: string; config: typeof config };
+    expect(update.status).toBe(200);
+    expect(updated.version).toBe(1);
+    expect(updated.delivery).toBe("stored_for_sync");
+    expect(updated.config).toEqual(config);
+
+    const deviceRead = await exports.default.fetch(
+      `http://localhost/api/devices/${deviceId}/config`,
+      { headers: { Authorization: `Bearer ${credential}` } },
+    );
+    const deviceData = await deviceRead.json() as { version: number; config: typeof config };
+    expect(deviceRead.status).toBe(200);
+    expect(deviceData.version).toBe(1);
+    expect(deviceData.config).toEqual(config);
+  });
+
+  it("rejects stale configuration versions and unsafe configuration fields", async () => {
+    await seedOwner();
+    const deviceId = `config-conflict-${crypto.randomUUID()}`;
+    await seedDevice(deviceId);
+    const url = `http://localhost/api/v1/devices/${deviceId}/config`;
+    const owner = await ownerHeaders();
+    const validConfig = {
+      schemaVersion: 1,
+      lighting: {
+        mode: "preset", preset: "ruby_red",
+        color: { red: 220, green: 12, blue: 48 },
+        brightness: 70, effect: "steady", periodMs: 2400,
+      },
+      ambient: {
+        enabled: true,
+        quietHours: { enabled: false, start: "22:00", end: "07:00" },
+      },
+      privacy: { pinEnabled: false, hideSecretMessagePreviews: true },
+    };
+
+    const first = await exports.default.fetch(url, {
+      method: "PUT",
+      headers: { ...owner, "Content-Type": "application/json" },
+      body: JSON.stringify({ expectedVersion: 0, config: validConfig }),
+    });
+    expect(first.status).toBe(200);
+
+    const stale = await exports.default.fetch(url, {
+      method: "PUT",
+      headers: { ...owner, "Content-Type": "application/json" },
+      body: JSON.stringify({ expectedVersion: 0, config: validConfig }),
+    });
+    expect(stale.status).toBe(409);
+    expect(await stale.json()).toMatchObject({
+      error: "configuration_version_conflict",
+      currentVersion: 1,
+    });
+
+    const unsafe = {
+      ...validConfig,
+      privacy: { ...validConfig.privacy, pin: "1234" },
+    };
+    const invalid = await exports.default.fetch(url, {
+      method: "PUT",
+      headers: { ...owner, "Content-Type": "application/json" },
+      body: JSON.stringify({ expectedVersion: 1, config: unsafe }),
+    });
+    expect(invalid.status).toBe(400);
+    expect(await invalid.json()).toEqual({ error: "invalid_configuration_request" });
+  });
+
+  it("does not expose device configuration to invalid device credentials", async () => {
+    await seedOwner();
+    const deviceId = `config-auth-${crypto.randomUUID()}`;
+    await seedDevice(deviceId);
+    const response = await exports.default.fetch(
+      `http://localhost/api/devices/${deviceId}/config`,
+      { headers: { Authorization: "Bearer invalid-credential" } },
+    );
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ error: "unauthorized" });
+  });
+
 });
