@@ -60,6 +60,7 @@ Current gates:
 - [ ] Complete signed OTA and rollback tests.
 - [x] Add a platform-independent UI view model and calibrated touch-coordinate mapper with native tests for landscape rotation transforms; physical calibration and XPT2046 driver integration remain pending.
 - [x] Add native-tested touch debouncing and edge-triggered navigation; physical XPT2046 sampling, pressure detection, calibration and hardware integration remain pending.
+- [x] Add and native-test the hardware-neutral `DeviceUiSession` composition path from mapped touch samples through navigation, view-model generation, and renderer calls; concrete TFT/XPT2046 adapters and runtime wiring remain pending.
 - [ ] Test landscape display rotation and touch-coordinate calibration on the physical ESP32-2432S024R.
 - [ ] Test LittleFS mount, dual-slot recovery, and interrupted writes on the physical board; no production flash until the firmware release candidate is reviewed.
 - [ ] Verify SD card behavior on actual hardware after installation.
