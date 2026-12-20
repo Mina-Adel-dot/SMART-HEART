@@ -66,6 +66,17 @@ int main() {
     assert(navigation.activeNavigationItem() == NavigationItem::None);
     assert(!navigation.goHome());
 
+
+    // Touch-driven navigation uses the same half-open hit regions as layout tests.
+    NavigationState touchNavigation;
+    assert(!touchNavigation.handleTouch({10, 191}));
+    assert(touchNavigation.handleTouch({10, 200}));
+    assert(touchNavigation.currentScreen() == Screen::Inbox);
+    assert(!touchNavigation.handleTouch({10, 200}));
+    assert(touchNavigation.handleTouch({250, 200}));
+    assert(touchNavigation.currentScreen() == Screen::More);
+    assert(!touchNavigation.handleTouch({320, 200}));
+
     const Rect invalid{0, 0, 0, 20};
     assert(!invalid.isValid());
     assert(!invalid.contains({0, 0}));

@@ -68,6 +68,9 @@ public:
     // Returns true when Back leaves a non-Home screen.
     bool goHome();
 
+    // Handles a logical landscape tap on the bottom navigation bar.
+    bool handleTouch(Point point);
+
 private:
     Screen currentScreen_;
 };

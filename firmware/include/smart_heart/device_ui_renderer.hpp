@@ -16,7 +16,7 @@ struct UiSnapshot {
     TextSpan clockText;
     TextSpan connectionText;
     TextSpan latestMessage;
-    TextSpan quickActionLabels[4];
+    TextSpan quickActionLabels[5];
     std::uint16_t unreadCount = 0;
     std::uint8_t brightnessPercent = 65;
     bool hasLatestMessage = false;

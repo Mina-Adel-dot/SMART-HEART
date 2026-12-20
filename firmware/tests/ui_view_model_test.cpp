@@ -36,7 +36,8 @@ int main() {
     assert(!empty.isConnected);
     assert(std::strcmp(empty.connectionText.data, "OFFLINE") == 0);
     assert(empty.brightnessPercent == 73);
-    assert(std::strcmp(empty.quickActionLabels[0].data, "I LOVE YOU") == 0);
+    assert(std::strcmp(empty.quickActionLabels[0].data, "THINKING OF YOU") == 0);
+    assert(std::strcmp(empty.quickActionLabels[4].data, "MESSAGE ME") == 0);
 
     assert(archive.insert(makeMessage("00000000-0000-4000-8000-000000000001", "First memory",
                                       core::DeliveryState::Pending)) ==
@@ -55,6 +56,7 @@ int main() {
     assert(std::strcmp(populated.connectionText.data, "ONLINE") == 0);
     assert(std::strcmp(populated.clockText.data, "08:45") == 0);
 
+    assert(archive.markDelivered("00000000-0000-4000-8000-000000000001"));
     assert(archive.markRead("00000000-0000-4000-8000-000000000001"));
     ui::UiSnapshot read = viewModel.build(archive, lighting, true,
                                            {"08:46", 5});

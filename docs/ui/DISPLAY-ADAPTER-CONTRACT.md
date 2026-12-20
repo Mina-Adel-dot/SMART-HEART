@@ -28,3 +28,7 @@ The firmware UI is split into a hardware-independent renderer and a board-specif
 ## Native verification
 
 Run the standard native CMake/CTest suite. `device_ui_renderer_test` uses a fake display surface and exercises all screen compositions without ESP32 hardware.
+
+## Touch coordinate core
+
+The platform-independent `TouchCoordinateMapper` accepts raw controller coordinates plus explicit calibration bounds and display rotation. It maps valid samples into the fixed 320×240 logical landscape viewport. Calibration must be measured on the actual board; the core intentionally provides no guessed raw limits. Samples outside the calibrated bounds and invalid calibration ranges are rejected. The physical XPT2046 adapter remains responsible for sampling, pressure/contact detection, debounce, and supplying verified calibration values.
