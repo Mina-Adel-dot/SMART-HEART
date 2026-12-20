@@ -54,6 +54,8 @@ Current gates:
 - [ ] Implement device-side credential provisioning and secure storage.
 - [ ] Implement reconnect, retry, ACK and deduplication against the Cloud protocol.
 - [ ] Complete the owner dashboard, including approved product features and responsive mobile layout.
+- [x] Cloud versioned configuration API: strict schema v1, owner-scoped writes, device-authenticated reads, optimistic concurrency, D1 persistence, offline catch-up, and live WebSocket push (Cloud CI verification pending at this commit).
+- [x] Implement device-side strict configuration parsing, monotonic version handling, NVS persistence, and applied/rejected acknowledgement generation in the firmware core; target build and device integration tests pending.\n- [x] Add dashboard configuration controls and apply-status display; final browser/device end-to-end test remains pending.
 - [ ] Implement remaining approved product features against the shared protocol and data model.
 - [ ] Complete signed OTA and rollback tests.
 - [ ] Test landscape display rotation and touch-coordinate calibration on the physical ESP32-2432S024R.

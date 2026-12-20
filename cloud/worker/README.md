@@ -61,6 +61,8 @@ The response contains a device ID and a random device credential exactly once. S
 - `GET /api/v1/devices` — devices bound to the owner.
 - `POST /api/v1/devices` — provision a device; credential is returned once.
 - `GET|POST /api/v1/devices/{deviceId}/messages` — owner-authorized message history/creation.
+- `GET|PUT /api/v1/devices/{deviceId}/config` — owner-authorized versioned settings; PUT uses optimistic concurrency and pushes live configuration to connected devices.
+- `GET /api/devices/{deviceId}/config` — device-credential-only configuration sync for reconnect/offline catch-up.
 - `GET /api/devices/{deviceId}/quick-actions` — device-credential-only catalog.
 - `GET /ws/owner/devices/{deviceId}` — owner WebSocket protected by Access JWT and D1 ownership check.\n- `GET /ws/device/devices/{deviceId}` — device WebSocket; excluded from Access login and protected by the individual device credential.
 
@@ -68,6 +70,7 @@ The response contains a device ID and a random device credential exactly once. S
 
 - Owner message request bodies are limited to 16 KiB before JSON parsing.
 - Device WebSocket inbound frames are limited to 8 KiB; binary frames are rejected.
+- Device configuration is versioned in D1; stale writes return HTTP 409. A device can retrieve the committed version after reconnecting.
 - Device credential rotation and revocation close active device WebSocket sessions. If the lifecycle response reports `activeConnectionsDisconnected: false`, verify the connection is closed before relying on the change.
 
 ## Release gates

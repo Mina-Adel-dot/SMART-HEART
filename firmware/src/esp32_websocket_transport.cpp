@@ -15,8 +15,11 @@ Esp32WebSocketTransport::Esp32WebSocketTransport()
     : configured_(false) {}
 
 bool Esp32WebSocketTransport::begin(const core::DeviceConnectionConfig& config) {
+    // Always retire any previous session before validating/replacing credentials.
+    // This prevents an old authenticated socket surviving a failed reconfiguration.
+    client_.disconnect();
+    configured_ = false;
     if (!config.isValid()) {
-        configured_ = false;
         return false;
     }
 
@@ -49,7 +52,8 @@ bool Esp32WebSocketTransport::isConnected() {
 }
 
 void Esp32WebSocketTransport::disconnect() {
-    if (configured_) client_.disconnect();
+    configured_ = false;
+    client_.disconnect();
 }
 
 void Esp32WebSocketTransport::onEvent(

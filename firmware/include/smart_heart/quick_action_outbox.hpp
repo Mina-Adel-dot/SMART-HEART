@@ -32,6 +32,7 @@ public:
     QuickActionQueueStatus enqueue(const QuickActionEvent& event);
     QuickActionDispatchStatus dispatchNext();
     QuickActionQueueStatus acknowledgeAccepted(const std::string& eventId);
+    bool sendFrame(const std::string& frame);
 
 private:
     QuickActionQueue& queue_;

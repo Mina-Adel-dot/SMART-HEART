@@ -1,5 +1,9 @@
 import { DeviceRoom } from "./device-room";
 import {
+  DEFAULT_DEVICE_CONFIGURATION,
+  validateDeviceConfiguration,
+} from "./device-config";
+import {
   constantTimeEqual,
   deviceFor,
   ownerEmailFor,
@@ -17,6 +21,7 @@ interface Env extends AuthEnv {
 }
 
 const DEVICE_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+const MESSAGE_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function json(data: unknown, status = 200): Response {
   return Response.json(data, {
@@ -148,6 +153,227 @@ export default {
         return json({ error: "device_not_found" }, 404);
       }
 
+      const reactionPrefix = `/api/v1/devices/${deviceId}/messages/`;
+      if (url.pathname.startsWith(reactionPrefix) && url.pathname.endsWith("/reaction")) {
+        if (request.method !== "PUT") return json({ error: "method_not_allowed" }, 405);
+        const messageId = url.pathname.slice(reactionPrefix.length, -"/reaction".length);
+        if (!MESSAGE_ID_PATTERN.test(messageId)) return json({ error: "message_not_found" }, 404);
+        const id = env.DEVICE_ROOMS.idFromName(deviceId);
+        const stub = env.DEVICE_ROOMS.get(id);
+        const headers = new Headers(request.headers);
+        headers.set("X-SH-Device-Id", deviceId);
+        headers.set("X-SH-Client-Role", "web");
+        const internalUrl = new URL(request.url);
+        internalUrl.pathname = `/messages/${messageId}/reaction`;
+        return stub.fetch(new Request(internalUrl, { method: "PUT", headers, body: request.body }));
+      }
+
+      const capsulesPath = `/api/v1/devices/${deviceId}/time-capsules`;
+      if (url.pathname === capsulesPath && request.method === "GET") {
+        const now = new Date().toISOString();
+        await env.DB.prepare(
+          `UPDATE time_capsules
+           SET status = 'unlocked', unlocked_at = ?
+           WHERE device_id = ? AND status = 'sealed' AND unlock_at <= ?`,
+        ).bind(now, deviceId, now).run();
+        const capsules = await env.DB.prepare(
+          `SELECT capsule_id AS capsuleId, device_id AS deviceId,
+                  title, content, unlock_at AS unlockAt, created_at AS createdAt,
+                  status, unlocked_at AS unlockedAt
+           FROM time_capsules WHERE device_id = ?
+           ORDER BY unlock_at DESC, created_at DESC LIMIT 100`,
+        ).bind(deviceId).all<{
+          capsuleId: string;
+          deviceId: string;
+          title: string;
+          content: string;
+          unlockAt: string;
+          createdAt: string;
+          status: "sealed" | "unlocked";
+          unlockedAt: string | null;
+        }>();
+        return json({
+          capsules: (capsules.results ?? []).map((capsule) => ({
+            ...capsule,
+            content: capsule.status === "unlocked" ? capsule.content : null,
+          })),
+        });
+      }
+
+      if (url.pathname === capsulesPath && request.method === "POST") {
+        const rawBody = await request.text();
+        if (new TextEncoder().encode(rawBody).byteLength > 4096) {
+          return json({ error: "time_capsule_too_large" }, 413);
+        }
+        let body: unknown;
+        try { body = JSON.parse(rawBody); } catch { return json({ error: "invalid_json" }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+          return json({ error: "invalid_time_capsule" }, 400);
+        }
+        const candidate = body as Record<string, unknown>;
+        if (Object.keys(candidate).length !== 3 ||
+            typeof candidate.title !== "string" ||
+            typeof candidate.content !== "string" ||
+            typeof candidate.unlockAt !== "string") {
+          return json({ error: "invalid_time_capsule" }, 400);
+        }
+        const title = candidate.title.trim();
+        const content = candidate.content.trim();
+        const unlockAtMs = Date.parse(candidate.unlockAt);
+        const nowMs = Date.now();
+        if (!title || title.length > 80 || !content || content.length > 2000 ||
+            !Number.isFinite(unlockAtMs) ||
+            new Date(unlockAtMs).toISOString() !== candidate.unlockAt ||
+            unlockAtMs <= nowMs ||
+            unlockAtMs > nowMs + 20 * 365 * 24 * 60 * 60 * 1000) {
+          return json({ error: "invalid_time_capsule" }, 400);
+        }
+
+        const capsule = {
+          capsuleId: crypto.randomUUID(),
+          deviceId,
+          title,
+          content,
+          unlockAt: candidate.unlockAt,
+          createdAt: new Date().toISOString(),
+          status: "sealed",
+          unlockedAt: null,
+        };
+        await env.DB.prepare(
+          `INSERT INTO time_capsules
+           (capsule_id, device_id, title, content, unlock_at, created_at, status)
+           VALUES (?, ?, ?, ?, ?, ?, 'sealed')`,
+        ).bind(
+          capsule.capsuleId,
+          deviceId,
+          capsule.title,
+          capsule.content,
+          capsule.unlockAt,
+          capsule.createdAt,
+        ).run();
+        return json({ capsule: { ...capsule, content: null } }, 201);
+      }
+
+      if (url.pathname === `/api/v1/devices/${deviceId}/config` && request.method === "GET") {
+        const row = await env.DB.prepare(
+          `SELECT version, config_json AS configJson, updated_at AS updatedAt,
+                  last_ack_version AS lastAckVersion, last_ack_status AS lastAckStatus,
+                  last_ack_at AS lastAckAt, last_ack_error AS lastAckError
+           FROM device_configurations WHERE device_id = ? LIMIT 1`,
+        ).bind(deviceId).first<{ version: number; configJson: string; updatedAt: string; lastAckVersion: number; lastAckStatus: string; lastAckAt: string | null; lastAckError: string | null }>();
+        return json({
+          schemaVersion: 1,
+          version: row?.version ?? 0,
+          updatedAt: row?.updatedAt ?? null,
+          applyStatus: row && row.lastAckVersion === row.version ? row.lastAckStatus : "pending",
+          lastAckVersion: row?.lastAckVersion ?? 0,
+          lastAckAt: row?.lastAckAt ?? null,
+          lastAckError: row?.lastAckError ?? null,
+          config: row ? JSON.parse(row.configJson) : DEFAULT_DEVICE_CONFIGURATION,
+        });
+      }
+
+      if (url.pathname === `/api/v1/devices/${deviceId}/config` && request.method === "PUT") {
+        const rawBody = await request.text();
+        if (new TextEncoder().encode(rawBody).byteLength > 8192) {
+          return json({ error: "configuration_too_large" }, 413);
+        }
+        let body: unknown;
+        try { body = JSON.parse(rawBody); } catch { return json({ error: "invalid_json" }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+          return json({ error: "invalid_configuration_request" }, 400);
+        }
+        const requestBody = body as Record<string, unknown>;
+        if (Object.keys(requestBody).length !== 2 ||
+            !Object.prototype.hasOwnProperty.call(requestBody, "expectedVersion") ||
+            !Object.prototype.hasOwnProperty.call(requestBody, "config") ||
+            !Number.isInteger(requestBody.expectedVersion) ||
+            (requestBody.expectedVersion as number) < 0 ||
+            !validateDeviceConfiguration(requestBody.config)) {
+          return json({ error: "invalid_configuration_request" }, 400);
+        }
+
+        const existing = await env.DB.prepare(
+          "SELECT version FROM device_configurations WHERE device_id = ? LIMIT 1",
+        ).bind(deviceId).first<{ version: number }>();
+        const currentVersion = existing?.version ?? 0;
+        if (currentVersion !== requestBody.expectedVersion) {
+          return json({ error: "configuration_version_conflict", currentVersion }, 409);
+        }
+
+        const nextVersion = currentVersion + 1;
+        const updatedAt = new Date().toISOString();
+        const configJson = JSON.stringify(requestBody.config);
+        try {
+          if (currentVersion === 0) {
+            await env.DB.prepare(
+              `INSERT INTO device_configurations
+               (device_id, version, schema_version, config_json, updated_at)
+               VALUES (?, ?, 1, ?, ?)`,
+            ).bind(deviceId, nextVersion, configJson, updatedAt).run();
+          } else {
+            const result = await env.DB.prepare(
+              `UPDATE device_configurations
+               SET version = ?, schema_version = 1, config_json = ?, updated_at = ?
+               WHERE device_id = ? AND version = ?`,
+            ).bind(nextVersion, configJson, updatedAt, deviceId, currentVersion).run();
+            if (result.meta.changes !== 1) {
+              const latest = await env.DB.prepare(
+                "SELECT version FROM device_configurations WHERE device_id = ? LIMIT 1",
+              ).bind(deviceId).first<{ version: number }>();
+              return json({
+                error: "configuration_version_conflict",
+                currentVersion: latest?.version ?? 0,
+              }, 409);
+            }
+          }
+        } catch {
+          const latest = await env.DB.prepare(
+            "SELECT version FROM device_configurations WHERE device_id = ? LIMIT 1",
+          ).bind(deviceId).first<{ version: number }>();
+          return json({
+            error: "configuration_version_conflict",
+            currentVersion: latest?.version ?? 0,
+          }, 409);
+        }
+
+        let connectedDevices = 0;
+        try {
+          const id = env.DEVICE_ROOMS.idFromName(deviceId);
+          const stub = env.DEVICE_ROOMS.get(id);
+          const pushed = await stub.fetch(new Request("https://device-room.internal/config", {
+            method: "POST",
+            headers: {
+              "X-SH-Device-Id": deviceId,
+              "X-SH-Client-Role": "worker",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              schemaVersion: 1,
+              version: nextVersion,
+              updatedAt,
+              config: requestBody.config,
+            }),
+          }));
+          if (pushed.ok) {
+            const result = await pushed.json() as { connectedDevices?: number };
+            connectedDevices = result.connectedDevices ?? 0;
+          }
+        } catch {
+          // The committed configuration remains available for device reconnect sync.
+        }
+
+        return json({
+          schemaVersion: 1,
+          version: nextVersion,
+          updatedAt,
+          applyStatus: "pending",
+          config: requestBody.config,
+          delivery: connectedDevices > 0 ? "pushed" : "stored_for_sync",
+          connectedDevices,
+        });
+      }
+
       if (url.pathname === `/api/v1/devices/${deviceId}/credential/rotate` && request.method === "POST") {
         if (!await disconnectDeviceSockets(env, deviceId)) {
           return json({ error: "device_disconnect_failed" }, 503);
@@ -202,6 +428,23 @@ export default {
     const deviceId = deviceIdFromPath(url.pathname);
     if (!deviceId || !DEVICE_ID_PATTERN.test(deviceId)) {
       return json({ error: "not_found" }, 404);
+    }
+
+    if (url.pathname === `/api/devices/${deviceId}/config`) {
+      if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
+      if (!await deviceFor(request, env, deviceId)) return json({ error: "unauthorized" }, 401);
+      const row = await env.DB.prepare(
+        `SELECT version, config_json AS configJson, updated_at AS updatedAt,
+                last_ack_version AS lastAckVersion, last_ack_status AS lastAckStatus,
+                last_ack_at AS lastAckAt, last_ack_error AS lastAckError
+         FROM device_configurations WHERE device_id = ? LIMIT 1`,
+      ).bind(deviceId).first<{ version: number; configJson: string; updatedAt: string }>();
+      return json({
+        schemaVersion: 1,
+        version: row?.version ?? 0,
+        updatedAt: row?.updatedAt ?? null,
+        config: row ? JSON.parse(row.configJson) : DEFAULT_DEVICE_CONFIGURATION,
+      });
     }
 
     if (url.pathname === `/api/devices/${deviceId}/quick-actions`) {

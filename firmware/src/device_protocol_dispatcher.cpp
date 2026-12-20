@@ -300,15 +300,149 @@ bool boolMember(const std::vector<JsonNode>& nodes, std::size_t object,
     return true;
 }
 
+bool hasExactMembers(const std::vector<JsonNode>& nodes, std::size_t object,
+                     const char* const* keys, std::size_t count) {
+    if (object >= nodes.size() || nodes[object].type != JsonType::Object ||
+        nodes[object].children.size() != count) return false;
+    for (std::size_t i = 0; i < count; ++i) {
+        if (member(nodes, object, keys[i]) == nullptr) return false;
+    }
+    return true;
+}
+
+bool parseClockMinutes(const std::string& value, std::uint16_t& minutes) {
+    if (value.size() != 5 || value[2] != ':' ||
+        value[0] < '0' || value[0] > '2' ||
+        value[1] < '0' || value[1] > '9' ||
+        value[3] < '0' || value[3] > '5' ||
+        value[4] < '0' || value[4] > '9') return false;
+    const unsigned hour =
+        static_cast<unsigned>(value[0] - '0') * 10U +
+        static_cast<unsigned>(value[1] - '0');
+    const unsigned minute =
+        static_cast<unsigned>(value[3] - '0') * 10U +
+        static_cast<unsigned>(value[4] - '0');
+    if (hour > 23U) return false;
+    minutes = static_cast<std::uint16_t>(hour * 60U + minute);
+    return true;
+}
+
+bool parseDeviceConfiguration(
+    const std::vector<JsonNode>& nodes,
+    std::size_t configIndex,
+    DeviceConfiguration& output) {
+    const char* const rootKeys[] = {"lighting", "ambient", "privacy"};
+    if (!hasExactMembers(nodes, configIndex, rootKeys, 3)) return false;
+
+    const JsonNode* lightingNode = member(nodes, configIndex, "lighting");
+    const JsonNode* ambientNode = member(nodes, configIndex, "ambient");
+    const JsonNode* privacyNode = member(nodes, configIndex, "privacy");
+    if (!lightingNode || !ambientNode || !privacyNode) return false;
+    const std::size_t lighting = static_cast<std::size_t>(lightingNode - nodes.data());
+    const std::size_t ambient = static_cast<std::size_t>(ambientNode - nodes.data());
+    const std::size_t privacy = static_cast<std::size_t>(privacyNode - nodes.data());
+
+    const char* const lightingKeys[] = {
+        "mode", "preset", "color", "brightness", "effect", "periodMs"
+    };
+    if (!hasExactMembers(nodes, lighting, lightingKeys, 6)) return false;
+
+    std::string mode, preset, effect;
+    std::uint32_t brightness = 0, periodMs = 0;
+    if (!stringMember(nodes, lighting, "mode", mode) ||
+        !stringMember(nodes, lighting, "preset", preset) ||
+        !stringMember(nodes, lighting, "effect", effect) ||
+        !integerMember(nodes, lighting, "brightness", brightness) ||
+        !integerMember(nodes, lighting, "periodMs", periodMs)) return false;
+
+    if (mode == "preset") output.colorMode = DeviceColorMode::Preset;
+    else if (mode == "custom") output.colorMode = DeviceColorMode::Custom;
+    else return false;
+
+    if (preset == "ruby_red") output.preset = DeviceColorPreset::RubyRed;
+    else if (preset == "rose") output.preset = DeviceColorPreset::Rose;
+    else if (preset == "violet") output.preset = DeviceColorPreset::Violet;
+    else if (preset == "warm_white") output.preset = DeviceColorPreset::WarmWhite;
+    else return false;
+
+    if (effect == "steady") output.effect = DeviceLightingEffect::Steady;
+    else if (effect == "breathing") output.effect = DeviceLightingEffect::Breathing;
+    else if (effect == "pulse") output.effect = DeviceLightingEffect::Pulse;
+    else return false;
+
+    if (brightness > 100 || periodMs < 500 || periodMs > 10000) return false;
+    output.brightness = static_cast<std::uint8_t>(brightness);
+    output.periodMs = periodMs;
+
+    const JsonNode* colorNode = member(nodes, lighting, "color");
+    if (!colorNode) return false;
+    const std::size_t color = static_cast<std::size_t>(colorNode - nodes.data());
+    const char* const colorKeys[] = {"red", "green", "blue"};
+    if (!hasExactMembers(nodes, color, colorKeys, 3)) return false;
+    std::uint32_t red = 0, green = 0, blue = 0;
+    if (!integerMember(nodes, color, "red", red) ||
+        !integerMember(nodes, color, "green", green) ||
+        !integerMember(nodes, color, "blue", blue) ||
+        red > 255 || green > 255 || blue > 255) return false;
+    output.red = static_cast<std::uint8_t>(red);
+    output.green = static_cast<std::uint8_t>(green);
+    output.blue = static_cast<std::uint8_t>(blue);
+
+    const char* const ambientKeys[] = {"enabled", "quietHours"};
+    if (!hasExactMembers(nodes, ambient, ambientKeys, 2) ||
+        !boolMember(nodes, ambient, "enabled", output.ambientEnabled)) return false;
+    const JsonNode* quietNode = member(nodes, ambient, "quietHours");
+    if (!quietNode) return false;
+    const std::size_t quiet = static_cast<std::size_t>(quietNode - nodes.data());
+    const char* const quietKeys[] = {"enabled", "start", "end"};
+    if (!hasExactMembers(nodes, quiet, quietKeys, 3) ||
+        !boolMember(nodes, quiet, "enabled", output.quietHoursEnabled)) return false;
+    std::string start, end;
+    if (!stringMember(nodes, quiet, "start", start) ||
+        !stringMember(nodes, quiet, "end", end) ||
+        !parseClockMinutes(start, output.quietHoursStartMinute) ||
+        !parseClockMinutes(end, output.quietHoursEndMinute)) return false;
+
+    const char* const privacyKeys[] = {"pinEnabled", "hideSecretMessagePreviews"};
+    if (!hasExactMembers(nodes, privacy, privacyKeys, 2) ||
+        !boolMember(nodes, privacy, "pinEnabled", output.privacyPinEnabled) ||
+        !boolMember(nodes, privacy, "hideSecretMessagePreviews",
+                    output.hideSecretMessagePreviews)) return false;
+
+    return isValidDeviceConfiguration(output);
+}
+
+bool encodeConfigurationAck(
+    const std::string& deviceId,
+    std::uint32_t version,
+    const std::string& status,
+    const std::string& receivedAt,
+    const std::string& errorCode,
+    std::string& output) {
+    if (!isValidDeviceId(deviceId) || version == 0 ||
+        !isValidIso8601Timestamp(receivedAt) ||
+        (status != "applied" && status != "rejected")) return false;
+    output = "{\"type\":\"config.ack\",\"payload\":{"
+             "\"schemaVersion\":1,\"deviceId\":\"" + deviceId +
+             "\",\"version\":" + std::to_string(version) +
+             ",\"status\":\"" + status +
+             "\",\"receivedAt\":\"" + receivedAt + "\"";
+    if (!errorCode.empty()) output += ",\"errorCode\":\"" + errorCode + "\"";
+    output += "}}";
+    return true;
+}
+
 }  // namespace
 
 DeviceProtocolDispatcher::DeviceProtocolDispatcher(
     const std::string& deviceId,
     IncomingMessageHandler& incomingMessages,
-    QuickActionOutbox& quickActions)
+    QuickActionOutbox& quickActions,
+    DeviceConfigurationManager* configurationManager)
     : deviceId_(deviceId),
       incomingMessages_(incomingMessages),
-      quickActions_(quickActions) {}
+      quickActions_(quickActions),
+      configurationManager_(configurationManager) {}
 
 DeviceFrameStatus DeviceProtocolDispatcher::handleFrame(
     const std::string& frame,
@@ -359,6 +493,62 @@ DeviceFrameStatus DeviceProtocolDispatcher::handleFrame(
             return DeviceFrameStatus::MessagePersistedAckPending;
         }
         return DeviceFrameStatus::MessageRejected;
+    }
+
+    if (type == "command.config") {
+        if (configurationManager_ == nullptr) return DeviceFrameStatus::UnsupportedFrame;
+        std::uint32_t schemaVersion = 0, version = 0;
+        std::string updatedAt;
+        const char* const payloadKeys[] = {"schemaVersion", "version", "updatedAt", "config"};
+        const JsonNode* configNode = member(nodes, payloadIndex, "config");
+        if (!hasExactMembers(nodes, payloadIndex, payloadKeys, 4) ||
+            !integerMember(nodes, payloadIndex, "schemaVersion", schemaVersion) ||
+            schemaVersion != 1 ||
+            !integerMember(nodes, payloadIndex, "version", version) || version == 0 ||
+            !stringMember(nodes, payloadIndex, "updatedAt", updatedAt) ||
+            !isValidIso8601Timestamp(updatedAt) || configNode == nullptr) {
+            return DeviceFrameStatus::InvalidFrame;
+        }
+        const std::size_t configIndex = static_cast<std::size_t>(configNode - nodes.data());
+        DeviceConfiguration configuration;
+        if (!parseDeviceConfiguration(nodes, configIndex, configuration)) {
+            std::string rejectedAck;
+            if (!encodeConfigurationAck(
+                    deviceId_, version, "rejected", receivedAt,
+                    "invalid_configuration", rejectedAck)) {
+                return DeviceFrameStatus::InvalidTimestamp;
+            }
+            return quickActions_.sendFrame(rejectedAck)
+                ? DeviceFrameStatus::ConfigurationRejected
+                : DeviceFrameStatus::ConfigurationAckPending;
+        }
+        const DeviceConfigurationApplyStatus applied =
+            configurationManager_->apply(version, configuration);
+        if (applied == DeviceConfigurationApplyStatus::StaleVersion) {
+            return DeviceFrameStatus::StaleConfiguration;
+        }
+
+        const bool accepted =
+            applied == DeviceConfigurationApplyStatus::Applied ||
+            applied == DeviceConfigurationApplyStatus::Duplicate;
+        const std::string errorCode = accepted ? "" :
+            (applied == DeviceConfigurationApplyStatus::StorageFailure
+                ? "storage_failure" : "configuration_rejected");
+        std::string ack;
+        if (!encodeConfigurationAck(
+                deviceId_, version, accepted ? "applied" : "rejected",
+                receivedAt, errorCode, ack)) {
+            return DeviceFrameStatus::InvalidTimestamp;
+        }
+        if (!quickActions_.sendFrame(ack)) {
+            return DeviceFrameStatus::ConfigurationAckPending;
+        }
+        if (accepted) {
+            return applied == DeviceConfigurationApplyStatus::Duplicate
+                ? DeviceFrameStatus::DuplicateConfiguration
+                : DeviceFrameStatus::ConfigurationApplied;
+        }
+        return DeviceFrameStatus::ConfigurationRejected;
     }
 
     if (type == "device.quick_action.accepted") {

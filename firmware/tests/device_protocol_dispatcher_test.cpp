@@ -52,6 +52,24 @@ public:
     }
 };
 
+class FakeConfigurationStorage : public IDeviceConfigurationStorage {
+public:
+    bool exists = false;
+    bool failWrite = false;
+    DeviceConfigurationRecord record;
+    DeviceConfigurationStorageStatus load(DeviceConfigurationRecord& output) override {
+        if (!exists) return DeviceConfigurationStorageStatus::NotFound;
+        output = record;
+        return DeviceConfigurationStorageStatus::Ok;
+    }
+    DeviceConfigurationStorageStatus save(const DeviceConfigurationRecord& input) override {
+        if (failWrite) return DeviceConfigurationStorageStatus::IoError;
+        record = input;
+        exists = true;
+        return DeviceConfigurationStorageStatus::Ok;
+    }
+};
+
 const char* kDeviceId = "device_01";
 const char* kNow = "2026-12-20T10:00:00.000Z";
 
@@ -65,7 +83,10 @@ int main() {
     QuickActionOutbox outbox(queue, transport);
     FakeStore store;
     IncomingMessageHandler incoming(store, transport);
-    DeviceProtocolDispatcher dispatcher(kDeviceId, incoming, outbox);
+    FakeConfigurationStorage configurationStorage;
+    DeviceConfigurationManager configurationManager(configurationStorage);
+    assert(configurationManager.initialize() == DeviceConfigurationState::Ready);
+    DeviceProtocolDispatcher dispatcher(kDeviceId, incoming, outbox, &configurationManager);
 
     const std::string command =
         "{\"type\":\"command.message\",\"payload\":{"
@@ -103,6 +124,34 @@ int main() {
     assert(dispatcher.handleFrame(accepted, kNow) == DeviceFrameStatus::QuickActionAccepted);
     assert(queue.size() == 0);
     assert(dispatcher.handleFrame(accepted, kNow) == DeviceFrameStatus::DuplicateQuickActionAcceptance);
+
+    const std::string configCommand =
+        "{\"type\":\"command.config\",\"payload\":{"
+        "\"schemaVersion\":1,\"version\":1,"
+        "\"updatedAt\":\"2026-12-20T10:00:00.000Z\","
+        "\"config\":{"
+          "\"lighting\":{\"mode\":\"custom\",\"preset\":\"rose\","
+            "\"color\":{\"red\":255,\"green\":64,\"blue\":128},"
+            "\"brightness\":55,\"effect\":\"pulse\",\"periodMs\":1800},"
+          "\"ambient\":{\"enabled\":true,"
+            "\"quietHours\":{\"enabled\":true,\"start\":\"23:00\",\"end\":\"07:30\"}},"
+          "\"privacy\":{\"pinEnabled\":false,\"hideSecretMessagePreviews\":true}"
+        "}}}";
+    assert(dispatcher.handleFrame(configCommand, kNow) == DeviceFrameStatus::ConfigurationApplied);
+    assert(configurationManager.version() == 1);
+    assert(configurationManager.configuration().brightness == 55);
+    assert(configurationManager.configuration().quietHoursStartMinute == 1380);
+    assert(transport.frames.back().find("\"type\":\"config.ack\"") != std::string::npos);
+    assert(transport.frames.back().find("\"status\":\"applied\"") != std::string::npos);
+    assert(dispatcher.handleFrame(configCommand, kNow) == DeviceFrameStatus::DuplicateConfiguration);
+
+    const std::string invalidConfigCommand =
+        "{\"type\":\"command.config\",\"payload\":{"
+        "\"schemaVersion\":1,\"version\":2,"
+        "\"updatedAt\":\"2026-12-20T10:00:00.000Z\","
+        "\"config\":{\"lighting\":{},\"ambient\":{},\"privacy\":{}}}}";
+    assert(dispatcher.handleFrame(invalidConfigCommand, kNow) == DeviceFrameStatus::ConfigurationRejected);
+    assert(transport.frames.back().find("\"status\":\"rejected\"") != std::string::npos);
 
     assert(dispatcher.handleFrame("{bad", kNow) == DeviceFrameStatus::InvalidJson);
     assert(dispatcher.handleFrame(command, "bad-time") == DeviceFrameStatus::InvalidTimestamp);

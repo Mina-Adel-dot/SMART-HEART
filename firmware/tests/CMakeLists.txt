@@ -116,6 +116,15 @@ target_include_directories(archive_codec_test PRIVATE ../include)
 target_compile_features(archive_codec_test PRIVATE cxx_std_11)
 target_compile_options(archive_codec_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
 
+add_executable(device_configuration_test
+    device_configuration_test.cpp
+    ../src/device_configuration.cpp
+)
+
+target_include_directories(device_configuration_test PRIVATE ../include)
+target_compile_features(device_configuration_test PRIVATE cxx_std_11)
+target_compile_options(device_configuration_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+
 enable_testing()
 add_test(NAME message_validation COMMAND message_test)
 add_test(NAME message_codec COMMAND message_codec_test)
@@ -132,6 +141,7 @@ add_test(NAME lighting_controller COMMAND lighting_controller_test)
 add_executable(device_protocol_dispatcher_test
     device_protocol_dispatcher_test.cpp
     ../src/device_protocol_dispatcher.cpp
+    ../src/device_configuration.cpp
     ../src/incoming_message_handler.cpp
     ../src/quick_action_outbox.cpp
     ../src/quick_action_queue.cpp
@@ -156,3 +166,5 @@ target_include_directories(persistent_message_store_test PRIVATE ../include)
 target_compile_features(persistent_message_store_test PRIVATE cxx_std_11)
 target_compile_options(persistent_message_store_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
 add_test(NAME persistent_message_store COMMAND persistent_message_store_test)
+
+add_test(NAME device_configuration COMMAND device_configuration_test)

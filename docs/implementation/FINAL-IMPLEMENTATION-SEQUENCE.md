@@ -32,14 +32,14 @@
 - [x] Server-owned quick-action catalog and idempotent device event handling.
 - [ ] Finish message lifecycle: durable persistence, delivery/read states, replay, reconnect and duplicate-event handling.
 - [ ] Complete owner/device API authorization tests, including negative and cross-owner cases.
-- [ ] Add versioned configuration APIs and atomic configuration validation.
+- [x] Add versioned owner/device configuration APIs, strict schema validation, optimistic concurrency, durable D1 persistence, offline catch-up reads, and live WebSocket push (Cloud tests added; firmware apply/ACK remains pending).
 - [ ] Add OTA manifest, release-channel, compatibility and device update-status APIs.
 - [ ] Deploy and verify only after actual Cloudflare D1, Access and secrets are configured.
 
 ### Phase 2 — Owner dashboard
 - [x] Initial same-origin dashboard shell, owner session check, device provisioning/rotation, message composer/history, WebSocket event handling.
 - [ ] Complete Interactive Inbox, Memory Timeline, message reactions and Time Capsule.
-- [ ] Complete Custom Lighting Studio and remote lighting/configuration controls.
+- [x] Add dashboard controls for lighting mode/preset/custom RGB, brightness, effects, ambient mode, quiet hours, and secret-preview preference; live device application remains a firmware gate.
 - [ ] Complete privacy/secret-message controls with accurate security claims.
 - [ ] Complete Device Health Center using software/network telemetry only.
 - [ ] Complete Ambient Mode and Quiet Hours using manual/time/schedule rules only.
@@ -49,13 +49,13 @@
 
 ### Phase 3 — Firmware core and application integration (next active phase)
 - [ ] Introduce a runtime composition root and explicit application lifecycle.
-- [x] Add a transport-independent quick-action outbox service and native test coverage for send failure, retry, persistence, and acceptance-only acknowledgement (CI verification pending).
+- [x] Add a transport-independent quick-action outbox service and native test coverage for send failure, retry, persistence, and acceptance-only acknowledgement.\n- [x] Add a dedicated bounded Preferences/NVS blob for the quick-action retry queue and restore it at boot; corrupt queue bytes are preserved.
 - [ ] Wire the outbox into the authenticated WebSocket network adapter and validate Cloud acceptance frames before acknowledging queue entries.
 - [x] Add a validated device connection configuration and ESP32 CA-verified WSS transport adapter (runtime wiring and production trust material still pending).
 - [x] Add a tested inbound-message handler seam that persists idempotently before sending `accepted`; production durable storage and runtime wiring still pending.
-- [ ] Add inbound Cloud-frame parsing, bounded dispatch and end-to-end delivery acknowledgements.
+- [x] Add bounded inbound Cloud-frame parsing for messages, quick-action acceptance, and versioned configuration commands; configuration is acknowledged only after NVS commit.\n- [ ] Finish end-to-end delivery acknowledgements, reconnect/backoff, heartbeat, sync cursor, and replay wiring.
 - [ ] Add reconnect/backoff, heartbeat, sync cursor and idempotent replay behavior.
-- [ ] Implement NVS/LittleFS settings and recovery metadata adapters only; do not implement SD archive yet.
+- [x] Implement NVS Preferences storage for versioned non-secret device settings with a fixed-size CRC-checked record and non-destructive corruption reporting; SD archive remains deferred.
 - [ ] Add device credential provisioning/storage with no credential logging.
 - [ ] Implement a landscape UI state/navigation model and touch-coordinate transform/calibration interface.
 - [ ] Implement RGB output adapter only after matching the verified CYD board pinout and electrical constraints.
@@ -63,7 +63,7 @@
 
 ### Phase 4 — Product features and remote configuration
 - [ ] Complete Inbox, Timeline, Reactions and Time Capsule device flows.
-- [ ] Complete lighting presets, custom lighting configuration and schedule synchronization.
+- [x] Implement core lighting presets, custom RGB, brightness, steady/breathing/pulse effects, and NVS-backed remote settings.\n- [ ] Complete schedule synchronization and physical RGB output integration.
 - [ ] Complete Privacy PIN / Secret Messages behavior without implying encryption.
 - [ ] Complete Device Health Center telemetry and health reporting.
 - [ ] Complete Ambient Mode and Quiet Hours.

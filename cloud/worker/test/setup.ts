@@ -28,4 +28,29 @@ beforeAll(async () => {
     CREATE INDEX IF NOT EXISTS idx_devices_owner_active
       ON devices(owner_id, created_at) WHERE revoked_at IS NULL
   `).run();
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS device_configurations (
+      device_id TEXT PRIMARY KEY REFERENCES devices(id) ON DELETE CASCADE,
+      version INTEGER NOT NULL CHECK (version >= 1),
+      schema_version INTEGER NOT NULL CHECK (schema_version = 1),
+      config_json TEXT NOT NULL CHECK (length(config_json) BETWEEN 2 AND 8192),
+      updated_at TEXT NOT NULL,
+      last_ack_version INTEGER NOT NULL DEFAULT 0 CHECK (last_ack_version >= 0),
+      last_ack_status TEXT NOT NULL DEFAULT 'pending' CHECK (last_ack_status IN ('pending', 'applied', 'rejected')),
+      last_ack_at TEXT,
+      last_ack_error TEXT
+    )
+  `).run();
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS time_capsules (
+      capsule_id TEXT PRIMARY KEY,
+      device_id TEXT NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+      title TEXT NOT NULL CHECK (length(trim(title)) BETWEEN 1 AND 80),
+      content TEXT NOT NULL CHECK (length(trim(content)) BETWEEN 1 AND 2000),
+      unlock_at TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'sealed' CHECK (status IN ('sealed', 'unlocked')),
+      unlocked_at TEXT
+    )
+  `).run();
 });
