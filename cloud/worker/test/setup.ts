@@ -41,8 +41,6 @@ beforeAll(async () => {
       last_ack_error TEXT
     )
   `).run();
-});
-
   await env.DB.prepare(`
     CREATE TABLE IF NOT EXISTS time_capsules (
       capsule_id TEXT PRIMARY KEY,
@@ -55,3 +53,4 @@ beforeAll(async () => {
       unlocked_at TEXT
     )
   `).run();
+});
