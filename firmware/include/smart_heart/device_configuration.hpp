@@ -33,7 +33,7 @@ struct DeviceConfigurationRecord {
     DeviceConfiguration configuration;
 };
 
-enum class DeviceConfigurationStorageStatus { Ok, NotFound, IoError };
+enum class DeviceConfigurationStorageStatus { Ok, NotFound, IoError, CorruptData };
 
 class IDeviceConfigurationStorage {
 public:
