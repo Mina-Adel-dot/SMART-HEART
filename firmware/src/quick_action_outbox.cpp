@@ -35,5 +35,9 @@ QuickActionQueueStatus QuickActionOutbox::acknowledgeAccepted(
     return queue_.acknowledge(eventId);
 }
 
+bool QuickActionOutbox::sendFrame(const std::string& frame) {
+    return transport_.sendTextFrame(frame);
+}
+
 }  // namespace core
 }  // namespace smart_heart
