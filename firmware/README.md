@@ -39,7 +39,9 @@ The transport adapter is a compile-time integration slice, not a connected produ
 - Native tests cover layout geometry, touch targets, hit-testing, navigation transitions, active-tab state, and Home return behavior.
 - Added a hardware-independent screen renderer and display-surface interface for Home, Inbox, Quick Actions, Lighting, and More. The renderer uses bounded 320×240 geometry and fixed-size view data; no framebuffer or hardware-specific library is required.
 - Native fake-display tests cover frame lifecycle and each screen composition, including brightness clamping.
-- This remains a rendering core only. The TFT driver, XPT2046 calibration, physical touch integration, and runtime wiring are not complete.
+- The platform-independent `DeviceUiSession` now composes calibrated raw-touch mapping, debounced navigation, view-model snapshot generation, and renderer calls behind hardware-neutral interfaces.
+- The Inbox view model exposes the three most recent messages (newest first), sender, date, unread state, and bounded UTF-8-safe previews; full detail selection and paging remain pending.
+- Native integration tests exercise the software composition path. The TFT driver, physical XPT2046 sampling/calibration, and `main.cpp` runtime wiring are still not complete.
 
 ## Planned modules
 
@@ -49,7 +51,7 @@ The transport adapter is a compile-time integration slice, not a connected produ
 - Wi-Fi provisioning and reconnect manager
 - authenticated Cloud acceptance-frame validation and command acknowledgement integration
 - concrete landscape display driver and partial-render adapter over the hardware-independent renderer
-- touch input abstraction with rotation-aware coordinate transformation and calibration
+- concrete XPT2046 sampling/pressure adapter, physical calibration workflow, and runtime wiring
 - HOME / INBOX / QUICK ACTIONS / LIGHTING / TIMELINE screens
 - bounded media downloader and SD archive
 - watchdog strategy and OTA update path
