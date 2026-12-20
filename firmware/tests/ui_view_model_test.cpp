@@ -10,7 +10,7 @@ namespace {
 core::Message makeMessage(const char* id, const char* content,
                           core::DeliveryState delivery) {
     core::Message message;
-    message.eventId = std::string("event-") + id;
+    message.eventId = id;
     message.deviceId = "device-001";
     message.messageId = id;
     message.createdAt = "2026-12-20T10:00:00Z";
@@ -38,10 +38,10 @@ int main() {
     assert(empty.brightnessPercent == 73);
     assert(std::strcmp(empty.quickActionLabels[0].data, "I LOVE YOU") == 0);
 
-    assert(archive.insert(makeMessage("00000001", "First memory",
+    assert(archive.insert(makeMessage("00000000-0000-4000-8000-000000000001", "First memory",
                                       core::DeliveryState::Pending)) ==
            core::ArchiveInsertResult::Inserted);
-    assert(archive.insert(makeMessage("00000002", "Latest memory",
+    assert(archive.insert(makeMessage("00000000-0000-4000-8000-000000000002", "Latest memory",
                                       core::DeliveryState::Delivered)) ==
            core::ArchiveInsertResult::Inserted);
 
@@ -55,7 +55,7 @@ int main() {
     assert(std::strcmp(populated.connectionText.data, "ONLINE") == 0);
     assert(std::strcmp(populated.clockText.data, "08:45") == 0);
 
-    assert(archive.markRead("00000001"));
+    assert(archive.markRead("00000000-0000-4000-8000-000000000001"));
     ui::UiSnapshot read = viewModel.build(archive, lighting, true,
                                            {"08:46", 5});
     assert(read.unreadCount == 1);
