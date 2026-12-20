@@ -30,6 +30,48 @@
         </aside>
         <aside class="panel details-panel"><div class="eyebrow">DEVICE DETAILS</div><h2 id="selected-name">No device selected</h2><p id="selected-meta" class="muted">Select a device to inspect its connection.</p><div class="detail-list"><div><span>Connection</span><strong id="detail-connection">—</strong></div><div><span>Last seen</span><strong id="detail-last-seen">—</strong></div><div><span>Device ID</span><strong id="detail-id">—</strong></div></div><button id="rotate-credential" class="button ghost danger" type="button" disabled>Rotate device credential</button><p class="muted tiny">Credential rotation immediately invalidates the previous device credential. Only do this when you are ready to provision the new credential on the device.</p></aside>
       </section>
+      <section class="panel settings-panel">
+        <div class="section-heading">
+          <div><div class="eyebrow">REMOTE EXPERIENCE</div><h2>Device settings</h2></div>
+          <span id="config-version" class="muted small">Not loaded</span>
+        </div>
+        <p class="muted small">Settings are versioned and saved before delivery. The device must confirm application before a change is considered active.</p>
+        <form id="config-form">
+          <div class="settings-grid">
+            <section class="settings-group">
+              <h3>Heart lighting</h3>
+              <label for="lighting-mode">Color mode</label>
+              <select id="lighting-mode"><option value="preset">Preset</option><option value="custom">Custom RGB</option></select>
+              <label for="lighting-preset">Color preset</label>
+              <select id="lighting-preset"><option value="ruby_red">Ruby red</option><option value="rose">Rose</option><option value="violet">Violet</option><option value="warm_white">Warm white</option></select>
+              <label for="lighting-color">Custom color</label>
+              <input id="lighting-color" type="color" value="#dc0c30">
+              <label for="lighting-brightness">Brightness <output id="brightness-value">70%</output></label>
+              <input id="lighting-brightness" type="range" min="0" max="100" value="70">
+              <label for="lighting-effect">Effect</label>
+              <select id="lighting-effect"><option value="steady">Steady</option><option value="breathing">Breathing</option><option value="pulse">Pulse</option></select>
+              <label for="lighting-period">Effect period (ms)</label>
+              <input id="lighting-period" type="number" min="500" max="10000" step="100" value="2400">
+            </section>
+            <section class="settings-group">
+              <h3>Ambient mode</h3>
+              <label class="check-row"><input id="ambient-enabled" type="checkbox" checked> Enable ambient mode</label>
+              <label class="check-row"><input id="quiet-enabled" type="checkbox"> Enable quiet hours</label>
+              <div class="time-grid">
+                <div><label for="quiet-start">Quiet hours start</label><input id="quiet-start" type="time" value="22:00"></div>
+                <div><label for="quiet-end">Quiet hours end</label><input id="quiet-end" type="time" value="07:00"></div>
+              </div>
+              <h3 class="privacy-heading">Privacy</h3>
+              <label class="check-row"><input id="hide-previews" type="checkbox" checked> Hide secret-message previews</label>
+              <p class="muted tiny">Privacy PIN enrollment stays local to the device. This dashboard never receives or stores the PIN itself.</p>
+            </section>
+          </div>
+          <div class="config-footer">
+            <span id="config-status" class="muted small" role="status">Choose a device to load its settings.</span>
+            <button id="save-config" class="button primary" type="submit" disabled>Save settings</button>
+          </div>
+        </form>
+      </section>
     </section>
     <footer><span>SMART HEART · PRIVATE BY DESIGN</span><span>Owner dashboard · Preview implementation</span></footer>
   </main>
