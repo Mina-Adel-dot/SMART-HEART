@@ -89,3 +89,11 @@ The NVS record contains lighting, ambient/quiet-hours, and privacy flags only. I
 ## Quick-action outbox persistence
 
 The bounded quick-action retry queue uses its own Preferences/NVS blob and is restored at boot. The queue payload already includes format versioning and CRC validation; the NVS adapter enforces the 8 KiB bound, checks write length, and reads back the committed bytes. A corrupt queue is reported and preserved rather than automatically cleared. This NVS blob is only for the small retry queue, not the long-term message archive; the latter remains reserved for the SD-card phase.
+
+## Touch coordinate core
+
+- Added a platform-independent touch coordinate mapper for the fixed 320×240 landscape UI.
+- Mapping requires explicit raw X/Y calibration bounds measured on the physical panel; no assumed calibration or GPIO defaults are embedded.
+- Supports 0°, 90°, 180°, and 270° coordinate transforms and rejects invalid calibration or out-of-range raw samples.
+- Native tests cover all four rotations, corner mapping, invalid ranges, and out-of-calibration samples.
+- This is a tested coordinate core only. XPT2046 sampling, calibration workflow, debounce, gesture recognition, and runtime wiring remain hardware integration work.
