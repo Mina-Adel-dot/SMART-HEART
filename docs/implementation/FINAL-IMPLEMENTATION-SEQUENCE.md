@@ -52,14 +52,14 @@
 - [x] Add a transport-independent quick-action outbox service and native test coverage for send failure, retry, persistence, and acceptance-only acknowledgement.\n- [x] Add a dedicated bounded Preferences/NVS blob for the quick-action retry queue and restore it at boot; corrupt queue bytes are preserved.
 - [ ] Wire the outbox into the authenticated WebSocket network adapter and validate Cloud acceptance frames before acknowledging queue entries.
 - [x] Add a validated device connection configuration and ESP32 CA-verified WSS transport adapter (runtime wiring and production trust material still pending).
-- [x] Add a tested inbound-message handler seam that persists idempotently before sending `accepted`; production durable storage and runtime wiring still pending.
+- [x] Add a tested inbound-message handler seam that persists idempotently before sending `accepted`; runtime/network wiring remains pending.\n- [x] Add a two-slot LittleFS archive adapter with generation counters, CRC32, staged write/read-back verification, and newest-valid-slot recovery; mount it without auto-formatting during firmware boot. Physical power-loss behavior remains unverified.
 - [x] Add bounded inbound Cloud-frame parsing for messages, quick-action acceptance, and versioned configuration commands; configuration is acknowledged only after NVS commit.\n- [ ] Finish end-to-end delivery acknowledgements, reconnect/backoff, heartbeat, sync cursor, and replay wiring.
 - [ ] Add reconnect/backoff, heartbeat, sync cursor and idempotent replay behavior.
 - [x] Implement NVS Preferences storage for versioned non-secret device settings with a fixed-size CRC-checked record and non-destructive corruption reporting; SD archive remains deferred.
 - [ ] Add device credential provisioning/storage with no credential logging.
 - [ ] Implement a landscape UI state/navigation model and touch-coordinate transform/calibration interface.
 - [ ] Implement RGB output adapter only after matching the verified CYD board pinout and electrical constraints.
-- [ ] Add unit and integration tests for queue, reconnect, message dispatch, settings, UI navigation and state recovery.
+- [ ] Add unit and integration tests for queue, reconnect, message dispatch, settings, UI navigation and state recovery.\n- [ ] Verify LittleFS power-cut recovery and filesystem behavior on the physical board before production use.
 
 ### Phase 4 — Product features and remote configuration
 - [ ] Complete Inbox, Timeline, Reactions and Time Capsule device flows.

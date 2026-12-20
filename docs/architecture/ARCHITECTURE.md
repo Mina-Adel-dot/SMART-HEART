@@ -67,8 +67,9 @@ Device-originated events such as a deliberate Time Capsule completion or a user-
 
 | Storage | Data |
 |---|---|
-| SD card | Persistent message archive, timeline records, archive indexes, and future bounded attachments |
-| NVS / LittleFS | Device settings, calibration/configuration metadata, active catalog version, recovery/update metadata |
+| SD card | Intended final long-term message archive, timeline records, archive indexes, and future bounded attachments (final phase; hardware not yet installed/verified) |
+| LittleFS | Pre-SD persistent message archive using two alternating CRC-checked slots and recovery fallback |
+| NVS | Device settings, calibration/configuration metadata, active catalog version, and recovery/update metadata |
 | RAM | Bounded queues, current UI state, transient message processing |
 | Cloud database / Durable Object storage | Authoritative synchronized messages, owner/device events, idempotency records, acknowledgements, configuration versions, update status |
 
@@ -92,7 +93,7 @@ Firmware OTA must use authenticated manifests, cryptographic image authenticity 
 
 ## 7. Hardware/software boundary
 
-The current firmware starter can build for a generic ESP32 target, but its `main.cpp` is a serial lighting preview. It does not yet initialize the display, touch controller, RGB hardware, SD card, Wi-Fi, or cloud transport. Keep these adapters behind interfaces and do not freeze pin mappings without checking the exact CYD revision. Physical behavior remains HARDWARE PENDING until tested on the actual board.
+The firmware boot path now initializes NVS-backed configuration/outbox state and mounts the two-slot LittleFS message archive without formatting on failure. It still does not initialize the display, touch controller, RGB hardware, SD card, Wi-Fi, or cloud transport. Keep these adapters behind interfaces and do not freeze pin mappings without checking the exact CYD revision. Physical behavior remains HARDWARE PENDING until tested on the actual board.
 
 ## 8. Device UI orientation
 

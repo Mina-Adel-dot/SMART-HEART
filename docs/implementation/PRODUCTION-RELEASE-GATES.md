@@ -44,13 +44,13 @@ Implementation constraints:
 - Device UI is touchscreen-only; no on-device free-text keyboard.
 - Device-to-owner messages use predefined quick actions; owner free text is composed in the dashboard.
 - Device health uses software/network/storage telemetry only.
-- SD card is the persistent local archive; NVS/LittleFS hold settings and recovery metadata.
+- SD card is the intended final long-term archive and is deferred until the final phase; the current firmware uses a two-slot CRC-checked LittleFS archive as pre-SD persistent storage. NVS holds settings and recovery metadata.
 - Remote content/configuration updates remain separate from firmware OTA.
 - Firmware OTA requires authenticated metadata, cryptographic signature and integrity checks, compatibility checks, safe staging, power checks, post-boot health confirmation, and rollback/recovery.
 
 Current gates:
 - [ ] Integrate the persistent quick-action queue into the firmware application/network manager.
-- [ ] Implement SD archive storage and recovery behavior.
+- [x] Add a two-slot LittleFS pre-SD archive adapter with generation counters, CRC32, staged read-back verification, and fallback to the newest valid slot; physical power-loss validation remains pending.\n- [ ] Implement the final SD archive adapter and recovery behavior.
 - [ ] Implement device-side credential provisioning and secure storage.
 - [ ] Implement reconnect, retry, ACK and deduplication against the Cloud protocol.
 - [ ] Complete the owner dashboard, including approved product features and responsive mobile layout.
@@ -59,7 +59,7 @@ Current gates:
 - [ ] Implement remaining approved product features against the shared protocol and data model.
 - [ ] Complete signed OTA and rollback tests.
 - [ ] Test landscape display rotation and touch-coordinate calibration on the physical ESP32-2432S024R.
-- [ ] Test on the physical board; no production flash until the firmware release candidate is reviewed.
+- [ ] Test LittleFS mount, dual-slot recovery, and interrupted writes on the physical board; no production flash until the firmware release candidate is reviewed.
 - [ ] Verify SD card behavior on actual hardware after installation.
 - [ ] Run end-to-end tests with the physical device and production-like Cloud environment.
 
