@@ -51,7 +51,7 @@ UiSnapshot UiViewModel::build(const core::MessageArchive& archive,
     // Keep labels aligned with the Cloud quick-action catalog v1.
     snapshot.quickActionLabels[0] = span("THINKING OF YOU", 15);
     snapshot.quickActionLabels[1] = span("I MISS YOU", 10);
-    snapshot.quickActionLabels[2] = span("THANK YOU", 10);
+    snapshot.quickActionLabels[2] = span("THANK YOU", 9);
     snapshot.quickActionLabels[3] = span("GOOD NIGHT", 10);
     snapshot.quickActionLabels[4] = span("MESSAGE ME", 10);
     return snapshot;
