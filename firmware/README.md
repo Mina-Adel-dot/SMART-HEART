@@ -29,6 +29,15 @@ Target: ESP32-2432S024R CYD, **landscape 320×240 logical display**, no external
 
 The transport adapter is a compile-time integration slice, not a connected product yet. Wi-Fi provisioning, secure credential storage, CA trust provisioning, authenticated acceptance-frame parsing, and runtime composition remain outstanding. The inbound handler is a tested core seam only; it is not yet connected to the persistent archive in the network runtime. LittleFS provides a pre-SD persistent archive with two-slot recovery, but its power-loss behavior still requires physical-board validation. No credentials or production host are embedded in the repository. The adapter fails closed unless a valid host, Cloud-issued device token and trusted CA PEM are supplied.
 
+## Device UI core (implemented; hardware adapter pending)
+
+- Added a platform-independent landscape layout model for the 320×240 logical viewport.
+- Defines a 32 px header, bounded content region, and 48 px bottom navigation.
+- Navigation hit-testing uses half-open rectangles to prevent adjacent buttons from both accepting an edge tap.
+- Four navigation targets (Inbox, Quick Actions, Lighting, More) each meet the 36 px minimum touch-target rule.
+- Added native tests for viewport geometry, content bounds, touch-target dimensions, navigation hit-testing, and safe no-op navigation.
+- This is the UI geometry/state foundation only. It does not claim that the TFT driver, XPT2046 calibration, rendering, or physical touch integration is complete.
+
 ## Planned modules
 
 - runtime lifecycle and diagnostics
