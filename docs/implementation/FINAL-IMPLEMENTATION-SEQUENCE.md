@@ -39,7 +39,7 @@
 ### Phase 2 — Owner dashboard
 - [x] Initial same-origin dashboard shell, owner session check, device provisioning/rotation, message composer/history, WebSocket event handling.
 - [ ] Complete Interactive Inbox, Memory Timeline, message reactions and Time Capsule.
-- [ ] Complete Custom Lighting Studio and remote lighting/configuration controls.
+- [x] Add dashboard controls for lighting mode/preset/custom RGB, brightness, effects, ambient mode, quiet hours, and secret-preview preference; live device application remains a firmware gate.
 - [ ] Complete privacy/secret-message controls with accurate security claims.
 - [ ] Complete Device Health Center using software/network telemetry only.
 - [ ] Complete Ambient Mode and Quiet Hours using manual/time/schedule rules only.
