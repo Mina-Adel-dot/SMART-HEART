@@ -11,7 +11,7 @@ bool normalize(std::int32_t value, std::int32_t minimum,
     }
 
     const std::int64_t numerator =
-        static_cast<std::int64_t>(value - minimum) * 10000;
+        (static_cast<std::int64_t>(value) - minimum) * 10000;
     const std::int64_t denominator =
         static_cast<std::int64_t>(maximum) - minimum;
     normalized = static_cast<std::int32_t>(numerator / denominator);
