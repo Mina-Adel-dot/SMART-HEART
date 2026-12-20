@@ -141,6 +141,7 @@ add_test(NAME lighting_controller COMMAND lighting_controller_test)
 add_executable(device_protocol_dispatcher_test
     device_protocol_dispatcher_test.cpp
     ../src/device_protocol_dispatcher.cpp
+    ../src/device_configuration.cpp
     ../src/incoming_message_handler.cpp
     ../src/quick_action_outbox.cpp
     ../src/quick_action_queue.cpp
