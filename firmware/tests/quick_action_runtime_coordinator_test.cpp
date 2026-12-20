@@ -81,7 +81,7 @@ int main() {
         session, metadata, bridge, outbox);
 
     // No UI event must be a no-op.
-    assert(runtime.processPendingUiAction() ==
+    assert(runtime.processPendingUiAction(0) ==
            runtime::QuickActionRuntimeStatus::NoAction);
     assert(queue.size() == 0);
 
@@ -105,7 +105,7 @@ int main() {
     session.updateTouch(false, thinkingOfYou, calibration, 160);
     session.updateTouch(true, thinkingOfYou, calibration, 170);
     session.updateTouch(true, thinkingOfYou, calibration, 200);
-    assert(runtime.processPendingUiAction() ==
+    assert(runtime.processPendingUiAction(0) ==
            runtime::QuickActionRuntimeStatus::MetadataUnavailable);
     assert(queue.size() == 0);
 
