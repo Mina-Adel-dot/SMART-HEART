@@ -154,13 +154,19 @@ export default {
 
       if (url.pathname === `/api/v1/devices/${deviceId}/config` && request.method === "GET") {
         const row = await env.DB.prepare(
-          `SELECT version, config_json AS configJson, updated_at AS updatedAt
+          `SELECT version, config_json AS configJson, updated_at AS updatedAt,
+                  last_ack_version AS lastAckVersion, last_ack_status AS lastAckStatus,
+                  last_ack_at AS lastAckAt, last_ack_error AS lastAckError
            FROM device_configurations WHERE device_id = ? LIMIT 1`,
-        ).bind(deviceId).first<{ version: number; configJson: string; updatedAt: string }>();
+        ).bind(deviceId).first<{ version: number; configJson: string; updatedAt: string; lastAckVersion: number; lastAckStatus: string; lastAckAt: string | null; lastAckError: string | null }>();
         return json({
           schemaVersion: 1,
           version: row?.version ?? 0,
           updatedAt: row?.updatedAt ?? null,
+          applyStatus: row && row.lastAckVersion === row.version ? row.lastAckStatus : "pending",
+          lastAckVersion: row?.lastAckVersion ?? 0,
+          lastAckAt: row?.lastAckAt ?? null,
+          lastAckError: row?.lastAckError ?? null,
           config: row ? JSON.parse(row.configJson) : DEFAULT_DEVICE_CONFIGURATION,
         });
       }
@@ -259,6 +265,7 @@ export default {
           schemaVersion: 1,
           version: nextVersion,
           updatedAt,
+          applyStatus: "pending",
           config: requestBody.config,
           delivery: connectedDevices > 0 ? "pushed" : "stored_for_sync",
           connectedDevices,
@@ -325,7 +332,9 @@ export default {
       if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
       if (!await deviceFor(request, env, deviceId)) return json({ error: "unauthorized" }, 401);
       const row = await env.DB.prepare(
-        `SELECT version, config_json AS configJson, updated_at AS updatedAt
+        `SELECT version, config_json AS configJson, updated_at AS updatedAt,
+                last_ack_version AS lastAckVersion, last_ack_status AS lastAckStatus,
+                last_ack_at AS lastAckAt, last_ack_error AS lastAckError
          FROM device_configurations WHERE device_id = ? LIMIT 1`,
       ).bind(deviceId).first<{ version: number; configJson: string; updatedAt: string }>();
       return json({
