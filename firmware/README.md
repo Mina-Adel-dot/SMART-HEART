@@ -17,6 +17,8 @@ Target: ESP32-2432S024R CYD, **landscape 320×240 logical display**, no external
 - Validated device connection configuration: hostname, device ID, 64-character Cloud-issued device token, TLS CA certificate and fixed device WebSocket path.
 - ESP32 WebSocket transport adapter using WebSockets 2.4.1, bearer authorization headers, CA-verified WSS, heartbeat and reconnect interval. It is not yet wired into the runtime composition root.
 - Inbound owner-message handler that validates protocol-v1 messages and sends `accepted` only after an injected store confirms durable, idempotent persistence. Failed persistence deliberately produces no ACK so Cloud replay remains enabled.
+- Two-slot LittleFS archive adapter with generation counters, per-slot CRC32, staged write/read-back verification, fallback to the newest valid slot, and no format-on-mount-failure behavior.
+- Main boot path mounts LittleFS without formatting and restores the persistent message archive; this is pre-SD storage, not a substitute for the planned SD archive.
 - Native tests for connection configuration and persistence-before-ACK behavior.
 - Hardware-independent RGB lighting effects and 8-bit PWM level conversion.
 - Hardware-independent lighting controller with non-blocking time-based updates.
@@ -25,12 +27,21 @@ Target: ESP32-2432S024R CYD, **landscape 320×240 logical display**, no external
 
 ## Integration status
 
-The transport adapter is a compile-time integration slice, not a connected product yet. Wi-Fi provisioning, secure credential storage, CA trust provisioning, authenticated acceptance-frame parsing, a production durable message-store adapter, and runtime composition remain outstanding. The inbound handler is a tested core seam only; it is not connected to the current RAM-only archive. No credentials or production host are embedded in the repository. The adapter fails closed unless a valid host, Cloud-issued device token and trusted CA PEM are supplied.
+The transport adapter is a compile-time integration slice, not a connected product yet. Wi-Fi provisioning, secure credential storage, CA trust provisioning, authenticated acceptance-frame parsing, and runtime composition remain outstanding. The inbound handler is a tested core seam only; it is not yet connected to the persistent archive in the network runtime. LittleFS provides a pre-SD persistent archive with two-slot recovery, but its power-loss behavior still requires physical-board validation. No credentials or production host are embedded in the repository. The adapter fails closed unless a valid host, Cloud-issued device token and trusted CA PEM are supplied.
+
+## Device UI core (implemented; hardware adapter pending)
+
+- Added a platform-independent landscape layout model for the 320×240 logical viewport.
+- Defines a 32 px header, bounded content region, and 48 px bottom navigation.
+- Navigation hit-testing uses half-open rectangles to prevent adjacent buttons from both accepting an edge tap.
+- Four navigation targets (Inbox, Quick Actions, Lighting, More) each meet the 36 px minimum touch-target rule.
+- Added native tests for viewport geometry, content bounds, touch-target dimensions, navigation hit-testing, and safe no-op navigation.
+- This is the UI geometry/state foundation only. It does not claim that the TFT driver, XPT2046 calibration, rendering, or physical touch integration is complete.
 
 ## Planned modules
 
 - runtime lifecycle and diagnostics
-- persistent message storage adapter (the current archive is RAM-only; SD archive remains deferred to the final phase)
+- SD-backed archive adapter and recovery tests (the current runtime uses LittleFS as pre-SD persistent storage; SD remains deferred to the final phase)
 - RGB hardware output adapter with non-blocking animation
 - Wi-Fi provisioning and reconnect manager
 - authenticated Cloud acceptance-frame validation and command acknowledgement integration
