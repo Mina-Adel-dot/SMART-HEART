@@ -168,6 +168,78 @@ export default {
         return stub.fetch(new Request(internalUrl, { method: "PUT", headers, body: request.body }));
       }
 
+      const capsulesPath = `/api/v1/devices/${deviceId}/time-capsules`;
+      if (url.pathname === capsulesPath && request.method === "GET") {
+        const now = new Date().toISOString();
+        await env.DB.prepare(
+          `UPDATE time_capsules
+           SET status = 'unlocked', unlocked_at = ?
+           WHERE device_id = ? AND status = 'sealed' AND unlock_at <= ?`,
+        ).bind(now, deviceId, now).run();
+        const capsules = await env.DB.prepare(
+          `SELECT capsule_id AS capsuleId, device_id AS deviceId,
+                  title, content, unlock_at AS unlockAt, created_at AS createdAt,
+                  status, unlocked_at AS unlockedAt
+           FROM time_capsules WHERE device_id = ?
+           ORDER BY unlock_at DESC, created_at DESC LIMIT 100`,
+        ).bind(deviceId).all();
+        return json({ capsules: capsules.results ?? [] });
+      }
+
+      if (url.pathname === capsulesPath && request.method === "POST") {
+        const rawBody = await request.text();
+        if (new TextEncoder().encode(rawBody).byteLength > 4096) {
+          return json({ error: "time_capsule_too_large" }, 413);
+        }
+        let body: unknown;
+        try { body = JSON.parse(rawBody); } catch { return json({ error: "invalid_json" }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+          return json({ error: "invalid_time_capsule" }, 400);
+        }
+        const candidate = body as Record<string, unknown>;
+        if (Object.keys(candidate).length !== 3 ||
+            typeof candidate.title !== "string" ||
+            typeof candidate.content !== "string" ||
+            typeof candidate.unlockAt !== "string") {
+          return json({ error: "invalid_time_capsule" }, 400);
+        }
+        const title = candidate.title.trim();
+        const content = candidate.content.trim();
+        const unlockAtMs = Date.parse(candidate.unlockAt);
+        const nowMs = Date.now();
+        if (!title || title.length > 80 || !content || content.length > 2000 ||
+            !Number.isFinite(unlockAtMs) ||
+            new Date(unlockAtMs).toISOString() !== candidate.unlockAt ||
+            unlockAtMs <= nowMs ||
+            unlockAtMs > nowMs + 20 * 365 * 24 * 60 * 60 * 1000) {
+          return json({ error: "invalid_time_capsule" }, 400);
+        }
+
+        const capsule = {
+          capsuleId: crypto.randomUUID(),
+          deviceId,
+          title,
+          content,
+          unlockAt: candidate.unlockAt,
+          createdAt: new Date().toISOString(),
+          status: "sealed",
+          unlockedAt: null,
+        };
+        await env.DB.prepare(
+          `INSERT INTO time_capsules
+           (capsule_id, device_id, title, content, unlock_at, created_at, status)
+           VALUES (?, ?, ?, ?, ?, ?, 'sealed')`,
+        ).bind(
+          capsule.capsuleId,
+          deviceId,
+          capsule.title,
+          capsule.content,
+          capsule.unlockAt,
+          capsule.createdAt,
+        ).run();
+        return json({ capsule }, 201);
+      }
+
       if (url.pathname === `/api/v1/devices/${deviceId}/config` && request.method === "GET") {
         const row = await env.DB.prepare(
           `SELECT version, config_json AS configJson, updated_at AS updatedAt,
