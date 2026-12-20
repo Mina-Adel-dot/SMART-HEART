@@ -126,32 +126,32 @@ int main() {
     assert(dispatcher.handleFrame(accepted, kNow) == DeviceFrameStatus::DuplicateQuickActionAcceptance);
 
     const std::string configCommand =
-        "{\\"type\\":\\"command.config\\",\\"payload\\":{"
-        "\\"schemaVersion\\":1,\\"version\\":1,"
-        "\\"updatedAt\\":\\"2026-12-20T10:00:00.000Z\\","
-        "\\"config\\":{"
-          "\\"lighting\\":{\\"mode\\":\\"custom\\",\\"preset\\":\\"rose\\","
-            "\\"color\\":{\\"red\\":255,\\"green\\":64,\\"blue\\":128},"
-            "\\"brightness\\":55,\\"effect\\":\\"pulse\\",\\"periodMs\\":1800},"
-          "\\"ambient\\":{\\"enabled\\":true,"
-            "\\"quietHours\\":{\\"enabled\\":true,\\"start\\":\\"23:00\\",\\"end\\":\\"07:30\\"}},"
-          "\\"privacy\\":{\\"pinEnabled\\":false,\\"hideSecretMessagePreviews\\":true}"
+        "{\"type\":\"command.config\",\"payload\":{"
+        "\"schemaVersion\":1,\"version\":1,"
+        "\"updatedAt\":\"2026-12-20T10:00:00.000Z\","
+        "\"config\":{"
+          "\"lighting\":{\"mode\":\"custom\",\"preset\":\"rose\","
+            "\"color\":{\"red\":255,\"green\":64,\"blue\":128},"
+            "\"brightness\":55,\"effect\":\"pulse\",\"periodMs\":1800},"
+          "\"ambient\":{\"enabled\":true,"
+            "\"quietHours\":{\"enabled\":true,\"start\":\"23:00\",\"end\":\"07:30\"}},"
+          "\"privacy\":{\"pinEnabled\":false,\"hideSecretMessagePreviews\":true}"
         "}}}";
     assert(dispatcher.handleFrame(configCommand, kNow) == DeviceFrameStatus::ConfigurationApplied);
     assert(configurationManager.version() == 1);
     assert(configurationManager.configuration().brightness == 55);
     assert(configurationManager.configuration().quietHoursStartMinute == 1380);
-    assert(transport.frames.back().find("\\"type\\":\\"config.ack\\"") != std::string::npos);
-    assert(transport.frames.back().find("\\"status\\":\\"applied\\"") != std::string::npos);
+    assert(transport.frames.back().find("\"type\":\"config.ack\"") != std::string::npos);
+    assert(transport.frames.back().find("\"status\":\"applied\"") != std::string::npos);
     assert(dispatcher.handleFrame(configCommand, kNow) == DeviceFrameStatus::DuplicateConfiguration);
 
     const std::string invalidConfigCommand =
-        "{\\"type\\":\\"command.config\\",\\"payload\\":{"
-        "\\"schemaVersion\\":1,\\"version\\":2,"
-        "\\"updatedAt\\":\\"2026-12-20T10:00:00.000Z\\","
-        "\\"config\\":{\\"lighting\\":{},\\"ambient\\":{},\\"privacy\\":{}}}}";
+        "{\"type\":\"command.config\",\"payload\":{"
+        "\"schemaVersion\":1,\"version\":2,"
+        "\"updatedAt\":\"2026-12-20T10:00:00.000Z\","
+        "\"config\":{\"lighting\":{},\"ambient\":{},\"privacy\":{}}}}";
     assert(dispatcher.handleFrame(invalidConfigCommand, kNow) == DeviceFrameStatus::ConfigurationRejected);
-    assert(transport.frames.back().find("\\"status\\":\\"rejected\\"") != std::string::npos);
+    assert(transport.frames.back().find("\"status\":\"rejected\"") != std::string::npos);
 
     assert(dispatcher.handleFrame("{bad", kNow) == DeviceFrameStatus::InvalidJson);
     assert(dispatcher.handleFrame(command, "bad-time") == DeviceFrameStatus::InvalidTimestamp);
