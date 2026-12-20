@@ -151,6 +151,31 @@ export class DeviceRoom {
       return json({ disconnected: sockets.length, role: "device" });
     }
 
+    if (request.method === "POST" && url.pathname === "/config") {
+      if (role !== "worker") return json({ error: "forbidden" }, 403);
+      let payload: unknown;
+      try { payload = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
+      if (!payload || typeof payload !== "object" ||
+          (payload as Record<string, unknown>).schemaVersion !== 1 ||
+          !Number.isInteger((payload as Record<string, unknown>).version) ||
+          typeof (payload as Record<string, unknown>).updatedAt !== "string" ||
+          !("config" in payload)) {
+        return json({ error: "invalid_configuration_command" }, 400);
+      }
+      const sockets = this.state.getWebSockets("device");
+      const frame = JSON.stringify({ type: "command.config", payload });
+      let sent = 0;
+      for (const socket of sockets) {
+        try {
+          socket.send(frame);
+          sent += 1;
+        } catch {
+          socket.close(1011, "configuration_delivery_failed");
+        }
+      }
+      return json({ connectedDevices: sent });
+    }
+
     if (url.pathname.endsWith("/ws")) {
       return this.handleWebSocket(request, deviceId, role);
     }
