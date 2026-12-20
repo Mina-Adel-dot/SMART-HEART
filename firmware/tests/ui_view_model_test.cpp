@@ -79,7 +79,7 @@ int main() {
         "00000000-0000-4000-8000-000000000004", "short", core::DeliveryState::Delivered);
     longMessage.sender = "a-very-long-sender-name-for-preview";
     longMessage.content = std::string(21, 'x');
-    for (int index = 0; index < 12; ++index) {
+    for (int index = 0; index < 30; ++index) {
         longMessage.content += "\xC3\xA9";
     }
     assert(longArchive.insert(longMessage) == core::ArchiveInsertResult::Inserted);
@@ -87,6 +87,9 @@ int main() {
         longArchive, lighting, false, {"08:47", 5});
     assert(bounded.inboxSenders[0].length == 18);
     assert(bounded.inboxContents[0].length == 43);
+    assert(bounded.latestMessage.length == 59);
+    assert(static_cast<unsigned char>(bounded.latestMessage.data[58]) == 0xA9);
+    assert(static_cast<unsigned char>(bounded.latestMessage.data[59]) == 0xC3);
     // The preview ends before the next UTF-8 lead byte, never mid-codepoint.
     assert(static_cast<unsigned char>(bounded.inboxContents[0].data[42]) == 0xA9);
     assert(static_cast<unsigned char>(bounded.inboxContents[0].data[43]) == 0xC3);
