@@ -1,4 +1,4 @@
-const state={owner:null,devices:[],selected:null,messages:[],capsules:[],socket:null,socketRetryTimer:null,socketRetryDelayMs:1000,socketGeneration:0,refreshTimer:null,configuration:null,configVersion:0};
+const state={owner:null,devices:[],selected:null,messages:[],capsules:[],socket:null,socketRetryTimer:null,socketRetryDelayMs:1000,socketGeneration:0,bootGeneration:0,refreshTimer:null,configuration:null,configVersion:0};
 const $=id=>document.getElementById(id);
 const api=async(path,options={})=>{const response=await fetch(path,{...options,credentials:"same-origin",headers:{"Content-Type":"application/json",...(options.headers||{})}});if(!response.ok){let detail="Request failed";try{detail=(await response.json()).error||detail}catch{}const error=new Error(detail);error.status=response.status;throw error}return response.status===204?null:response.json()};
 const notify=(message,success=false)=>{const el=$("notice");el.textContent=message;el.hidden=false;el.className=success?"notice success":"notice";};
@@ -150,7 +150,7 @@ function connectSocket(){
   socket.addEventListener("open",()=>{
     if(generation!==state.socketGeneration)return;
     state.socketRetryDelayMs=1000;
-    $("connection").textContent="Live connection";
+    $("connection").textContent="Cloud live link";
     $("connection").className="status-pill online";
   });
   socket.addEventListener("message",async event=>{
@@ -170,20 +170,20 @@ function connectSocket(){
   socket.addEventListener("close",()=>{
     if(generation!==state.socketGeneration)return;
     if(state.socket===socket)state.socket=null;
-    $("connection").textContent="Live connection paused · reconnecting";
+    $("connection").textContent="Cloud live link paused · reconnecting";
     $("connection").className="status-pill offline";
     scheduleReconnect();
   });
   socket.addEventListener("error",()=>{
     if(generation!==state.socketGeneration)return;
-    $("connection").textContent="Connection issue · reconnecting";
+    $("connection").textContent="Cloud connection issue · reconnecting";
     $("connection").className="status-pill offline";
     try{socket.close()}catch{}
   });
 }
 async function selectDevice(id){state.selected=id;renderDevices();renderDetails();await loadMessages();await loadConfiguration();await loadCapsules();connectSocket();}
-async function loadDevices(){const data=await api("/api/v1/devices");state.devices=data.devices||[];if(state.selected&&!state.devices.some(d=>d.id===state.selected))state.selected=null;if(!state.selected&&state.devices.length)state.selected=state.devices[0].id;renderDevices();renderDetails();if(state.selected){await loadMessages();await loadConfiguration();await loadCapsules();connectSocket()}else{renderMessages();state.capsules=[];renderCapsules();$("create-capsule").disabled=true;state.configuration=null;state.configVersion=0;$("save-config").disabled=true;$("config-status").textContent="Choose a device to load its settings."}}
-async function boot(){try{const me=await api("/api/v1/auth/me");state.owner=me.owner;$("owner-email").textContent=me.owner.email;$("signed-out").hidden=true;$("dashboard").hidden=false;$("connection").textContent="Signed in";$("connection").className="status-pill online";await loadDevices();}catch(error){if(error.status===401||error.status===403){$("dashboard").hidden=true;$("signed-out").hidden=false;$("connection").textContent="Sign-in required";$("connection").className="status-pill offline"}else{notify("Could not reach SMART HEART Cloud. Check your connection and retry.");$("signed-out").hidden=false;$("dashboard").hidden=true}}}
+async function loadDevices(generation=state.bootGeneration){const data=await api("/api/v1/devices");if(generation!==state.bootGeneration)return;state.devices=data.devices||[];if(state.selected&&!state.devices.some(d=>d.id===state.selected))state.selected=null;if(!state.selected&&state.devices.length)state.selected=state.devices[0].id;renderDevices();renderDetails();if(state.selected){await loadMessages();await loadConfiguration();await loadCapsules();connectSocket()}else{renderMessages();state.capsules=[];renderCapsules();$("create-capsule").disabled=true;state.configuration=null;state.configVersion=0;$("save-config").disabled=true;$("config-status").textContent="Choose a device to load its settings."}}
+async function boot(){const generation=++state.bootGeneration;try{const me=await api("/api/v1/auth/me");if(generation!==state.bootGeneration)return;state.owner=me.owner;$("owner-email").textContent=me.owner.email;$("signed-out").hidden=true;$("dashboard").hidden=false;$("connection").textContent="Signed in";$("connection").className="status-pill online";await loadDevices(generation);}catch(error){if(generation!==state.bootGeneration)return;if(error.status===401||error.status===403){$("dashboard").hidden=true;$("signed-out").hidden=false;$("connection").textContent="Sign-in required";$("connection").className="status-pill offline"}else{notify("Could not reach SMART HEART Cloud. Check your connection and retry.");$("signed-out").hidden=false;$("dashboard").hidden=true}}}
 $("refresh").addEventListener("click",()=>boot());$("retry-auth").addEventListener("click",()=>boot());
 $("add-device").addEventListener("click",()=>$("device-dialog").showModal());
 $("device-form").addEventListener("submit",async event=>{event.preventDefault();try{const result=await api("/api/v1/devices",{method:"POST",body:JSON.stringify({displayName:$("device-name").value.trim()})});$("device-dialog").close();$("credential-value").textContent=result.credential;$("credential-dialog").showModal();state.selected=result.device.id;await loadDevices();notify("Device created. Save the credential before closing the credential window.",true)}catch(error){notify("Could not create device: "+error.message)}});
