@@ -422,12 +422,12 @@ bool encodeConfigurationAck(
     if (!isValidDeviceId(deviceId) || version == 0 ||
         !isValidIso8601Timestamp(receivedAt) ||
         (status != "applied" && status != "rejected")) return false;
-    output = "{\\"type\\":\\"config.ack\\",\\"payload\\":{"
-             "\\"schemaVersion\\":1,\\"deviceId\\":\\"" + deviceId +
-             "\\",\\"version\\":" + std::to_string(version) +
-             ",\\"status\\":\\"" + status +
-             "\\",\\"receivedAt\\":\\"" + receivedAt + "\\"";
-    if (!errorCode.empty()) output += ",\\"errorCode\\":\\"" + errorCode + "\\"";
+    output = "{\"type\":\"config.ack\",\"payload\":{"
+             "\"schemaVersion\":1,\"deviceId\":\"" + deviceId +
+             "\",\"version\":" + std::to_string(version) +
+             ",\"status\":\"" + status +
+             "\",\"receivedAt\":\"" + receivedAt + "\"";
+    if (!errorCode.empty()) output += ",\"errorCode\":\"" + errorCode + "\"";
     output += "}}";
     return true;
 }
