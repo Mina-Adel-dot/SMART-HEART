@@ -62,6 +62,7 @@ struct ScreenLayout {
 ScreenLayout makeScreenLayout();
 NavigationItem hitTestNavigation(const ScreenLayout& layout, Point point);
 QuickActionItem hitTestQuickAction(const ScreenLayout& layout, Point point);
+const char* quickActionIdFor(QuickActionItem item);
 Screen screenForNavigation(NavigationItem item, Screen current);
 
 // Platform-independent navigation state. Rendering and touch drivers remain
