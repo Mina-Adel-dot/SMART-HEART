@@ -251,4 +251,52 @@ describe("SMART HEART WebSocket delivery", () => {
     }
   }, 10000);
 
+  it("pushes a committed remote configuration to a connected device", async () => {
+    await seedOwner();
+    const deviceId = `config-push-${crypto.randomUUID()}`;
+    const device = await connectSocket(deviceId, "device");
+    try {
+      const pushedFrame = new Promise<MessageEvent>((resolve) => {
+        device.socket.addEventListener("message", resolve, { once: true });
+      });
+      const config = {
+        schemaVersion: 1,
+        lighting: {
+          mode: "preset", preset: "rose",
+          color: { red: 255, green: 80, blue: 120 },
+          brightness: 65, effect: "pulse", periodMs: 1800,
+        },
+        ambient: {
+          enabled: true,
+          quietHours: { enabled: true, start: "22:30", end: "06:30" },
+        },
+        privacy: { pinEnabled: false, hideSecretMessagePreviews: true },
+      };
+      const response = await exports.default.fetch(
+        `http://localhost/api/v1/devices/${deviceId}/config`,
+        {
+          method: "PUT",
+          headers: { ...(await ownerHeaders()), "Content-Type": "application/json" },
+          body: JSON.stringify({ expectedVersion: 0, config }),
+        },
+      );
+      const result = await response.json() as { version: number; delivery: string; connectedDevices: number };
+      expect(response.status).toBe(200);
+      expect(result.version).toBe(1);
+      expect(result.delivery).toBe("pushed");
+      expect(result.connectedDevices).toBe(1);
+
+      const frame = JSON.parse((await pushedFrame).data as string) as {
+        type: string;
+        payload: { schemaVersion: number; version: number; config: typeof config };
+      };
+      expect(frame.type).toBe("command.config");
+      expect(frame.payload.schemaVersion).toBe(1);
+      expect(frame.payload.version).toBe(1);
+      expect(frame.payload.config).toEqual(config);
+    } finally {
+      closeSocket(device.socket);
+    }
+  }, 10000);
+
 });
