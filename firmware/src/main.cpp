@@ -4,10 +4,8 @@
 #include "smart_heart/esp32_preferences_configuration_storage.hpp"
 #include "smart_heart/esp32_preferences_outbox_storage.hpp"
 #include "smart_heart/littlefs_archive_storage.hpp"
-#include "smart_heart/littlefs_archive_storage.hpp"
 #include "smart_heart/lighting_controller.hpp"
 #include "smart_heart/quick_action_queue.hpp"
-#include "smart_heart/persistent_message_store.hpp"
 #include "smart_heart/persistent_message_store.hpp"
 
 namespace smart_heart {
@@ -18,8 +16,6 @@ platform::Esp32PreferencesConfigurationStorage configurationStorage;
 core::DeviceConfigurationManager configurationManager(configurationStorage);
 platform::Esp32PreferencesOutboxStorage outboxStorage;
 core::QuickActionQueue quickActionQueue(outboxStorage);
-platform::LittleFsArchiveStorage archiveStorage;
-core::PersistentMessageStore messageStore(archiveStorage);
 platform::LittleFsArchiveStorage archiveStorage;
 core::PersistentMessageStore messageStore(archiveStorage);
 std::uint32_t lastLightingReportAtMs = 0;
