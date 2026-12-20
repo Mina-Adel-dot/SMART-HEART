@@ -332,20 +332,22 @@ describe("SMART HEART Cloud Worker", () => {
     });
     expect(create.status).toBe(201);
     const created = await create.json() as {
-      capsule: { capsuleId: string; title: string; status: string; unlockAt: string };
+      capsule: { capsuleId: string; title: string; status: string; unlockAt: string; content: string | null };
     };
     expect(created.capsule).toMatchObject({
       title: "A future memory",
       status: "sealed",
       unlockAt,
+      content: null,
     });
 
     const before = await exports.default.fetch(url, { headers: await ownerHeaders() });
-    const beforeData = await before.json() as { capsules: Array<{ capsuleId: string; status: string }> };
+    const beforeData = await before.json() as { capsules: Array<{ capsuleId: string; status: string; content: string | null }> };
     expect(before.status).toBe(200);
     expect(beforeData.capsules[0]).toMatchObject({
       capsuleId: created.capsule.capsuleId,
       status: "sealed",
+      content: null,
     });
 
     await env.DB.prepare(
@@ -354,11 +356,12 @@ describe("SMART HEART Cloud Worker", () => {
 
     const after = await exports.default.fetch(url, { headers: await ownerHeaders() });
     const afterData = await after.json() as {
-      capsules: Array<{ capsuleId: string; status: string; unlockedAt: string | null }>;
+      capsules: Array<{ capsuleId: string; status: string; unlockedAt: string | null; content: string | null }>;
     };
     expect(after.status).toBe(200);
     expect(afterData.capsules[0].status).toBe("unlocked");
     expect(afterData.capsules[0].unlockedAt).toBeTruthy();
+    expect(afterData.capsules[0].content).toBe("Open this when the time is right.");
   });
 
   it("rejects invalid time capsules and unauthorized capsule access", async () => {
