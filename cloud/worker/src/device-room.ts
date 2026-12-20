@@ -35,6 +35,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3
 const QUICK_ACTION_CATALOG_VERSION = 1;
 const MAX_WEBSOCKET_FRAME_BYTES = 8_192;
 const MAX_MESSAGE_REQUEST_BYTES = 16_384;
+const MESSAGE_REACTIONS = new Set(["heart", "love", "hug", "kiss", "sparkles"]);
 const QUICK_ACTIONS = {
   thinking_of_you: "I'm thinking of you ❤️",
   miss_you: "I miss you ❤️",
@@ -133,6 +134,13 @@ export class DeviceRoom {
         version INTEGER NOT NULL CHECK (version >= 1),
         updated_at TEXT NOT NULL,
         config_json TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS message_reactions (
+        device_id TEXT NOT NULL,
+        message_id TEXT NOT NULL,
+        reaction TEXT NOT NULL CHECK (reaction IN ('heart', 'love', 'hug', 'kiss', 'sparkles')),
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (device_id, message_id)
       );
     `);
   }
@@ -241,12 +249,22 @@ export class DeviceRoom {
       });
     }
 
+    const reactionPath = url.pathname.match(/^\/messages\/([0-9a-f-]{36})\/reaction$/i);
+    if (reactionPath && request.method === "PUT") {
+      return this.setMessageReaction(request, deviceId, role, reactionPath[1]);
+    }
+
     if (request.method === "GET" && url.pathname.endsWith("/messages")) {
       const rows = this.state.storage.sql
         .exec<StoredMessage>(
-          `SELECT event_id AS eventId, message_id AS messageId, device_id AS deviceId,
-                  created_at AS createdAt, sender, content, delivery, ack_status AS ackStatus
-           FROM messages WHERE device_id = ? ORDER BY created_at DESC LIMIT 100`,
+          `SELECT m.event_id AS eventId, m.message_id AS messageId, m.device_id AS deviceId,
+                  m.created_at AS createdAt, m.sender, m.content, m.delivery,
+                  m.ack_status AS ackStatus, r.reaction AS reaction,
+                  r.updated_at AS reactionUpdatedAt
+           FROM messages m
+           LEFT JOIN message_reactions r
+             ON r.device_id = m.device_id AND r.message_id = m.message_id
+           WHERE m.device_id = ? ORDER BY m.created_at DESC LIMIT 100`,
           deviceId,
         )
         .toArray();
@@ -254,6 +272,71 @@ export class DeviceRoom {
     }
 
     return json({ error: "not_found" }, 404);
+  }
+
+  private async setMessageReaction(
+    request: Request,
+    deviceId: string,
+    role: string,
+    messageId: string,
+  ): Promise<Response> {
+    if (role !== "web") return json({ error: "forbidden" }, 403);
+    let body: unknown;
+    try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
+    if (!body || typeof body !== "object" || Array.isArray(body) ||
+        Object.keys(body).length !== 1 ||
+        !Object.prototype.hasOwnProperty.call(body, "reaction")) {
+      return json({ error: "invalid_reaction_payload" }, 400);
+    }
+
+    const reaction = (body as Record<string, unknown>).reaction;
+    if (reaction !== null &&
+        (typeof reaction !== "string" || !MESSAGE_REACTIONS.has(reaction))) {
+      return json({ error: "unsupported_reaction" }, 400);
+    }
+
+    const message = this.state.storage.sql
+      .exec<{ eventId: string }>(
+        `SELECT event_id AS eventId FROM messages
+         WHERE device_id = ? AND message_id = ? LIMIT 1`,
+        deviceId,
+        messageId,
+      )
+      .toArray()[0];
+    if (!message) return json({ error: "message_not_found" }, 404);
+
+    const updatedAt = new Date().toISOString();
+    if (reaction === null) {
+      this.state.storage.sql.exec(
+        "DELETE FROM message_reactions WHERE device_id = ? AND message_id = ?",
+        deviceId,
+        messageId,
+      );
+    } else {
+      this.state.storage.sql.exec(
+        `INSERT INTO message_reactions (device_id, message_id, reaction, updated_at)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT(device_id, message_id) DO UPDATE SET
+           reaction = excluded.reaction, updated_at = excluded.updated_at`,
+        deviceId,
+        messageId,
+        reaction,
+        updatedAt,
+      );
+    }
+
+    this.sendToWebClients({
+      type: "message.reaction.updated",
+      payload: {
+        schemaVersion: 1,
+        eventId: message.eventId,
+        deviceId,
+        messageId,
+        reaction,
+        updatedAt,
+      },
+    });
+    return json({ deviceId, messageId, reaction, updatedAt });
   }
 
   private async createMessage(request: Request, deviceId: string): Promise<Response> {
