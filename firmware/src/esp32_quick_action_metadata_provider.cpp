@@ -2,6 +2,7 @@
 
 #include <Preferences.h>
 #include <esp_random.h>
+#include <esp_sntp.h>
 
 #include <cstdio>
 #include <ctime>
@@ -27,16 +28,22 @@ bool makeUuid(std::string& output) {
     const int written = std::snprintf(
         value, sizeof(value),
         "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x",
-        bytes[0], bytes[1], bytes[2], bytes[3],
-        bytes[4], bytes[5], bytes[6], bytes[7],
-        bytes[8], bytes[9], bytes[10], bytes[11],
-        bytes[12], bytes[13], bytes[14], bytes[15]);
+        static_cast<unsigned int>(bytes[0]), static_cast<unsigned int>(bytes[1]),
+        static_cast<unsigned int>(bytes[2]), static_cast<unsigned int>(bytes[3]),
+        static_cast<unsigned int>(bytes[4]), static_cast<unsigned int>(bytes[5]),
+        static_cast<unsigned int>(bytes[6]), static_cast<unsigned int>(bytes[7]),
+        static_cast<unsigned int>(bytes[8]), static_cast<unsigned int>(bytes[9]),
+        static_cast<unsigned int>(bytes[10]), static_cast<unsigned int>(bytes[11]),
+        static_cast<unsigned int>(bytes[12]), static_cast<unsigned int>(bytes[13]),
+        static_cast<unsigned int>(bytes[14]), static_cast<unsigned int>(bytes[15]));
     if (written != 36) return false;
     output.assign(value, 36);
     return true;
 }
 
 bool makeUtcTimestamp(std::string& output) {
+    if (esp_sntp_get_sync_status() != SNTP_SYNC_STATUS_COMPLETED) return false;
+
     const std::time_t now = std::time(nullptr);
     if (now < kMinimumTrustedEpoch) return false;
 
