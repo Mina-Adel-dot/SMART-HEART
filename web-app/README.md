@@ -1,51 +1,52 @@
 # SMART HEART Owner Dashboard
 
-**Status:** First owner-dashboard slice implemented on the connected-memory feature branch. This is not the complete product UI or a production release.
+**Status:** Functional first product slice; not yet the complete product UI or a production release.
 
 ## Deployment model
 
-The dashboard is served as static assets by the same Cloudflare Worker origin. This keeps browser API and WebSocket requests same-origin and avoids exposing device credentials in browser code.
+The dashboard is served as static assets by the same Cloudflare Worker origin. Browser API and WebSocket requests remain same-origin, and device credentials are never stored in browser code.
 
 Static files:
 - `public/index.html`
 - `public/styles.css`
 - `public/app.js`
 
-The Worker asset binding points to `web-app/public`. The dashboard uses no client-side framework or runtime package dependencies in this first slice.
+The Worker asset binding points to `web-app/public`. The dashboard has no client-side framework or runtime package dependencies.
 
-## Implemented in this slice
+## Implemented
 
-- Owner session check through `GET /api/v1/auth/me`.
-- Device list and selection.
-- Owner-to-device text message composer.
-- Message history and delivery/ACK display.
-- Owner WebSocket for acknowledgement and device quick-action events.
-- Device provisioning with one-time credential display.
-- Device credential rotation with one-time display.
+- Owner session validation through `GET /api/v1/auth/me`.
+- Device listing, selection, provisioning, and one-time credential rotation display.
+- Owner-to-device free-text message composer, message history, and delivery/ACK status.
+- Live owner WebSocket for message acknowledgements, device quick actions, and configuration acknowledgements.
+- Inbox message timeline grouped by local calendar day.
+- Message reactions: heart, love, hug, kiss, and sparkles; selecting the active reaction removes it.
+- Time Capsules with future unlock times; sealed content is not returned by the list API until unlocked.
+- Versioned remote lighting, ambient mode, quiet-hours, and privacy-preview settings.
+- Safe DOM text rendering; untrusted message content is inserted as text, not HTML.
 - Responsive layout and accessible labels/basic status announcements.
-- Safe DOM text rendering for message content; untrusted message text is never interpolated into HTML.
 
 ## Authentication
 
 Cloudflare Access protects the dashboard root path, owner API paths, and owner WebSocket path using path-scoped applications with the same single-owner Email OTP policy. Their exact AUD values are configured as a comma-separated `ACCESS_AUD` Worker setting.
 
-The device API and device WebSocket paths must not be placed behind interactive Email OTP. They are protected by the Worker using the individual device bearer credential.
+The device API and device WebSocket paths must not be placed behind interactive Access login. They are protected by the Worker using each device's individual bearer credential.
 
-## Current limitations
+## Remaining limitations
 
 - No logout control yet; Access session lifecycle is managed by Cloudflare Access.
-- No media upload or attachments.
-- No advanced Inbox filters/search, media attachments, dedicated Custom Lighting Studio, device health center, privacy PIN enrollment UI, or OTA UI yet.\n- Privacy PIN remains local to the device; the dashboard does not collect or store the PIN.
-- The dashboard does not persist or cache device credentials. A provisioning/rotation credential is displayed once for secure manual device provisioning.
-- Device online status is based on last-seen telemetry, not a live sensor.\n- Cloud and dashboard features have automated Worker tests, but live browser acceptance against configured Cloudflare Access and a remote D1 database remains a release gate.
-- Browser UI acceptance and end-to-end tests against a deployed Access/D1 environment remain required.
+- No advanced Inbox search/filtering or media attachments.
+- No dedicated Custom Lighting Studio, Device Health Center, privacy PIN enrollment UI, or OTA management UI yet.
+- Privacy PIN enrollment remains local to the device; the dashboard does not collect or store the PIN.
+- Device online status is based on last-seen telemetry, not a live hardware health signal.
+- Live browser acceptance against configured Cloudflare Access and a remote D1 database remains a release gate.
 
-## Local and CI checks
+## Local checks
 
-Run JavaScript syntax check:
+Run JavaScript syntax validation:
 
 ```powershell
 node --check .\web-app\public\app.js
 ```
 
-Worker tests include a same-origin dashboard asset smoke test. Full end-to-end verification requires Cloudflare Access and D1 configuration.
+Cloud Worker tests include a dashboard asset smoke test. Full end-to-end verification still requires configured Cloudflare Access, D1, and a provisioned physical device.
