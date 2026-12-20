@@ -109,7 +109,7 @@ void DeviceUiRenderer::drawContent(Screen screen, const UiSnapshot& snapshot,
                         safeText(snapshot.inboxSenders[i], literal("Someone", 7)),
                         color::kText, 1);
                     display.drawText(226, static_cast<std::int16_t>(y + 5),
-                        safeText(snapshot.inboxDates[i], literal("", 0)),
+                        safeText(snapshot.inboxDates[i], literal(" ", 1)),
                         color::kMuted, 1);
                     display.drawText(36, static_cast<std::int16_t>(y + 22),
                         safeText(snapshot.inboxContents[i], literal("Message unavailable", 19)),
