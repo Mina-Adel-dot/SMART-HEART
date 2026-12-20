@@ -219,3 +219,19 @@ target_include_directories(touch_navigation_controller_test PRIVATE ../include)
 target_compile_features(touch_navigation_controller_test PRIVATE cxx_std_11)
 target_compile_options(touch_navigation_controller_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
 add_test(NAME touch_navigation_controller COMMAND touch_navigation_controller_test)
+
+add_executable(device_ui_session_test
+    device_ui_session_test.cpp
+    ../src/device_ui.cpp
+    ../src/device_ui_renderer.cpp
+    ../src/device_ui_session.cpp
+    ../src/touch_coordinate_mapper.cpp
+    ../src/touch_navigation_controller.cpp
+    ../src/ui_view_model.cpp
+    ../src/message.cpp
+    ../src/message_archive.cpp
+)
+target_include_directories(device_ui_session_test PRIVATE ../include)
+target_compile_features(device_ui_session_test PRIVATE cxx_std_11)
+target_compile_options(device_ui_session_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+add_test(NAME device_ui_session COMMAND device_ui_session_test)
