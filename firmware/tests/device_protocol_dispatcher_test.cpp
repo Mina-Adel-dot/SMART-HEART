@@ -121,6 +121,26 @@ int main() {
     event.quickActionId = "thinking_of_you";
     event.createdAt = kNow;
     assert(queue.enqueue(event) == QuickActionQueueStatus::Ok);
+
+    const std::string acceptanceWithUnexpectedField =
+        "{\\"type\\":\\"device.quick_action.accepted\\",\\"payload\\":{"
+        "\\"schemaVersion\\":1,\\"eventId\\":\\"33333333-3333-4333-8333-333333333333\\","
+        "\\"messageId\\":\\"44444444-4444-4444-8444-444444444444\\","
+        "\\"acceptedAt\\":\\"2026-12-20T10:00:01.000Z\\",\\"duplicate\\":false,"
+        "\\"unexpected\\":true}}";
+    assert(dispatcher.handleFrame(acceptanceWithUnexpectedField, kNow) ==
+           DeviceFrameStatus::InvalidFrame);
+    assert(queue.size() == 1);
+
+    const std::string acceptanceMissingDuplicate =
+        "{\\"type\\":\\"device.quick_action.accepted\\",\\"payload\\":{"
+        "\\"schemaVersion\\":1,\\"eventId\\":\\"33333333-3333-4333-8333-333333333333\\","
+        "\\"messageId\\":\\"44444444-4444-4444-8444-444444444444\\","
+        "\\"acceptedAt\\":\\"2026-12-20T10:00:01.000Z\\"}}";
+    assert(dispatcher.handleFrame(acceptanceMissingDuplicate, kNow) ==
+           DeviceFrameStatus::InvalidFrame);
+    assert(queue.size() == 1);
+
     assert(dispatcher.handleFrame(accepted, kNow) == DeviceFrameStatus::QuickActionAccepted);
     assert(queue.size() == 0);
     assert(dispatcher.handleFrame(accepted, kNow) == DeviceFrameStatus::DuplicateQuickActionAcceptance);
