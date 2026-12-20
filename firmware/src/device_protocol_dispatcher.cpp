@@ -552,6 +552,14 @@ DeviceFrameStatus DeviceProtocolDispatcher::handleFrame(
     }
 
     if (type == "device.quick_action.accepted") {
+        const char* const rootKeys[] = {"type", "payload"};
+        const char* const payloadKeys[] = {
+            "schemaVersion", "eventId", "messageId", "acceptedAt", "duplicate"
+        };
+        if (!hasExactMembers(nodes, root, rootKeys, 2) ||
+            !hasExactMembers(nodes, payloadIndex, payloadKeys, 5)) {
+            return DeviceFrameStatus::InvalidFrame;
+        }
         std::uint32_t schemaVersion = 0;
         std::string eventId, messageId, acceptedAt;
         bool duplicate = false;
