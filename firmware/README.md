@@ -45,6 +45,7 @@ See:
 - [Runtime integration](docs/RUNTIME-INTEGRATION.md)
 - [Provisioning security gate](docs/PROVISIONING-SECURITY.md)
 - [CYD board profile verification](docs/BOARD-PROFILE-VERIFICATION.md)
+- [Safe local workstation and board checklist](docs/LOCAL-DEVICE-CHECKLIST.md)
 - [Device landscape UI specification](../docs/ui/DEVICE-LANDSCAPE-UI.md)
 
 ## Build and test locally (PowerShell)
