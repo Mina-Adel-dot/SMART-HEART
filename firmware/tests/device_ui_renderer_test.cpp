@@ -74,7 +74,7 @@ int main() {
     FakeDisplay actions;
     renderer.render(navigation, snapshot, actions);
     assert(actions.began && actions.ended);
-    assert(actions.fills >= 9);
+    assert(actions.fills >= 10);
     assert(actions.texts >= 8);
 
     assert(navigation.navigate(NavigationItem::More));
