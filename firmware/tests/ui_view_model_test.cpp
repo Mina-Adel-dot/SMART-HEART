@@ -80,7 +80,7 @@ int main() {
     longMessage.sender = "a-very-long-sender-name-for-preview";
     longMessage.content = std::string(21, 'x');
     for (int index = 0; index < 12; ++index) {
-        longMessage.content += "\\xC3\\xA9";
+        longMessage.content += "\xC3\xA9";
     }
     assert(longArchive.insert(longMessage) == core::ArchiveInsertResult::Inserted);
     ui::UiSnapshot bounded = viewModel.build(
