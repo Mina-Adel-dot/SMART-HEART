@@ -72,3 +72,8 @@ The transport-independent `DeviceConfigurationManager` validates schema-v1 setti
 The protocol dispatcher accepts `command.config`, rejects unknown or malformed fields, applies the configuration through the manager, and sends `config.ack` only after durable NVS storage succeeds. Duplicate versions are acknowledged idempotently; stale versions are ignored; failed storage is reported as rejected. The main boot path loads persisted settings and applies the lighting preview configuration.
 
 The NVS record contains lighting, ambient/quiet-hours, and privacy flags only. It does not contain the device bearer credential, Wi-Fi password, Privacy PIN, or PIN verifier. The SD-card message archive remains a separate final implementation phase and is not replaced by this settings adapter.
+
+
+## Quick-action outbox persistence
+
+The bounded quick-action retry queue uses its own Preferences/NVS blob and is restored at boot. The queue payload already includes format versioning and CRC validation; the NVS adapter enforces the 8 KiB bound, checks write length, and reads back the committed bytes. A corrupt queue is reported and preserved rather than automatically cleared. This NVS blob is only for the small retry queue, not the long-term message archive; the latter remains reserved for the SD-card phase.
