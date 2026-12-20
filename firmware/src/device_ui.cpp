@@ -70,6 +70,18 @@ QuickActionItem hitTestQuickAction(const ScreenLayout& layout, Point point) {
     return QuickActionItem::None;
 }
 
+const char* quickActionIdFor(QuickActionItem item) {
+    switch (item) {
+        case QuickActionItem::ThinkingOfYou: return "thinking_of_you";
+        case QuickActionItem::MissYou: return "miss_you";
+        case QuickActionItem::ThankYou: return "thank_you";
+        case QuickActionItem::GoodNight: return "good_night";
+        case QuickActionItem::MessageMe: return "send_message";
+        case QuickActionItem::None:
+        default: return nullptr;
+    }
+}
+
 Screen screenForNavigation(NavigationItem item, Screen current) {
     switch (item) {
         case NavigationItem::Inbox:
