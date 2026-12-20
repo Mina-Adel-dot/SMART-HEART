@@ -188,3 +188,14 @@ target_include_directories(device_ui_renderer_test PRIVATE ../include)
 target_compile_features(device_ui_renderer_test PRIVATE cxx_std_11)
 target_compile_options(device_ui_renderer_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
 add_test(NAME device_ui_renderer COMMAND device_ui_renderer_test)
+
+add_executable(ui_view_model_test
+    ui_view_model_test.cpp
+    ../src/ui_view_model.cpp
+    ../src/message.cpp
+    ../src/message_archive.cpp
+)
+target_include_directories(ui_view_model_test PRIVATE ../include)
+target_compile_features(ui_view_model_test PRIVATE cxx_std_11)
+target_compile_options(ui_view_model_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+add_test(NAME ui_view_model COMMAND ui_view_model_test)
