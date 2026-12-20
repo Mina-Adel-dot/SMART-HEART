@@ -1,6 +1,14 @@
 #include <Arduino.h>
+#include <Preferences.h>
+#include <esp_sntp.h>
+
+#include <cstdio>
+#include <ctime>
+#include <memory>
+#include <string>
 
 #include "smart_heart/device_configuration.hpp"
+#include "smart_heart/device_protocol_dispatcher.hpp"
 #include "smart_heart/device_ui_session.hpp"
 #include "smart_heart/esp32_preferences_configuration_storage.hpp"
 #include "smart_heart/esp32_preferences_outbox_storage.hpp"
@@ -30,8 +38,77 @@ runtime::QuickActionRuntimeCoordinator quickActionRuntime(
     deviceUiSession, metadataProvider, quickActionUiBridge, quickActionOutbox);
 platform::LittleFsArchiveStorage archiveStorage;
 core::PersistentMessageStore messageStore(archiveStorage);
+core::IncomingMessageHandler incomingMessageHandler(messageStore, websocketTransport);
+std::unique_ptr<core::DeviceProtocolDispatcher> protocolDispatcher;
 std::uint32_t lastLightingReportAtMs = 0;
 std::uint32_t lastRuntimeReportAtMs = 0;
+
+
+bool readProvisionedDeviceId(std::string& deviceId) {
+    Preferences preferences;
+    if (!preferences.begin("sh_identity", true)) return false;
+    const std::string candidate = preferences.getString("device_id", "").c_str();
+    preferences.end();
+    if (candidate.empty() || !core::isValidDeviceId(candidate)) return false;
+    deviceId = candidate;
+    return true;
+}
+
+bool trustedUtcTimestamp(std::string& output) {
+    if (esp_sntp_get_sync_status() != SNTP_SYNC_STATUS_COMPLETED) return false;
+    const std::time_t now = std::time(nullptr);
+    if (now < 1767225600) return false;
+
+    std::tm utc = {};
+    if (gmtime_r(&now, &utc) == nullptr) return false;
+    char value[21] = {};
+    const int written = std::snprintf(
+        value, sizeof(value), "%04d-%02d-%02dT%02d:%02d:%02dZ",
+        utc.tm_year + 1900, utc.tm_mon + 1, utc.tm_mday,
+        utc.tm_hour, utc.tm_min, utc.tm_sec);
+    if (written != 20) return false;
+    output.assign(value, 20);
+    return true;
+}
+
+void handleWebSocketEvent(WStype_t type, std::uint8_t* payload, std::size_t length) {
+    if (type == WStype_CONNECTED) {
+        Serial.println("Cloud WebSocket: authenticated TLS session connected");
+        return;
+    }
+    if (type == WStype_DISCONNECTED) {
+        Serial.println("Cloud WebSocket: disconnected; outbox retained");
+        return;
+    }
+    if (type != WStype_TEXT || payload == nullptr ||
+        length == 0 || length > 8192) return;
+
+    if (!protocolDispatcher) {
+        Serial.println("Cloud frame ignored: provisioned device identity unavailable");
+        return;
+    }
+
+    std::string receivedAt;
+    if (!trustedUtcTimestamp(receivedAt)) {
+        Serial.println("Cloud frame deferred: trusted UTC clock unavailable");
+        return;
+    }
+
+    const std::string frame(reinterpret_cast<const char*>(payload), length);
+    const core::DeviceFrameStatus status =
+        protocolDispatcher->handleFrame(frame, receivedAt);
+    if (status == core::DeviceFrameStatus::MessagePersistedAckPending) {
+        Serial.println("Cloud message persisted; ACK pending transport retry");
+    } else if (status == core::DeviceFrameStatus::MessageRejected) {
+        Serial.println("Cloud message rejected; no acceptance ACK sent");
+    } else if (status == core::DeviceFrameStatus::QueueUpdateFailed) {
+        Serial.println("Quick-action ACK could not update durable outbox");
+    } else if (status == core::DeviceFrameStatus::InvalidFrame ||
+               status == core::DeviceFrameStatus::InvalidJson ||
+               status == core::DeviceFrameStatus::WrongDevice) {
+        Serial.println("Cloud frame rejected by protocol validation");
+    }
+}
 
 void initializeMessageArchive() {
     if (!archiveStorage.begin()) {
@@ -120,6 +197,17 @@ void initialize() {
 
     initializeMessageArchive();
 
+    websocketTransport.onEvent(handleWebSocketEvent);
+    std::string provisionedDeviceId;
+    if (readProvisionedDeviceId(provisionedDeviceId)) {
+        protocolDispatcher.reset(new core::DeviceProtocolDispatcher(
+            provisionedDeviceId, incomingMessageHandler,
+            quickActionOutbox, &configurationManager));
+        Serial.println("Cloud protocol dispatcher: inbound messages/config and strict ACK handling ready");
+    } else {
+        Serial.println("Cloud protocol dispatcher: waiting for provisioned device identity");
+    }
+
     const core::DeviceConfigurationState configurationState =
         configurationManager.initialize();
     if (configurationState == core::DeviceConfigurationState::Ready) {
@@ -171,7 +259,7 @@ void initialize() {
     lightingController.setConfig(initialLighting, millis());
 
     Serial.println("Quick-action runtime: UI -> trusted metadata -> durable outbox orchestrated");
-    Serial.println("Network session remains fail-closed until secure Wi-Fi/device provisioning is implemented");
+    Serial.println("Network session remains fail-closed until secure Wi-Fi/device credentials and CA provisioning are implemented");
     Serial.println("Physical display/touch and RGB GPIO remain disabled pending verified board pinout");
 }
 
