@@ -109,12 +109,8 @@ int main() {
            runtime::QuickActionRuntimeStatus::MetadataUnavailable);
     assert(queue.size() == 0);
 
-    // The same path succeeds when trusted identity/time become available.
+    // The coordinator retains the typed action while trusted metadata is unavailable.
     metadata.available = true;
-    session.updateTouch(false, thinkingOfYou, calibration, 210);
-    session.updateTouch(false, thinkingOfYou, calibration, 240);
-    session.updateTouch(true, thinkingOfYou, calibration, 250);
-    session.updateTouch(true, thinkingOfYou, calibration, 280);
     assert(runtime.processPendingUiAction() ==
            runtime::QuickActionRuntimeStatus::Enqueued);
     assert(queue.size() == 1);
@@ -124,13 +120,16 @@ int main() {
     assert(pending.quickActionId == "thinking_of_you");
 
     // Disconnected and failed transports preserve the durable item.
-    assert(runtime.dispatchPending(false) ==
+    assert(runtime.dispatchPending(false, 1000) ==
            runtime::QuickActionRuntimeStatus::WaitingForConnection);
     assert(queue.size() == 1);
     transport.connected = true;
     transport.failSend = true;
-    assert(runtime.dispatchPending(true) ==
+    assert(runtime.dispatchPending(true, 2000) ==
            runtime::QuickActionRuntimeStatus::DispatchFailed);
+    assert(queue.size() == 1);
+    assert(runtime.dispatchPending(true, 2001) ==
+           runtime::QuickActionRuntimeStatus::RetryDeferred);
     assert(queue.size() == 1);
 
     // A successful socket send is not an ACK; the item remains until the
