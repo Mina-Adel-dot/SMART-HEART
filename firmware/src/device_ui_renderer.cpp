@@ -61,7 +61,7 @@ void DeviceUiRenderer::drawNavigation(NavigationItem active,
             static_cast<std::uint8_t>(i + 1);
         const Rect& item = layout.navigationItems[i];
         if (selected) {
-            display.fillRect({item.x + 4, item.y + 4,
+            display.fillRect({static_cast<std::int16_t>(item.x + 4),\n                              static_cast<std::int16_t>(item.y + 4),
                               static_cast<std::int16_t>(item.width - 8), 40},
                              color::kSurfaceRaised);
         }
