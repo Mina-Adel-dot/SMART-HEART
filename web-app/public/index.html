@@ -30,6 +30,23 @@
         </aside>
         <aside class="panel details-panel"><div class="eyebrow">DEVICE DETAILS</div><h2 id="selected-name">No device selected</h2><p id="selected-meta" class="muted">Select a device to inspect its connection.</p><div class="detail-list"><div><span>Connection</span><strong id="detail-connection">—</strong></div><div><span>Last seen</span><strong id="detail-last-seen">—</strong></div><div><span>Device ID</span><strong id="detail-id">—</strong></div></div><button id="rotate-credential" class="button ghost danger" type="button" disabled>Rotate device credential</button><p class="muted tiny">Credential rotation immediately invalidates the previous device credential. Only do this when you are ready to provision the new credential on the device.</p></aside>
       </section>
+      <section class="panel capsule-panel">
+        <div class="section-heading">
+          <div><div class="eyebrow">FUTURE MEMORIES</div><h2>Time Capsules</h2></div>
+          <span id="capsule-count" class="muted small">0 capsules</span>
+        </div>
+        <p class="muted small">Write a memory now and choose when it can be opened. Sealed capsules stay hidden until their release time.</p>
+        <form id="capsule-form" class="capsule-form">
+          <div class="capsule-fields">
+            <div><label for="capsule-title">Capsule title</label><input id="capsule-title" maxlength="80" placeholder="A little note for the future" required></div>
+            <div><label for="capsule-unlock">Open on</label><input id="capsule-unlock" type="datetime-local" required></div>
+          </div>
+          <label for="capsule-content">Your memory</label>
+          <textarea id="capsule-content" maxlength="2000" rows="3" placeholder="Write something worth remembering…" required></textarea>
+          <div class="capsule-footer"><span class="muted tiny">Maximum 2,000 characters · unlock time uses your local timezone</span><button id="create-capsule" class="button primary" type="submit" disabled>Create time capsule</button></div>
+        </form>
+        <div id="capsules" class="capsules-list"><div class="empty">Choose a device to view its time capsules.</div></div>
+      </section>
       <section class="panel settings-panel">
         <div class="section-heading">
           <div><div class="eyebrow">REMOTE EXPERIENCE</div><h2>Device settings</h2></div>
