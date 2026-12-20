@@ -1,4 +1,4 @@
-const state={owner:null,devices:[],selected:null,messages:[],capsules:[],socket:null,refreshTimer:null,configuration:null,configVersion:0};
+const state={owner:null,devices:[],selected:null,messages:[],capsules:[],socket:null,socketRetryTimer:null,socketRetryDelayMs:1000,socketGeneration:0,refreshTimer:null,configuration:null,configVersion:0};
 const $=id=>document.getElementById(id);
 const api=async(path,options={})=>{const response=await fetch(path,{...options,credentials:"same-origin",headers:{"Content-Type":"application/json",...(options.headers||{})}});if(!response.ok){let detail="Request failed";try{detail=(await response.json()).error||detail}catch{}const error=new Error(detail);error.status=response.status;throw error}return response.status===204?null:response.json()};
 const notify=(message,success=false)=>{const el=$("notice");el.textContent=message;el.hidden=false;el.className=success?"notice success":"notice";};
@@ -124,8 +124,63 @@ async function loadCapsules(){
     if(state.selected===selected)$("capsules").textContent="Could not load time capsules: "+error.message;
   }
 }
-function closeSocket(){if(state.socket){state.socket.close();state.socket=null}}
-function connectSocket(){closeSocket();if(!state.selected)return;const protocol=location.protocol==="https:"?"wss:":"ws:";const socket=new WebSocket(protocol+"//"+location.host+"/ws/owner/devices/"+encodeURIComponent(state.selected));state.socket=socket;socket.addEventListener("open",()=>{$("connection").textContent="Live connection";$("connection").className="status-pill online"});socket.addEventListener("message",async event=>{try{const frame=JSON.parse(event.data);if(frame.type==="message.acknowledged"||frame.type==="device.message.created"){await loadMessages();if(frame.type==="device.message.created")notify("A quick action arrived from your device.",true)}if(frame.type==="device.configuration.acknowledged"&&frame.payload?.version===state.configVersion){$("config-status").textContent=frame.payload.status==="applied"?"Device confirmed settings version "+frame.payload.version:"Device rejected settings version "+frame.payload.version+(frame.payload.errorCode?" · "+frame.payload.errorCode:"");}}catch(error){console.error(error)}});socket.addEventListener("close",()=>{$("connection").textContent="Live connection paused";$("connection").className="status-pill offline"});socket.addEventListener("error",()=>{$("connection").textContent="Connection issue";$("connection").className="status-pill offline"});}
+function closeSocket(){
+  state.socketGeneration+=1;
+  if(state.socketRetryTimer){clearTimeout(state.socketRetryTimer);state.socketRetryTimer=null;}
+  if(state.socket){const socket=state.socket;state.socket=null;socket.close();}
+}
+function connectSocket(){
+  closeSocket();
+  const selected=state.selected;
+  if(!selected)return;
+  const generation=state.socketGeneration;
+  const protocol=location.protocol==="https:"?"wss:":"ws:";
+  const socket=new WebSocket(protocol+"//"+location.host+"/ws/owner/devices/"+encodeURIComponent(selected));
+  state.socket=socket;
+  const scheduleReconnect=()=>{
+    if(generation!==state.socketGeneration||state.selected!==selected)return;
+    if(state.socketRetryTimer)return;
+    const delay=state.socketRetryDelayMs;
+    state.socketRetryDelayMs=Math.min(30000,Math.max(1000,delay*2));
+    state.socketRetryTimer=setTimeout(()=>{
+      state.socketRetryTimer=null;
+      if(generation===state.socketGeneration&&state.selected===selected)connectSocket();
+    },delay);
+  };
+  socket.addEventListener("open",()=>{
+    if(generation!==state.socketGeneration)return;
+    state.socketRetryDelayMs=1000;
+    $("connection").textContent="Live connection";
+    $("connection").className="status-pill online";
+  });
+  socket.addEventListener("message",async event=>{
+    if(generation!==state.socketGeneration)return;
+    try{
+      const frame=JSON.parse(event.data);
+      if(frame.type==="message.acknowledged"||frame.type==="device.message.created"){
+        await loadMessages();
+        if(frame.type==="device.message.created")notify("A quick action arrived from your device.",true);
+      }
+      if(frame.type==="message.reaction.updated")await loadMessages();
+      if(frame.type==="device.configuration.acknowledged"&&frame.payload?.version===state.configVersion){
+        $("config-status").textContent=frame.payload.status==="applied"?"Device confirmed settings version "+frame.payload.version:"Device rejected settings version "+frame.payload.version+(frame.payload.errorCode?" · "+frame.payload.errorCode:"");
+      }
+    }catch(error){console.error(error)}
+  });
+  socket.addEventListener("close",()=>{
+    if(generation!==state.socketGeneration)return;
+    if(state.socket===socket)state.socket=null;
+    $("connection").textContent="Live connection paused · reconnecting";
+    $("connection").className="status-pill offline";
+    scheduleReconnect();
+  });
+  socket.addEventListener("error",()=>{
+    if(generation!==state.socketGeneration)return;
+    $("connection").textContent="Connection issue · reconnecting";
+    $("connection").className="status-pill offline";
+    try{socket.close()}catch{}
+  });
+}
 async function selectDevice(id){state.selected=id;renderDevices();renderDetails();await loadMessages();await loadConfiguration();await loadCapsules();connectSocket();}
 async function loadDevices(){const data=await api("/api/v1/devices");state.devices=data.devices||[];if(state.selected&&!state.devices.some(d=>d.id===state.selected))state.selected=null;if(!state.selected&&state.devices.length)state.selected=state.devices[0].id;renderDevices();renderDetails();if(state.selected){await loadMessages();await loadConfiguration();await loadCapsules();connectSocket()}else{renderMessages();state.capsules=[];renderCapsules();$("create-capsule").disabled=true;state.configuration=null;state.configVersion=0;$("save-config").disabled=true;$("config-status").textContent="Choose a device to load its settings."}}
 async function boot(){try{const me=await api("/api/v1/auth/me");state.owner=me.owner;$("owner-email").textContent=me.owner.email;$("signed-out").hidden=true;$("dashboard").hidden=false;$("connection").textContent="Signed in";$("connection").className="status-pill online";await loadDevices();}catch(error){if(error.status===401||error.status===403){$("dashboard").hidden=true;$("signed-out").hidden=false;$("connection").textContent="Sign-in required";$("connection").className="status-pill offline"}else{notify("Could not reach SMART HEART Cloud. Check your connection and retry.");$("signed-out").hidden=false;$("dashboard").hidden=true}}}
