@@ -1,4 +1,4 @@
-const state={owner:null,devices:[],selected:null,messages:[],socket:null,refreshTimer:null,configuration:null,configVersion:0};
+const state={owner:null,devices:[],selected:null,messages:[],capsules:[],socket:null,refreshTimer:null,configuration:null,configVersion:0};
 const $=id=>document.getElementById(id);
 const api=async(path,options={})=>{const response=await fetch(path,{...options,credentials:"same-origin",headers:{"Content-Type":"application/json",...(options.headers||{})}});if(!response.ok){let detail="Request failed";try{detail=(await response.json()).error||detail}catch{}const error=new Error(detail);error.status=response.status;throw error}return response.status===204?null:response.json()};
 const notify=(message,success=false)=>{const el=$("notice");el.textContent=message;el.hidden=false;el.className=success?"notice success":"notice";};
@@ -74,10 +74,59 @@ function renderMessages(){
   root.scrollTop=root.scrollHeight;
 }
 async function loadMessages(){if(!state.selected)return;const data=await api("/api/v1/devices/"+encodeURIComponent(state.selected)+"/messages");state.messages=data.messages||[];renderMessages()}
+function renderCapsules(){
+  const root=$("capsules");
+  root.replaceChildren();
+  $("capsule-count").textContent=state.capsules.length+" capsules";
+  if(!state.capsules.length){
+    const empty=document.createElement("div");
+    empty.className="empty";
+    empty.textContent="No time capsules yet. Leave a message for the future.";
+    root.append(empty);
+    return;
+  }
+  for(const capsule of state.capsules){
+    const card=document.createElement("article");
+    card.className="capsule-card "+capsule.status;
+    const heading=document.createElement("div");
+    heading.className="capsule-card-heading";
+    const title=document.createElement("h3");
+    title.textContent=capsule.title;
+    const status=document.createElement("span");
+    status.className="capsule-status "+capsule.status;
+    status.textContent=capsule.status==="unlocked"?"Unlocked":"Sealed";
+    heading.append(title,status);
+    const meta=document.createElement("p");
+    meta.className="muted tiny";
+    meta.textContent=(capsule.status==="unlocked"?"Opened ":"Opens ")+time(capsule.unlockedAt||capsule.unlockAt);
+    card.append(heading,meta);
+    if(capsule.status==="unlocked"){
+      const content=document.createElement("p");
+      content.className="capsule-content";
+      content.textContent=capsule.content||"";
+      card.append(content);
+    }else{
+      const sealed=document.createElement("p");
+      sealed.className="capsule-sealed";
+      sealed.textContent="This memory is sealed until its chosen date.";
+      card.append(sealed);
+    }
+    root.append(card);
+  }
+}
+async function loadCapsules(){
+  if(!state.selected){state.capsules=[];renderCapsules();$("create-capsule").disabled=true;return}
+  try{
+    const data=await api("/api/v1/devices/"+encodeURIComponent(state.selected)+"/time-capsules");
+    if(state.selected!==null){state.capsules=data.capsules||[];renderCapsules();$("create-capsule").disabled=false;}
+  }catch(error){
+    $("capsules").textContent="Could not load time capsules: "+error.message;
+  }
+}
 function closeSocket(){if(state.socket){state.socket.close();state.socket=null}}
 function connectSocket(){closeSocket();if(!state.selected)return;const protocol=location.protocol==="https:"?"wss:":"ws:";const socket=new WebSocket(protocol+"//"+location.host+"/ws/owner/devices/"+encodeURIComponent(state.selected));state.socket=socket;socket.addEventListener("open",()=>{$("connection").textContent="Live connection";$("connection").className="status-pill online"});socket.addEventListener("message",async event=>{try{const frame=JSON.parse(event.data);if(frame.type==="message.acknowledged"||frame.type==="device.message.created"){await loadMessages();if(frame.type==="device.message.created")notify("A quick action arrived from your device.",true)}if(frame.type==="device.configuration.acknowledged"&&frame.payload?.version===state.configVersion){$("config-status").textContent=frame.payload.status==="applied"?"Device confirmed settings version "+frame.payload.version:"Device rejected settings version "+frame.payload.version+(frame.payload.errorCode?" · "+frame.payload.errorCode:"");}}catch(error){console.error(error)}});socket.addEventListener("close",()=>{$("connection").textContent="Live connection paused";$("connection").className="status-pill offline"});socket.addEventListener("error",()=>{$("connection").textContent="Connection issue";$("connection").className="status-pill offline"});}
-async function selectDevice(id){state.selected=id;renderDevices();renderDetails();await loadMessages();await loadConfiguration();connectSocket();}
-async function loadDevices(){const data=await api("/api/v1/devices");state.devices=data.devices||[];if(state.selected&&!state.devices.some(d=>d.id===state.selected))state.selected=null;if(!state.selected&&state.devices.length)state.selected=state.devices[0].id;renderDevices();renderDetails();if(state.selected){await loadMessages();await loadConfiguration();connectSocket()}else{renderMessages();state.configuration=null;state.configVersion=0;$("save-config").disabled=true;$("config-status").textContent="Choose a device to load its settings."}}
+async function selectDevice(id){state.selected=id;renderDevices();renderDetails();await loadMessages();await loadConfiguration();await loadCapsules();connectSocket();}
+async function loadDevices(){const data=await api("/api/v1/devices");state.devices=data.devices||[];if(state.selected&&!state.devices.some(d=>d.id===state.selected))state.selected=null;if(!state.selected&&state.devices.length)state.selected=state.devices[0].id;renderDevices();renderDetails();if(state.selected){await loadMessages();await loadConfiguration();await loadCapsules();connectSocket()}else{renderMessages();state.capsules=[];renderCapsules();$("create-capsule").disabled=true;state.configuration=null;state.configVersion=0;$("save-config").disabled=true;$("config-status").textContent="Choose a device to load its settings."}}
 async function boot(){try{const me=await api("/api/v1/auth/me");state.owner=me.owner;$("owner-email").textContent=me.owner.email;$("signed-out").hidden=true;$("dashboard").hidden=false;$("connection").textContent="Signed in";$("connection").className="status-pill online";await loadDevices();}catch(error){if(error.status===401||error.status===403){$("dashboard").hidden=true;$("signed-out").hidden=false;$("connection").textContent="Sign-in required";$("connection").className="status-pill offline"}else{notify("Could not reach SMART HEART Cloud. Check your connection and retry.");$("signed-out").hidden=false;$("dashboard").hidden=true}}}
 $("refresh").addEventListener("click",()=>boot());$("retry-auth").addEventListener("click",()=>boot());
 $("add-device").addEventListener("click",()=>$("device-dialog").showModal());
@@ -86,6 +135,32 @@ $("copy-credential").addEventListener("click",async()=>{try{await navigator.clip
 $("composer").addEventListener("submit",async event=>{event.preventDefault();if(!state.selected)return;const content=$("message-input").value.trim();if(!content)return;$("send").disabled=true;try{await api("/api/v1/devices/"+encodeURIComponent(state.selected)+"/messages",{method:"POST",headers:{"Idempotency-Key":crypto.randomUUID()},body:JSON.stringify({sender:"Web App",content})});$("message-input").value="";await loadMessages();notify("Message saved and queued for delivery.",true)}catch(error){notify("Message was not sent: "+error.message)}finally{$("send").disabled=false}});
 $("rotate-credential").addEventListener("click",async()=>{if(!state.selected||!confirm("Rotate this device credential? The old credential stops working immediately. You must provision the new credential on the device."))return;try{const result=await api("/api/v1/devices/"+encodeURIComponent(state.selected)+"/credential/rotate",{method:"POST"});$("credential-value").textContent=result.credential;$("credential-dialog").showModal();notify("Credential rotated. Update the device securely now.",true)}catch(error){notify("Credential rotation failed: "+error.message)}});
 
+$("capsule-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!state.selected)return;
+  const title=$("capsule-title").value.trim();
+  const content=$("capsule-content").value.trim();
+  const localUnlock=$("capsule-unlock").value;
+  if(!title||!content||!localUnlock)return;
+  const unlockAt=new Date(localUnlock).toISOString();
+  $("create-capsule").disabled=true;
+  try{
+    await api("/api/v1/devices/"+encodeURIComponent(state.selected)+"/time-capsules",{
+      method:"POST",
+      body:JSON.stringify({title,content,unlockAt})
+    });
+    $("capsule-form").reset();
+    await loadCapsules();
+    notify("Your time capsule is sealed until "+time(unlockAt)+".",true);
+  }catch(error){
+    notify("Time capsule was not saved: "+error.message);
+  }finally{$("create-capsule").disabled=!state.selected}
+});
+function localDateTimeValue(date){
+  return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
+$("capsule-unlock").min=localDateTimeValue(new Date(Date.now()+60000));
+$("capsule-unlock").value=localDateTimeValue(new Date(Date.now()+24*60*60*1000));
 $("lighting-brightness").addEventListener("input",()=>{$("brightness-value").textContent=$("lighting-brightness").value+"%"});
 $("config-form").addEventListener("submit",async event=>{
   event.preventDefault();
@@ -128,3 +203,4 @@ $("config-form").addEventListener("submit",async event=>{
 });
 
 boot();
+setInterval(()=>{if(state.owner&&state.selected)loadCapsules()},60000);
