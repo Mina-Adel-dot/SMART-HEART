@@ -1,5 +1,6 @@
 #pragma once
 
+#include "smart_heart/device_configuration.hpp"
 #include "smart_heart/incoming_message_handler.hpp"
 #include "smart_heart/quick_action_outbox.hpp"
 
@@ -20,6 +21,11 @@ enum class DeviceFrameStatus {
     InvalidTimestamp,
     MessageRejected,
     QueueUpdateFailed,
+    ConfigurationApplied,
+    DuplicateConfiguration,
+    StaleConfiguration,
+    ConfigurationRejected,
+    ConfigurationAckPending,
     UnsupportedFrame
 };
 
@@ -30,7 +36,8 @@ public:
     DeviceProtocolDispatcher(
         const std::string& deviceId,
         IncomingMessageHandler& incomingMessages,
-        QuickActionOutbox& quickActions);
+        QuickActionOutbox& quickActions,
+        DeviceConfigurationManager* configurationManager = nullptr);
 
     DeviceFrameStatus handleFrame(
         const std::string& frame,
@@ -40,6 +47,7 @@ private:
     std::string deviceId_;
     IncomingMessageHandler& incomingMessages_;
     QuickActionOutbox& quickActions_;
+    DeviceConfigurationManager* configurationManager_;
 };
 
 }  // namespace core
