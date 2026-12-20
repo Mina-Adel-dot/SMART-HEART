@@ -63,7 +63,7 @@ int main() {
     // A different tile produces a different typed event.
     assert(!session.updateTouch(false, thinkingOfYou, calibration, 300));
     assert(!session.updateTouch(false, thinkingOfYou, calibration, 330));
-    const ui::RawTouchPoint messageMe{806, 725};
+    const ui::RawTouchPoint messageMe{363, 725};
     assert(!session.updateTouch(true, messageMe, calibration, 340));
     assert(!session.updateTouch(true, messageMe, calibration, 370));
     assert(session.takeQuickAction() == ui::QuickActionItem::MessageMe);
