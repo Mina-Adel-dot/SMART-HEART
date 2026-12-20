@@ -49,7 +49,7 @@
 
 ### Phase 3 — Firmware core and application integration (next active phase)
 - [ ] Introduce a runtime composition root and explicit application lifecycle.
-- [x] Add a transport-independent quick-action outbox service and native test coverage for send failure, retry, persistence, and acceptance-only acknowledgement (CI verification pending).
+- [x] Add a transport-independent quick-action outbox service and native test coverage for send failure, retry, persistence, and acceptance-only acknowledgement.\n- [x] Add a dedicated bounded Preferences/NVS blob for the quick-action retry queue and restore it at boot; corrupt queue bytes are preserved.
 - [ ] Wire the outbox into the authenticated WebSocket network adapter and validate Cloud acceptance frames before acknowledging queue entries.
 - [x] Add a validated device connection configuration and ESP32 CA-verified WSS transport adapter (runtime wiring and production trust material still pending).
 - [x] Add a tested inbound-message handler seam that persists idempotently before sending `accepted`; production durable storage and runtime wiring still pending.
