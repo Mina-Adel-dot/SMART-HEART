@@ -106,14 +106,14 @@ void DeviceUiRenderer::drawContent(Screen screen, const UiSnapshot& snapshot,
                       color::kMuted);
             break;
         case Screen::QuickActions:
-            for (std::uint8_t i = 0; i < 4; ++i) {
+            for (std::uint8_t i = 0; i < 5; ++i) {
                 const std::int16_t x = static_cast<std::int16_t>(18 + (i % 2) * 142);
-                const std::int16_t y = static_cast<std::int16_t>(52 + (i / 2) * 62);
-                display.fillRect({x, y, 132, 52}, color::kSurface);
+                const std::int16_t y = static_cast<std::int16_t>(50 + (i / 2) * 44);
+                display.fillRect({x, y, 132, 38}, color::kSurface);
                 const TextSpan label = safeText(snapshot.quickActionLabels[i],
                     literal("SEND A HEART", 12));
                 display.drawText(static_cast<std::int16_t>(x + 10),
-                                 static_cast<std::int16_t>(y + 21), label,
+                                 static_cast<std::int16_t>(y + 15), label,
                                  color::kText, 1);
             }
             break;
