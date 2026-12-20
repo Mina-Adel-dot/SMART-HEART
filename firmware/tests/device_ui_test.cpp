@@ -1,6 +1,7 @@
 #include "smart_heart/device_ui.hpp"
 
 #include <cassert>
+#include <cstring>
 
 using namespace smart_heart::ui;
 
