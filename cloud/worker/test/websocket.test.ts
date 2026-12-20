@@ -78,6 +78,61 @@ describe("SMART HEART WebSocket delivery", () => {
     }
   }, 10000);
 
+  it("stores owner reactions on messages and supports removing them", async () => {
+    await seedOwner();
+    const deviceId = `reaction-${crypto.randomUUID()}`;
+    await seedDevice(deviceId);
+    const createdResponse = await postMessage(deviceId, "A message worth remembering");
+    expect(createdResponse.status).toBe(201);
+    const created = await createdResponse.json() as { command: { messageId: string } };
+    const reactionUrl = `/api/v1/devices/${deviceId}/messages/${created.command.messageId}/reaction`;
+
+    const setResponse = await exports.default.fetch(`http://localhost${reactionUrl}`, {
+      method: "PUT",
+      headers: { ...(await ownerHeaders()), "Content-Type": "application/json" },
+      body: JSON.stringify({ reaction: "heart" }),
+    });
+    expect(setResponse.status).toBe(200);
+    expect(await setResponse.json()).toMatchObject({
+      deviceId,
+      messageId: created.command.messageId,
+      reaction: "heart",
+    });
+
+    const history = await (await getMessages(deviceId)).json() as {
+      messages: Array<{ messageId: string; reaction: string | null }>;
+    };
+    expect(history.messages[0]).toMatchObject({
+      messageId: created.command.messageId,
+      reaction: "heart",
+    });
+
+    const updateResponse = await exports.default.fetch(`http://localhost${reactionUrl}`, {
+      method: "PUT",
+      headers: { ...(await ownerHeaders()), "Content-Type": "application/json" },
+      body: JSON.stringify({ reaction: "sparkles" }),
+    });
+    expect(updateResponse.status).toBe(200);
+
+    const clearResponse = await exports.default.fetch(`http://localhost${reactionUrl}`, {
+      method: "PUT",
+      headers: { ...(await ownerHeaders()), "Content-Type": "application/json" },
+      body: JSON.stringify({ reaction: null }),
+    });
+    expect(clearResponse.status).toBe(200);
+    const cleared = await (await getMessages(deviceId)).json() as {
+      messages: Array<{ reaction: string | null }>;
+    };
+    expect(cleared.messages[0].reaction).toBeNull();
+
+    const invalidResponse = await exports.default.fetch(`http://localhost${reactionUrl}`, {
+      method: "PUT",
+      headers: { ...(await ownerHeaders()), "Content-Type": "application/json" },
+      body: JSON.stringify({ reaction: "custom-script" }),
+    });
+    expect(invalidResponse.status).toBe(400);
+  }, 10000);
+
   it("replays pending messages when the device reconnects", async () => {
     await seedOwner();
     const deviceId = `replay-${crypto.randomUUID()}`;
