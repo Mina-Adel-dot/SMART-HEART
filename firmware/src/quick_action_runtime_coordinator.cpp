@@ -14,10 +14,12 @@ QuickActionRuntimeCoordinator::QuickActionRuntimeCoordinator(
       outbox_(outbox),
       pendingAction_(ui::QuickActionItem::None),
       lastDispatchAtMs_(0),
-      dispatchAttempted_(false) {}
+      dispatchAttempted_(false),
+      lastActionAttemptAtMs_(0),
+      actionAttempted_(false) {}
 
 QuickActionRuntimeStatus
-QuickActionRuntimeCoordinator::processPendingUiAction() {
+QuickActionRuntimeCoordinator::processPendingUiAction(std::uint32_t nowMs) {
     if (pendingAction_ == ui::QuickActionItem::None) {
         pendingAction_ = uiSession_.takeQuickAction();
     }
@@ -25,6 +27,13 @@ QuickActionRuntimeCoordinator::processPendingUiAction() {
     if (action == ui::QuickActionItem::None) {
         return QuickActionRuntimeStatus::NoAction;
     }
+
+    constexpr std::uint32_t kMetadataRetryIntervalMs = 1000;
+    if (actionAttempted_ && nowMs - lastActionAttemptAtMs_ < kMetadataRetryIntervalMs) {
+        return QuickActionRuntimeStatus::MetadataRetryDeferred;
+    }
+    actionAttempted_ = true;
+    lastActionAttemptAtMs_ = nowMs;
 
     const char* const actionId = ui::quickActionIdFor(action);
     if (actionId == nullptr) {
@@ -41,6 +50,7 @@ QuickActionRuntimeCoordinator::processPendingUiAction() {
         return QuickActionRuntimeStatus::QueueRejected;
     }
     pendingAction_ = ui::QuickActionItem::None;
+    actionAttempted_ = false;
     return QuickActionRuntimeStatus::Enqueued;
 }
 
