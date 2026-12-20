@@ -48,10 +48,12 @@ UiSnapshot UiViewModel::build(const core::MessageArchive& archive,
         unread > std::numeric_limits<std::uint16_t>::max()
             ? std::numeric_limits<std::uint16_t>::max() : unread);
 
-    snapshot.quickActionLabels[0] = span("I LOVE YOU", 10);
-    snapshot.quickActionLabels[1] = span("MISS YOU", 8);
+    // Keep labels aligned with the Cloud quick-action catalog v1.
+    snapshot.quickActionLabels[0] = span("THINKING OF YOU", 15);
+    snapshot.quickActionLabels[1] = span("I MISS YOU", 10);
     snapshot.quickActionLabels[2] = span("THANK YOU", 10);
-    snapshot.quickActionLabels[3] = span("SEND A HEART", 12);
+    snapshot.quickActionLabels[3] = span("GOOD NIGHT", 10);
+    snapshot.quickActionLabels[4] = span("MESSAGE ME", 10);
     return snapshot;
 }
 
