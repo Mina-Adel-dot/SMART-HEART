@@ -1,0 +1,65 @@
+#include "smart_heart/ui_view_model.hpp"
+
+#include <cassert>
+#include <cstring>
+
+using namespace smart_heart;
+
+namespace {
+
+core::Message makeMessage(const char* id, const char* content,
+                          core::DeliveryState delivery) {
+    core::Message message;
+    message.eventId = id;
+    message.deviceId = "device-001";
+    message.messageId = id;
+    message.createdAt = "2026-12-20T10:00:00Z";
+    message.sender = "owner";
+    message.content = content;
+    message.delivery = delivery;
+    return message;
+}
+
+}  // namespace
+
+int main() {
+    ui::UiViewModel viewModel;
+    core::MessageArchive archive;
+    core::LightingConfig lighting;
+    lighting.brightnessPercent = 73;
+
+    ui::UiSnapshot empty = viewModel.build(archive, lighting, false,
+                                            {"12:34", 5});
+    assert(!empty.hasLatestMessage);
+    assert(empty.latestMessage.data == nullptr);
+    assert(empty.unreadCount == 0);
+    assert(!empty.isConnected);
+    assert(std::strcmp(empty.connectionText.data, "OFFLINE") == 0);
+    assert(empty.brightnessPercent == 73);
+    assert(std::strcmp(empty.quickActionLabels[0].data, "I LOVE YOU") == 0);
+
+    assert(archive.insert(makeMessage("00000000-0000-4000-8000-000000000001", "First memory",
+                                      core::DeliveryState::Pending)) ==
+           core::ArchiveInsertResult::Inserted);
+    assert(archive.insert(makeMessage("00000000-0000-4000-8000-000000000002", "Latest memory",
+                                      core::DeliveryState::Delivered)) ==
+           core::ArchiveInsertResult::Inserted);
+
+    ui::UiSnapshot populated = viewModel.build(archive, lighting, true,
+                                                 {"08:45", 5});
+    assert(populated.hasLatestMessage);
+    assert(populated.latestMessage.length == 13);
+    assert(std::strncmp(populated.latestMessage.data, "Latest memory", 13) == 0);
+    assert(populated.unreadCount == 2);
+    assert(populated.isConnected);
+    assert(std::strcmp(populated.connectionText.data, "ONLINE") == 0);
+    assert(std::strcmp(populated.clockText.data, "08:45") == 0);
+
+    assert(archive.markRead("00000000-0000-4000-8000-000000000001"));
+    ui::UiSnapshot read = viewModel.build(archive, lighting, true,
+                                           {"08:46", 5});
+    assert(read.unreadCount == 1);
+    assert(std::strncmp(read.latestMessage.data, "Latest memory", 13) == 0);
+
+    return 0;
+}
