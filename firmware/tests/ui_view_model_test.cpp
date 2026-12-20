@@ -73,5 +73,23 @@ int main() {
     assert(read.unreadCount == 1);
     assert(std::strncmp(read.latestMessage.data, "Third memory", 12) == 0);
 
+
+    core::MessageArchive longArchive;
+    core::Message longMessage = makeMessage(
+        "00000000-0000-4000-8000-000000000004", "short", core::DeliveryState::Delivered);
+    longMessage.sender = "a-very-long-sender-name-for-preview";
+    longMessage.content = std::string(21, 'x');
+    for (int index = 0; index < 12; ++index) {
+        longMessage.content += "\\xC3\\xA9";
+    }
+    assert(longArchive.insert(longMessage) == core::ArchiveInsertResult::Inserted);
+    ui::UiSnapshot bounded = viewModel.build(
+        longArchive, lighting, false, {"08:47", 5});
+    assert(bounded.inboxSenders[0].length == 18);
+    assert(bounded.inboxContents[0].length == 43);
+    // The preview ends before the next UTF-8 lead byte, never mid-codepoint.
+    assert(static_cast<unsigned char>(bounded.inboxContents[0].data[42]) == 0xA9);
+    assert(static_cast<unsigned char>(bounded.inboxContents[0].data[43]) == 0xC3);
+
     return 0;
 }
