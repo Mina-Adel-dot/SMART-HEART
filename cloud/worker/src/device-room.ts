@@ -179,7 +179,7 @@ export class DeviceRoom {
     }
 
     if (url.pathname.endsWith("/ws")) {
-      return this.handleWebSocket(request, deviceId, role);
+      return await this.handleWebSocket(request, deviceId, role);
     }
 
     if (request.method === "POST" && url.pathname.endsWith("/messages")) {
@@ -315,7 +315,7 @@ export class DeviceRoom {
     return json({ command, queued: true }, 201);
   }
 
-  private handleWebSocket(request: Request, deviceId: string, role: string): Response {
+  private async handleWebSocket(request: Request, deviceId: string, role: string): Promise<Response> {
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
       return json({ error: "websocket_upgrade_required" }, 426);
     }
@@ -353,6 +353,29 @@ export class DeviceRoom {
             sender: command.sender ?? undefined,
             content: command.content,
             delivery: "pending",
+          },
+        }));
+      }
+
+      // Configuration is a durable desired state, not a one-shot event.
+      // Every authenticated reconnect receives the latest committed version,
+      // even if the original live push happened while the device was offline.
+      const configuration = await this.env.DB.prepare(
+        `SELECT version, config_json AS configJson, updated_at AS updatedAt
+         FROM device_configurations WHERE device_id = ? LIMIT 1`,
+      ).bind(deviceId).first<{
+        version: number;
+        configJson: string;
+        updatedAt: string;
+      }>();
+      if (configuration) {
+        server.send(JSON.stringify({
+          type: "command.config",
+          payload: {
+            schemaVersion: 1,
+            version: configuration.version,
+            updatedAt: configuration.updatedAt,
+            config: JSON.parse(configuration.configJson),
           },
         }));
       }
