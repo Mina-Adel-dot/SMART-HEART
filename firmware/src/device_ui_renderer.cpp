@@ -1,0 +1,159 @@
+#include "smart_heart/device_ui_renderer.hpp"
+
+namespace smart_heart {
+namespace ui {
+namespace {
+
+TextSpan literal(const char* value, std::uint16_t length) {
+    TextSpan span;
+    span.data = value;
+    span.length = length;
+    return span;
+}
+
+TextSpan safeText(TextSpan value, TextSpan fallback) {
+    return value.data != nullptr && value.length > 0 ? value : fallback;
+}
+
+void drawLabel(IDisplaySurface& display, std::int16_t x, std::int16_t y,
+               const char* value, std::uint16_t length,
+               std::uint16_t tint = color::kText, std::uint8_t scale = 1) {
+    display.drawText(x, y, literal(value, length), tint, scale);
+}
+
+}  // namespace
+
+TextSpan DeviceUiRenderer::screenTitle(Screen screen) {
+    switch (screen) {
+        case Screen::Inbox: return literal("INBOX", 5);
+        case Screen::QuickActions: return literal("QUICK ACTIONS", 13);
+        case Screen::Lighting: return literal("LIGHTING STUDIO", 15);
+        case Screen::More: return literal("DEVICE", 6);
+        case Screen::Home:
+        default: return literal("SMART HEART", 11);
+    }
+}
+
+void DeviceUiRenderer::drawHeader(Screen screen, const UiSnapshot& snapshot,
+                                  IDisplaySurface& display) {
+    const ScreenLayout layout = makeScreenLayout();
+    display.fillRect(layout.header, color::kSurface);
+    display.drawText(10, 9, screenTitle(screen), color::kText, 1);
+
+    const TextSpan clock = safeText(snapshot.clockText, literal("--:--", 5));
+    display.drawText(206, 9, clock, color::kMuted, 1);
+    const std::uint16_t statusColor = snapshot.isConnected
+        ? color::kSuccess : color::kWarning;
+    display.fillRect({292, 10, 8, 8}, statusColor);
+    const TextSpan status = safeText(snapshot.connectionText,
+        snapshot.isConnected ? literal("ONLINE", 6) : literal("OFFLINE", 7));
+    display.drawText(264, 21, status, color::kMuted, 1);
+}
+
+void DeviceUiRenderer::drawNavigation(NavigationItem active,
+                                      IDisplaySurface& display) {
+    const ScreenLayout layout = makeScreenLayout();
+    display.fillRect(layout.navigation, color::kSurface);
+    const char* labels[4] = {"INBOX", "ACTIONS", "LIGHT", "MORE"};
+    const std::uint16_t lengths[4] = {5, 7, 5, 4};
+    for (std::uint8_t i = 0; i < 4; ++i) {
+        const bool selected = static_cast<std::uint8_t>(active) ==
+            static_cast<std::uint8_t>(i + 1);
+        const Rect& item = layout.navigationItems[i];
+        if (selected) {
+            display.fillRect({static_cast<std::int16_t>(item.x + 4),
+                              static_cast<std::int16_t>(item.y + 4),
+                              static_cast<std::int16_t>(item.width - 8), 40},
+                             color::kSurfaceRaised);
+        }
+        drawLabel(display, static_cast<std::int16_t>(item.x + 12),
+                  static_cast<std::int16_t>(item.y + 20), labels[i], lengths[i],
+                  selected ? color::kAccent : color::kMuted);
+    }
+}
+
+void DeviceUiRenderer::drawContent(Screen screen, const UiSnapshot& snapshot,
+                                   IDisplaySurface& display) {
+    const ScreenLayout layout = makeScreenLayout();
+    const Rect& area = layout.content;
+    display.fillRect(area, color::kBackground);
+
+    switch (screen) {
+        case Screen::Home: {
+            drawLabel(display, 18, 54, "A LITTLE MEMORY, ALWAYS CLOSE", 29,
+                      color::kMuted);
+            if (snapshot.hasLatestMessage) {
+                drawLabel(display, 18, 88, "LATEST MESSAGE", 14, color::kAccent);
+                display.drawText(18, 112, safeText(snapshot.latestMessage, literal("No message available.", 21)), color::kText, 1);
+            } else {
+                drawLabel(display, 18, 100, "Your memories will appear here.", 31);
+            }
+            drawLabel(display, 18, 160, "UNREAD", 6, color::kMuted);
+            display.drawText(78, 160,
+                literal(snapshot.unreadCount == 0 ? "0" : "NEW", 
+                        snapshot.unreadCount == 0 ? 1 : 3),
+                color::kAccent, 1);
+            break;
+        }
+        case Screen::Inbox:
+            drawLabel(display, 18, 52, "YOUR MESSAGES", 13, color::kAccent);
+            if (snapshot.hasLatestMessage) {
+                display.drawText(18, 82, safeText(snapshot.latestMessage, literal("No message available.", 21)), color::kText, 1);
+            } else {
+                drawLabel(display, 18, 96, "No messages yet.", 16, color::kMuted);
+            }
+            drawLabel(display, 18, 158, "Messages stay on this device when offline.", 42,
+                      color::kMuted);
+            break;
+        case Screen::QuickActions:
+            for (std::uint8_t i = 0; i < 4; ++i) {
+                const std::int16_t x = static_cast<std::int16_t>(18 + (i % 2) * 142);
+                const std::int16_t y = static_cast<std::int16_t>(52 + (i / 2) * 62);
+                display.fillRect({x, y, 132, 52}, color::kSurface);
+                const TextSpan label = safeText(snapshot.quickActionLabels[i],
+                    literal("SEND A HEART", 12));
+                display.drawText(static_cast<std::int16_t>(x + 10),
+                                 static_cast<std::int16_t>(y + 21), label,
+                                 color::kText, 1);
+            }
+            break;
+        case Screen::Lighting: {
+            drawLabel(display, 18, 56, "BRIGHTNESS", 10, color::kAccent);
+            display.fillRect({18, 94, 284, 14}, color::kTrack);
+            const std::uint8_t bounded = snapshot.brightnessPercent > 100
+                ? 100 : snapshot.brightnessPercent;
+            const std::int16_t width = static_cast<std::int16_t>(
+                (284U * bounded) / 100U);
+            if (width > 0) {
+                display.fillRect({18, 94, width, 14}, color::kAccent);
+            }
+            drawLabel(display, 18, 128, "PREVIEW", 7, color::kMuted);
+            drawLabel(display, 18, 154, "Choose a preset in the companion app.", 37);
+            break;
+        }
+        case Screen::More:
+        default:
+            drawLabel(display, 18, 54, "DEVICE HEALTH", 13, color::kAccent);
+            drawLabel(display, 18, 88, "Connection", 10, color::kMuted);
+            display.drawText(126, 88,
+                snapshot.isConnected ? literal("ONLINE", 6) : literal("OFFLINE", 7),
+                snapshot.isConnected ? color::kSuccess : color::kWarning, 1);
+            drawLabel(display, 18, 120, "Privacy", 7, color::kMuted);
+            drawLabel(display, 126, 120, "PIN protected", 13, color::kText);
+            drawLabel(display, 18, 152, "Settings managed remotely", 25, color::kMuted);
+            break;
+    }
+}
+
+void DeviceUiRenderer::render(const NavigationState& navigation,
+                             const UiSnapshot& snapshot,
+                             IDisplaySurface& display) const {
+    display.beginFrame(color::kBackground);
+    drawHeader(navigation.currentScreen(), snapshot, display);
+    drawContent(navigation.currentScreen(), snapshot, display);
+    drawNavigation(navigation.activeNavigationItem(), display);
+    display.endFrame();
+}
+
+}  // namespace ui
+}  // namespace smart_heart

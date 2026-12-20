@@ -37,7 +37,9 @@ The transport adapter is a compile-time integration slice, not a connected produ
 - Four navigation targets (Inbox, Quick Actions, Lighting, More) each meet the 36 px minimum touch-target rule.
 - Platform-independent navigation state tracks the active screen and selected navigation item, with safe no-op behavior for invalid/repeated selections and a Home return action.
 - Native tests cover layout geometry, touch targets, hit-testing, navigation transitions, active-tab state, and Home return behavior.
-- This is the UI geometry and navigation-state foundation only. It does not claim that the TFT driver, XPT2046 calibration, rendering, or physical touch integration is complete.
+- Added a hardware-independent screen renderer and display-surface interface for Home, Inbox, Quick Actions, Lighting, and More. The renderer uses bounded 320×240 geometry and fixed-size view data; no framebuffer or hardware-specific library is required.
+- Native fake-display tests cover frame lifecycle and each screen composition, including brightness clamping.
+- This remains a rendering core only. The TFT driver, XPT2046 calibration, physical touch integration, and runtime wiring are not complete.
 
 ## Planned modules
 
@@ -46,7 +48,7 @@ The transport adapter is a compile-time integration slice, not a connected produ
 - RGB hardware output adapter with non-blocking animation
 - Wi-Fi provisioning and reconnect manager
 - authenticated Cloud acceptance-frame validation and command acknowledgement integration
-- landscape display driver and partial-render UI engine
+- concrete landscape display driver and partial-render adapter over the hardware-independent renderer
 - touch input abstraction with rotation-aware coordinate transformation and calibration
 - HOME / INBOX / QUICK ACTIONS / LIGHTING / TIMELINE screens
 - bounded media downloader and SD archive
