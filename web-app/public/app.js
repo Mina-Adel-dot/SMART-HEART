@@ -98,7 +98,7 @@ function renderCapsules(){
     heading.append(title,status);
     const meta=document.createElement("p");
     meta.className="muted tiny";
-    meta.textContent=(capsule.status==="unlocked"?"Opened ":"Opens ")+time(capsule.unlockedAt||capsule.unlockAt);
+    meta.textContent=(capsule.status==="unlocked"?"Unlocked on ":"Opens ")+time(capsule.unlockAt);
     card.append(heading,meta);
     if(capsule.status==="unlocked"){
       const content=document.createElement("p");
@@ -115,12 +115,13 @@ function renderCapsules(){
   }
 }
 async function loadCapsules(){
-  if(!state.selected){state.capsules=[];renderCapsules();$("create-capsule").disabled=true;return}
+  const selected=state.selected;
+  if(!selected){state.capsules=[];renderCapsules();$("create-capsule").disabled=true;return}
   try{
-    const data=await api("/api/v1/devices/"+encodeURIComponent(state.selected)+"/time-capsules");
-    if(state.selected!==null){state.capsules=data.capsules||[];renderCapsules();$("create-capsule").disabled=false;}
+    const data=await api("/api/v1/devices/"+encodeURIComponent(selected)+"/time-capsules");
+    if(state.selected===selected){state.capsules=data.capsules||[];renderCapsules();$("create-capsule").disabled=false;}
   }catch(error){
-    $("capsules").textContent="Could not load time capsules: "+error.message;
+    if(state.selected===selected)$("capsules").textContent="Could not load time capsules: "+error.message;
   }
 }
 function closeSocket(){if(state.socket){state.socket.close();state.socket=null}}
