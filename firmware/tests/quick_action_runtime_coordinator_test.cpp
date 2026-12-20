@@ -142,7 +142,7 @@ int main() {
     assert(transport.sendCount == 1);
     assert(outbox.acknowledgeAccepted(
         "123e4567-e89b-12d3-a456-426614174099") ==
-        core::QuickActionQueueStatus::NotFound);
+        core::QuickActionQueueStatus::Duplicate);
     assert(queue.size() == 1);
     assert(outbox.acknowledgeAccepted(pending.eventId) ==
            core::QuickActionQueueStatus::Ok);
