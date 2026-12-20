@@ -42,15 +42,25 @@ int main() {
     assert(archive.insert(makeMessage("00000000-0000-4000-8000-000000000001", "First memory",
                                       core::DeliveryState::Pending)) ==
            core::ArchiveInsertResult::Inserted);
-    assert(archive.insert(makeMessage("00000000-0000-4000-8000-000000000002", "Latest memory",
+    assert(archive.insert(makeMessage("00000000-0000-4000-8000-000000000002", "Second memory",
                                       core::DeliveryState::Delivered)) ==
+           core::ArchiveInsertResult::Inserted);
+    assert(archive.insert(makeMessage("00000000-0000-4000-8000-000000000003", "Third memory",
+                                      core::DeliveryState::Read)) ==
            core::ArchiveInsertResult::Inserted);
 
     ui::UiSnapshot populated = viewModel.build(archive, lighting, true,
                                                  {"08:45", 5});
     assert(populated.hasLatestMessage);
-    assert(populated.latestMessage.length == 13);
-    assert(std::strncmp(populated.latestMessage.data, "Latest memory", 13) == 0);
+    assert(populated.latestMessage.length == 12);
+    assert(std::strncmp(populated.latestMessage.data, "Third memory", 12) == 0);
+    assert(populated.inboxCount == 3);
+    assert(std::strncmp(populated.inboxSenders[0].data, "owner", 5) == 0);
+    assert(std::strncmp(populated.inboxContents[0].data, "Third memory", 12) == 0);
+    assert(std::strncmp(populated.inboxDates[0].data, "2026-12-20", 10) == 0);
+    assert(!populated.inboxUnread[0]);
+    assert(populated.inboxUnread[1]);
+    assert(populated.inboxUnread[2]);
     assert(populated.unreadCount == 2);
     assert(populated.isConnected);
     assert(std::strcmp(populated.connectionText.data, "ONLINE") == 0);
@@ -61,7 +71,7 @@ int main() {
     ui::UiSnapshot read = viewModel.build(archive, lighting, true,
                                            {"08:46", 5});
     assert(read.unreadCount == 1);
-    assert(std::strncmp(read.latestMessage.data, "Latest memory", 13) == 0);
+    assert(std::strncmp(read.latestMessage.data, "Third memory", 12) == 0);
 
     return 0;
 }
