@@ -1,0 +1,32 @@
+# Device Provisioning and Credential-at-Rest Gate
+
+## Why network activation is currently disabled
+
+The Cloud device endpoint requires four runtime values: Wi-Fi credentials, device ID, the one-time-issued device bearer credential, and a trusted Cloud CA certificate. The WebSocket transport already enforces TLS certificate validation and Bearer authentication, but the firmware has no approved secure provisioning source for these values.
+
+Writing the device token or Wi-Fi password into source code, PlatformIO build flags, Serial logs, or ordinary unencrypted Preferences NVS would expose long-lived secrets. This repository intentionally does none of those things.
+
+## Required security properties
+
+- The device credential must be stored as a secret and never logged or returned after provisioning.
+- Wi-Fi credentials must survive reboot without being exposed in plaintext flash.
+- The Cloud host and CA trust anchor must be integrity-protected; no insecure TLS fallback is allowed.
+- Credential rotation must replace the stored credential and close the old authenticated socket.
+- Provisioning failure must leave networking disabled rather than silently using defaults.
+- Factory reset and credential recovery must be explicit, documented operations that do not erase the message archive unintentionally.
+
+## Candidate implementation paths
+
+1. **ESP-IDF NVS encryption plus Flash Encryption and Secure Boot.** This can protect NVS credentials at rest, but key provisioning and eFuse configuration are device-lifecycle operations. Enabling them can be irreversible and can affect recovery and future flashing. Do not run these operations without an owner-approved, board-specific procedure and recovery image.
+2. **External secure element.** This offers a separate protected key store but requires additional hardware, cost, wiring, and integration; it conflicts with the current zero-cost constraint unless hardware is already available.
+3. **Volatile-only provisioning.** Credentials can be injected into RAM for a one-session bench test, but the device cannot reconnect after reboot. This is not a production provisioning solution and must not be mistaken for persistent pairing.
+
+## Release gate
+
+Do not call WiFi.begin or Esp32WebSocketTransport.begin until a concrete credential provider passes tests for authenticated provisioning, encrypted-at-rest storage, corruption handling, rotation, and reset/recovery. Do not enable eFuse security settings, erase flash, or flash a provisioning build without explicit owner approval.
+
+## Existing safeguards
+
+- DeviceConnectionConfig validates the HTTPS host, fixed TLS port, device ID, 64-character lowercase hex token, and certificate PEM markers.
+- Esp32WebSocketTransport uses beginSslWithCA, Bearer authorization, bounded text frames, heartbeat, and reconnect behavior.
+- DeviceProtocolDispatcher accepts quick-action queue deletion only after a strictly validated Cloud acceptance frame with a matching event ID.
