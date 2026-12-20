@@ -5,7 +5,8 @@ namespace ui {
 
 DeviceUiSession::DeviceUiSession(std::uint32_t touchDebounceMs)
     : touchNavigation_(touchDebounceMs),
-      lastLogicalPoint_{0, 0} {}
+      lastLogicalPoint_{0, 0},
+      pendingQuickAction_(QuickActionItem::None) {}
 
 bool DeviceUiSession::updateTouch(bool pressed, const RawTouchPoint& raw,
                                   const TouchCalibration& calibration,
@@ -24,7 +25,15 @@ bool DeviceUiSession::updateTouch(bool pressed, const RawTouchPoint& raw,
     }
 
     lastLogicalPoint_ = mapped;
-    return touchNavigation_.update(true, mapped, nowMs, navigation_);
+    const bool wasPressed = touchNavigation_.isPressed();
+    const bool screenChanged = touchNavigation_.update(
+        true, mapped, nowMs, navigation_);
+    if (!wasPressed && touchNavigation_.isPressed() &&
+        navigation_.currentScreen() == Screen::QuickActions) {
+        const QuickActionItem action = hitTestQuickAction(makeScreenLayout(), mapped);
+        if (action != QuickActionItem::None) pendingQuickAction_ = action;
+    }
+    return screenChanged;
 }
 
 void DeviceUiSession::render(const core::MessageArchive& archive,
@@ -34,6 +43,12 @@ void DeviceUiSession::render(const core::MessageArchive& archive,
     const UiSnapshot snapshot = viewModel_.build(
         archive, lighting, connected, clockText);
     renderer_.render(navigation_, snapshot, display);
+}
+
+QuickActionItem DeviceUiSession::takeQuickAction() {
+    const QuickActionItem action = pendingQuickAction_;
+    pendingQuickAction_ = QuickActionItem::None;
+    return action;
 }
 
 NavigationState& DeviceUiSession::navigation() {
