@@ -128,6 +128,12 @@ export class DeviceRoom {
       ON messages(created_at DESC);
       CREATE UNIQUE INDEX IF NOT EXISTS idx_messages_idempotency
       ON messages(device_id, idempotency_key);
+      CREATE TABLE IF NOT EXISTS device_configuration (
+        device_id TEXT PRIMARY KEY,
+        version INTEGER NOT NULL CHECK (version >= 1),
+        updated_at TEXT NOT NULL,
+        config_json TEXT NOT NULL
+      );
     `);
   }
 
@@ -164,6 +170,43 @@ export class DeviceRoom {
           !("config" in payload)) {
         return json({ error: "invalid_configuration_command" }, 400);
       }
+      const command = payload as {
+        schemaVersion: number;
+        version: number;
+        updatedAt: string;
+        config: unknown;
+      };
+      const configJson = JSON.stringify(command.config);
+      const existing = this.state.storage.sql
+        .exec<{ version: number; configJson: string }>(
+          `SELECT version, config_json AS configJson
+           FROM device_configuration WHERE device_id = ? LIMIT 1`,
+          deviceId,
+        )
+        .toArray()[0];
+      if (existing && command.version < existing.version) {
+        return json({ error: "stale_configuration" }, 409);
+      }
+      if (existing && command.version === existing.version &&
+          configJson !== existing.configJson) {
+        return json({ error: "configuration_version_conflict" }, 409);
+      }
+      if (!existing || command.version > existing.version) {
+        this.state.storage.sql.exec(
+          `INSERT INTO device_configuration (device_id, version, updated_at, config_json)
+           VALUES (?, ?, ?, ?)
+           ON CONFLICT(device_id) DO UPDATE SET
+             version = excluded.version,
+             updated_at = excluded.updated_at,
+             config_json = excluded.config_json
+           WHERE excluded.version > device_configuration.version`,
+          deviceId,
+          command.version,
+          command.updatedAt,
+          configJson,
+        );
+      }
+
       const sockets = this.state.getWebSockets("device");
       const frame = JSON.stringify({ type: "command.config", payload });
       let sent = 0;
@@ -179,7 +222,7 @@ export class DeviceRoom {
     }
 
     if (url.pathname.endsWith("/ws")) {
-      return await this.handleWebSocket(request, deviceId, role);
+      return this.handleWebSocket(request, deviceId, role);
     }
 
     if (request.method === "POST" && url.pathname.endsWith("/messages")) {
@@ -315,7 +358,7 @@ export class DeviceRoom {
     return json({ command, queued: true }, 201);
   }
 
-  private async handleWebSocket(request: Request, deviceId: string, role: string): Promise<Response> {
+  private handleWebSocket(request: Request, deviceId: string, role: string): Response {
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
       return json({ error: "websocket_upgrade_required" }, 426);
     }
@@ -357,17 +400,16 @@ export class DeviceRoom {
         }));
       }
 
-      // Configuration is a durable desired state, not a one-shot event.
-      // Every authenticated reconnect receives the latest committed version,
-      // even if the original live push happened while the device was offline.
-      const configuration = await this.env.DB.prepare(
-        `SELECT version, config_json AS configJson, updated_at AS updatedAt
-         FROM device_configurations WHERE device_id = ? LIMIT 1`,
-      ).bind(deviceId).first<{
-        version: number;
-        configJson: string;
-        updatedAt: string;
-      }>();
+      // Configuration is a durable desired state in this room, not a
+      // one-shot socket event. The Worker writes it here before attempting
+      // live delivery, so reconnects always receive the latest committed version.
+      const configuration = this.state.storage.sql
+        .exec<{ version: number; configJson: string; updatedAt: string }>(
+          `SELECT version, config_json AS configJson, updated_at AS updatedAt
+           FROM device_configuration WHERE device_id = ? LIMIT 1`,
+          deviceId,
+        )
+        .toArray()[0];
       if (configuration) {
         server.send(JSON.stringify({
           type: "command.config",
