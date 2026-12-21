@@ -79,7 +79,13 @@ export async function seedDevice(deviceId: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(credential));
   const credentialHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
   await env.DB.prepare(
-    "INSERT OR REPLACE INTO devices (id, owner_id, display_name, credential_hash, created_at) VALUES (?, 1, ?, ?, ?)",
+    `INSERT INTO devices (id, owner_id, display_name, credential_hash, created_at)
+     VALUES (?, 1, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET
+       owner_id = excluded.owner_id,
+       display_name = excluded.display_name,
+       credential_hash = excluded.credential_hash,
+       revoked_at = NULL`,
   ).bind(deviceId, "Test SMART HEART", credentialHash, new Date().toISOString()).run();
   return credential;
 }
