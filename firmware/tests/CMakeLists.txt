@@ -297,3 +297,14 @@ target_include_directories(connection_provisioning_test PRIVATE ../include)
 target_compile_features(connection_provisioning_test PRIVATE cxx_std_11)
 target_compile_options(connection_provisioning_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
 add_test(NAME connection_provisioning COMMAND connection_provisioning_test)
+
+add_executable(provisioning_frame_codec_test
+    provisioning_frame_codec_test.cpp
+    ../src/provisioning_frame_codec.cpp
+    ../src/device_connection_config.cpp
+)
+target_include_directories(provisioning_frame_codec_test PRIVATE ../include)
+target_compile_features(provisioning_frame_codec_test PRIVATE cxx_std_11)
+target_compile_options(provisioning_frame_codec_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+add_test(NAME provisioning_frame_codec COMMAND provisioning_frame_codec_test)
+
