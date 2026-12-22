@@ -145,7 +145,7 @@ ConnectionReadinessStatus evaluateConnectionReadiness(
     const DeviceConnectionConfig& config,
     ConnectionStorageStatus storageStatus,
     SecurityLifecycleStatus lifecycleStatus) {
-    if (storageStatus != ConnectionStorageStatus::AuthenticatedReady) {
+    if (storageStatus != ConnectionStorageStatus::ProtectedReady) {
         return ConnectionReadinessStatus::StorageNotReady;
     }
     if (lifecycleStatus != SecurityLifecycleStatus::Verified) {
