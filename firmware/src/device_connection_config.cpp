@@ -82,6 +82,36 @@ bool hasCaCertificate(const std::string& pem) {
     return certificateCount > 0;
 }
 
+
+bool isValidWifiSsid(const std::string& ssid) {
+    if (ssid.empty() || ssid.size() > 32) return false;
+    for (std::size_t i = 0; i < ssid.size(); ++i) {
+        const unsigned char value = static_cast<unsigned char>(ssid[i]);
+        if (value < 0x20U || value == 0x7FU) return false;
+    }
+    return true;
+}
+
+bool isValidWifiPassword(const std::string& password) {
+    if (password.size() == 64) {
+        for (std::size_t i = 0; i < password.size(); ++i) {
+            const char value = password[i];
+            const bool hex = (value >= '0' && value <= '9') ||
+                (value >= 'a' && value <= 'f') ||
+                (value >= 'A' && value <= 'F');
+            if (!hex) return false;
+        }
+        return true;
+    }
+
+    if (password.size() < 8 || password.size() > 63) return false;
+    for (std::size_t i = 0; i < password.size(); ++i) {
+        const unsigned char value = static_cast<unsigned char>(password[i]);
+        if (value < 0x20U || value > 0x7EU) return false;
+    }
+    return true;
+}
+
 bool isValidHost(const std::string& host) {
     if (host.empty() || host.size() > 253) return false;
     if (host.front() == '.' || host.back() == '.') return false;
@@ -131,7 +161,8 @@ bool isHexToken(const std::string& value) {
 }  // namespace
 
 bool DeviceConnectionConfig::isValid() const {
-    return isValidHost(host) && port == 443 &&
+    return isValidWifiSsid(wifiSsid) && isValidWifiPassword(wifiPassword) &&
+           isValidHost(host) && port == 443 &&
            isValidDeviceId(deviceId) && isHexToken(deviceToken) &&
            hasCaCertificate(rootCaPem);
 }
@@ -145,7 +176,7 @@ ConnectionReadinessStatus evaluateConnectionReadiness(
     const DeviceConnectionConfig& config,
     ConnectionStorageStatus storageStatus,
     SecurityLifecycleStatus lifecycleStatus) {
-    if (storageStatus != ConnectionStorageStatus::AuthenticatedReady) {
+    if (storageStatus != ConnectionStorageStatus::ProtectedReady) {
         return ConnectionReadinessStatus::StorageNotReady;
     }
     if (lifecycleStatus != SecurityLifecycleStatus::Verified) {

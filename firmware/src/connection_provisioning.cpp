@@ -7,7 +7,9 @@ namespace {
 bool sameConnectionConfig(
     const DeviceConnectionConfig& left,
     const DeviceConnectionConfig& right) {
-    return left.host == right.host &&
+    return left.wifiSsid == right.wifiSsid &&
+           left.wifiPassword == right.wifiPassword &&
+           left.host == right.host &&
            left.port == right.port &&
            left.deviceId == right.deviceId &&
            left.deviceToken == right.deviceToken &&
@@ -29,13 +31,13 @@ ConnectionProvisioningResult provisionDeviceConnection(
     }
 
     // The store contract requires atomic commit semantics. A backend must
-    // return AuthenticatedReady only after its protected write is committed.
-    if (store.save(candidate) != ConnectionStorageStatus::AuthenticatedReady) {
+    // return ProtectedReady only after its protected write is committed.
+    if (store.save(candidate) != ConnectionStorageStatus::ProtectedReady) {
         return ConnectionProvisioningResult::StorageWriteFailed;
     }
 
     DeviceConnectionConfig persisted;
-    if (store.load(persisted) != ConnectionStorageStatus::AuthenticatedReady) {
+    if (store.load(persisted) != ConnectionStorageStatus::ProtectedReady) {
         return ConnectionProvisioningResult::StorageReadbackFailed;
     }
     if (!persisted.isValid() || !sameConnectionConfig(candidate, persisted)) {
@@ -44,7 +46,7 @@ ConnectionProvisioningResult provisionDeviceConnection(
 
     if (evaluateConnectionReadiness(
             persisted,
-            ConnectionStorageStatus::AuthenticatedReady,
+            ConnectionStorageStatus::ProtectedReady,
             lifecycleStatus) != ConnectionReadinessStatus::Ready) {
         return ConnectionProvisioningResult::StorageReadbackFailed;
     }

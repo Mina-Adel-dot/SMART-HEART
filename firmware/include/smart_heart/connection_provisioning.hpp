@@ -5,9 +5,9 @@
 namespace smart_heart {
 namespace core {
 
-// A production implementation must use authenticated, encrypted-at-rest
-// storage and an atomic generation/commit strategy. Plain Preferences storage
-// must not implement this interface or report AuthenticatedReady.
+// A production implementation must use protected, encrypted-at-rest storage
+// and an atomic generation/commit strategy. Plain Preferences storage must
+// not implement this interface or report ProtectedReady.
 class IProtectedDeviceConnectionStore {
 public:
     virtual ~IProtectedDeviceConnectionStore() {}
@@ -26,7 +26,7 @@ enum class ConnectionProvisioningResult {
     StorageReadbackMismatch
 };
 
-// Coordinates validation, protected-store commit, authenticated readback,
+// Coordinates validation, protected-store commit, protected readback,
 // and the existing fail-closed readiness policy. This is not a USB/serial
 // provisioning transport and does not implement encryption or key management.
 ConnectionProvisioningResult provisionDeviceConnection(

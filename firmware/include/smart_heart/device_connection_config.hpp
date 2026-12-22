@@ -9,6 +9,8 @@ namespace core {
 // Runtime-only connection material. The device credential must be provisioned
 // out of band; never place it in source control or diagnostic output.
 struct DeviceConnectionConfig {
+    std::string wifiSsid;
+    std::string wifiPassword;
     std::string host;
     std::uint16_t port = 443;
     std::string deviceId;
@@ -20,9 +22,11 @@ struct DeviceConnectionConfig {
 };
 
 // These states are supplied by a future protected-store / hardware lifecycle
-// adapter. Ordinary Preferences storage must never report AuthenticatedReady.
+// adapter. Ordinary Preferences storage must never report ProtectedReady.
+// ProtectedReady denotes the configured device protection policy; it does not
+// imply AEAD or cryptographic authenticity of NVS records.
 enum class ConnectionStorageStatus {
-    AuthenticatedReady,
+    ProtectedReady,
     NotProvisioned,
     IntegrityFailure,
     UnsupportedSchema,

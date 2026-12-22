@@ -30,8 +30,8 @@ Not fully solved by encrypted NVS alone:
 
 ### 3.1 Protected storage
 
-Use ESP-IDF NVS encryption with a dedicated encrypted NVS partition for connection secrets, and enable the ESP32 flash-encryption lifecycle required to protect the NVS encryption key material at rest. Store the following as one versioned, integrity-checked record:
-- Wi-Fi SSID and password.
+Use ESP-IDF NVS encryption with a dedicated NVS partition for connection secrets, and enable the ESP32 Flash Encryption lifecycle required to protect the NVS encryption-key material at rest. For the fitted original ESP32, the HMAC-peripheral NVS key-protection route is unavailable; the built-in route requires the encrypted `nvs_keys` partition. NVS encryption uses XTS-AES for confidentiality, not AEAD. Store the following as one versioned, CRC-checked record (CRC detects accidental corruption; it is not a cryptographic MAC):
+- Wi-Fi SSID (1–32 bytes) and WPA2/WPA3 passphrase (8–63 printable ASCII bytes or a 64-character hexadecimal PSK).
 - Cloud host and fixed TLS port.
 - Device ID.
 - Per-device bearer token.
@@ -64,8 +64,8 @@ USB serial is a candidate transport, not a complete physical security boundary. 
 ### 3.3 Runtime gate
 
 Network manager startup must require all of the following:
-1. Protected storage reports ready and authenticated.
-2. Record schema and generation are valid.
+1. Protected storage reports `ProtectedReady` only after the approved encryption/lifecycle policy is verified.
+2. Wi-Fi SSID and password satisfy the supported bounds/format; record schema and generation are valid.
 3. Wi-Fi SSID/password and device token are present and pass strict bounds/format checks.
 4. Device ID is valid and matches the provisioned Cloud device record.
 5. Host is a valid DNS hostname, port is the approved TLS port, and the trust bundle is structurally valid.
@@ -86,20 +86,19 @@ If any condition fails, keep Wi-Fi and WSS disabled, retain local UI/storage fun
 ## 4. Required firmware interfaces
 
 Implement behind testable interfaces rather than coupling application code to Preferences:
-- `IProtectedConnectionStore::load(record)`
-- `IProtectedConnectionStore::stage(record)`
-- `IProtectedConnectionStore::activate(generation)`
-- `IProtectedConnectionStore::clearAfterExplicitReset()` (never called automatically)
+- `IProtectedDeviceConnectionStore::save(record)` — atomic generation commit; never returns `ProtectedReady` before commit completes.
+- `IProtectedDeviceConnectionStore::load(record)` — returns `ProtectedReady` only when the selected record is readable and its format/integrity checks pass.
+- An explicit reset/recovery operation must be implemented separately and must never run automatically.
 - `ProvisioningProtocol::handle(request)`
 - `ConnectionReadiness::evaluate(record, storageStatus, lifecycleStatus)`
 
-Production ESP32 implementation must use the approved encrypted partition and must fail closed if encryption/lifecycle state is not confirmed. Native tests should use a fake protected store only; a fake store must never be linked into the production firmware target.
+Production ESP32 implementation must use the approved encrypted NVS partition and must fail closed if encryption/lifecycle state is not confirmed. `ProtectedReady` is a policy state, not a claim that XTS-AES NVS records are cryptographically authenticated. Native tests should use a fake protected store only; a fake store must never be linked into the production firmware target.
 
 ## 5. Acceptance test matrix
 
 | Area | Required cases | Pass condition |
 |---|---|---|
-| Missing/corrupt store | no record, bad CRC/tag, wrong schema, truncated record | Wi-Fi/WSS remain disabled; no secret output |
+| Missing/corrupt store | no record, bad CRC, corrupt ciphertext, wrong schema, truncated record | Wi-Fi/WSS remain disabled; no secret output |
 | Validation | invalid host, wrong port, malformed token, empty SSID, oversized fields, malformed CA | request rejected before commit |
 | Atomic provisioning | power loss before stage, during stage, before activation, after activation | previous active generation remains recoverable or new complete generation is active; never mixed fields |
 | Confidentiality | inspect Serial logs, crash logs, build artifacts, ordinary NVS namespace | no Wi-Fi password or bearer token appears |
