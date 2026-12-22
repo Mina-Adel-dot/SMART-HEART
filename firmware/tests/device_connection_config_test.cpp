@@ -47,6 +47,10 @@ int main() {
     assert(!config.isValid());
     config = validConfig();
 
+    config.rootCaPem = std::string(4097, 'A');
+    assert(!config.isValid());
+    config = validConfig();
+
     config.wifiPassword = "short";
     assert(!config.isValid());
     config = validConfig();

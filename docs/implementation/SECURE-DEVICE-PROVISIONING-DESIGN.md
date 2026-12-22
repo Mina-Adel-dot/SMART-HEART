@@ -35,7 +35,7 @@ Use ESP-IDF NVS encryption with a dedicated NVS partition for connection secrets
 - Cloud host and fixed TLS port.
 - Device ID.
 - Per-device bearer token.
-- Root CA PEM / trust-anchor bundle and trust-bundle version.
+- Root CA PEM / trust-anchor bundle (maximum 4096 bytes) and trust-bundle version.
 - Record schema version and monotonically increasing provisioning generation.
 
 Do not place secrets in the existing ordinary Preferences namespaces. Keep non-secret UI settings and calibration data separate from connection secrets. Do not assume that merely placing a blob in NVS encrypts it.
@@ -93,6 +93,23 @@ Implement behind testable interfaces rather than coupling application code to Pr
 - `ConnectionReadiness::evaluate(record, storageStatus, lifecycleStatus)`
 
 Production ESP32 implementation must use the approved encrypted NVS partition and must fail closed if encryption/lifecycle state is not confirmed. `ProtectedReady` is a policy state, not a claim that XTS-AES NVS records are cryptographically authenticated. Native tests should use a fake protected store only; a fake store must never be linked into the production firmware target.
+
+## 4.1 Bounded provisioning frame codec
+
+The platform-independent codec now defines a version-1 binary request envelope:
+
+| Offset | Size | Meaning |
+|---:|---:|---|
+| 0 | 4 | ASCII magic `SHPR` |
+| 4 | 1 | Protocol version (`1`) |
+| 5 | 1 | Message type (`1`, provision record) |
+| 6 | 2 | Payload length, unsigned big-endian |
+| 8 | variable | Tagged fields |
+| end-4 | 4 | CRC32, big-endian, over header and payload |
+
+Each tagged field is `tag:u8, length:u16-be, value:length bytes`. Required tags are schema version, Wi-Fi SSID, Wi-Fi password, host, TLS port, device ID, device bearer token and root CA PEM. Duplicate, unknown, missing, truncated, oversized and unsupported fields are rejected. Decode is transactional: the caller's output configuration is changed only after the entire frame and resulting configuration pass validation.
+
+The frame ceiling is 8192 bytes; the root CA bundle ceiling is 4096 bytes. CRC32 detects accidental transmission corruption only. It does not authenticate the host, protect against malicious modification, or encrypt the payload. The transport must only accept frames while the user deliberately enters a physically present provisioning mode. The codec is not yet connected to USB serial, and no persistent store is invoked by decoding a frame.
 
 ## 5. Acceptance test matrix
 
