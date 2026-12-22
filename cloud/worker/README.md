@@ -60,6 +60,9 @@ The response contains a device ID and a random device credential exactly once. S
 - `GET /api/v1/auth/me` — verified owner identity.
 - `GET /api/v1/devices` — devices bound to the owner.
 - `POST /api/v1/devices` — provision a device; credential is returned once.
+- `GET|POST /api/v1/devices/{deviceId}/media` — owner-authorized private JPEG upload and metadata listing (requires private R2 binding and migration 0005).
+- `GET /api/v1/devices/{deviceId}/media/{mediaId}/preview` — owner-authorized private image preview.
+- `GET /api/devices/{deviceId}/media/{mediaId}/content` — device-credential-only private JPEG download; does not itself queue or acknowledge display.
 - `GET|POST /api/v1/devices/{deviceId}/messages` — owner-authorized message history/creation.
 - `PUT /api/v1/devices/{deviceId}/messages/{messageId}/reaction` — owner-authorized message reaction update/removal.
 - `GET|POST /api/v1/devices/{deviceId}/time-capsules` — owner-authorized sealed future memories; locked content is omitted from list responses.
@@ -81,3 +84,11 @@ The device WebSocket supports versioned message commands/ACKs, remote configurat
 ## Release gates
 
 The Worker is not production-released until the D1 migration is applied remotely, Access and secrets are configured, a real owner bootstrap and device provisioning are completed, and live authorization tests pass. Never commit secrets or claim the physical device is connected based only on Worker tests.
+
+## Private photo storage (implementation stage)
+
+Create a private Cloudflare R2 bucket named smart-heart-private-media in the same account as this Worker. The Worker binding is MEDIA_BUCKET; do not enable public access or expose object URLs. Apply migration 0005_device_media.sql to the intended D1 database before using the media routes.
+
+The dashboard normalizes selected browser photos to JPEG (maximum 4096 pixels on the longest edge and 10 MiB after conversion). The Worker checks JPEG markers and dimensions, calculates SHA-256, stores the object in the private bucket, and records metadata in D1. The device-only content route returns the JPEG only after validating the device bearer credential and device/media relationship.
+
+**Important:** this stage provides private upload, dashboard preview, and an authenticated device download endpoint. It does not yet queue media over WebSocket, implement device-side HTTP transfer/SD persistence/JPEG decoding, or acknowledge that a photo was displayed. The dashboard explicitly labels device delivery as pending. Do not treat this stage as end-to-end image delivery.
