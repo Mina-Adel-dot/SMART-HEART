@@ -19,8 +19,6 @@ namespace platform {
 class CydHardwareAdapter final : public ui::IDisplaySurface {
 public:
     CydHardwareAdapter();
-    ~CydHardwareAdapter() override;
-
     CydHardwareAdapter(const CydHardwareAdapter&) = delete;
     CydHardwareAdapter& operator=(const CydHardwareAdapter&) = delete;
 
@@ -50,10 +48,8 @@ private:
     static constexpr std::uint16_t kMinimumTouchPressure = 300;
 
     SPIClass spi_;
-    // Keep concrete pointer types so destruction invokes the correct
-    // derived destructors; Arduino_DataBus has no virtual destructor.
-    Arduino_HWSPI* bus_;
-    Arduino_ILI9341* display_;
+    Arduino_HWSPI bus_;
+    Arduino_ILI9341 display_;
     XPT2046_Touchscreen touch_;
     bool displayReady_;
     bool touchReady_;

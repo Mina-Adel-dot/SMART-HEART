@@ -1,6 +1,9 @@
 #pragma once
 
 #include "smart_heart/device_ui_renderer.hpp"
+#include "smart_heart/touch_coordinate_mapper.hpp"
+
+#include <XPT2046_Touchscreen.h>
 
 #include <Arduino_GFX_Library.h>
 #include <SPI.h>
@@ -14,13 +17,13 @@ namespace platform {
 class Esp32CydDisplaySurface : public ui::IDisplaySurface {
 public:
     Esp32CydDisplaySurface();
-    ~Esp32CydDisplaySurface() override;
-
     Esp32CydDisplaySurface(const Esp32CydDisplaySurface&) = delete;
     Esp32CydDisplaySurface& operator=(const Esp32CydDisplaySurface&) = delete;
 
     bool begin();
     bool isReady() const;
+    bool isTouchReady() const;
+    bool readTouch(ui::RawTouchPoint& point, std::uint16_t& pressure);
 
     void beginFrame(std::uint16_t background) override;
     void fillRect(const ui::Rect& rect, std::uint16_t color) override;
@@ -30,9 +33,11 @@ public:
 
 private:
     SPIClass spi_;
-    Arduino_DataBus* bus_;
-    Arduino_GFX* display_;
+    Arduino_HWSPI bus_;
+    Arduino_ILI9341 display_;
+    XPT2046_Touchscreen touch_;
     bool ready_;
+    bool touchReady_;
 };
 
 }  // namespace platform

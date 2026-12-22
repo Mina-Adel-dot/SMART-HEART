@@ -209,6 +209,25 @@ target_include_directories(touch_coordinate_mapper_test PRIVATE ../include)
 target_compile_features(touch_coordinate_mapper_test PRIVATE cxx_std_11)
 target_compile_options(touch_coordinate_mapper_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
 add_test(NAME touch_coordinate_mapper COMMAND touch_coordinate_mapper_test)
+add_executable(touch_calibration_wizard_test
+    touch_calibration_wizard_test.cpp
+    ../src/touch_calibration_wizard.cpp
+    ../src/touch_coordinate_mapper.cpp
+)
+target_include_directories(touch_calibration_wizard_test PRIVATE ../include)
+target_compile_features(touch_calibration_wizard_test PRIVATE cxx_std_11)
+target_compile_options(touch_calibration_wizard_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+add_test(NAME touch_calibration_wizard COMMAND touch_calibration_wizard_test)
+add_executable(touch_calibration_record_codec_test
+    touch_calibration_record_codec_test.cpp
+    ../src/touch_calibration_record_codec.cpp
+)
+target_include_directories(touch_calibration_record_codec_test PRIVATE ../include)
+target_compile_features(touch_calibration_record_codec_test PRIVATE cxx_std_11)
+target_compile_options(touch_calibration_record_codec_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+add_test(NAME touch_calibration_record_codec COMMAND touch_calibration_record_codec_test)
+
+
 
 add_executable(touch_navigation_controller_test
     touch_navigation_controller_test.cpp

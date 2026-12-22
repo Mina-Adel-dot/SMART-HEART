@@ -10,16 +10,11 @@ namespace platform {
 
 CydHardwareAdapter::CydHardwareAdapter()
     : spi_(HSPI),
-      bus_(nullptr),
-      display_(nullptr),
+      bus_(kTftDc, kTftCs, kTftSck, kTftMosi, kTftMiso, &spi_, true),
+      display_(&bus_, GFX_NOT_DEFINED, 1),
       touch_(kTouchCs, kTouchIrq),
       displayReady_(false),
       touchReady_(false) {}
-
-CydHardwareAdapter::~CydHardwareAdapter() {
-    delete display_;
-    delete bus_;
-}
 
 bool CydHardwareAdapter::beginDisplay() {
     if (displayReady_) return true;
@@ -33,21 +28,12 @@ bool CydHardwareAdapter::beginDisplay() {
     pinMode(kBacklight, OUTPUT);
     digitalWrite(kBacklight, LOW);
 
-    spi_.begin(kTftSck, kTftMiso, kTftMosi, kTftCs);
-    bus_ = new Arduino_HWSPI(
-        kTftDc, kTftCs, kTftSck, kTftMosi, kTftMiso, &spi_, true);
-    display_ = new Arduino_ILI9341(bus_, GFX_NOT_DEFINED, 1);
-
-    if (bus_ == nullptr || display_ == nullptr || !display_->begin(kDisplaySpiHz)) {
-        delete display_;
-        delete bus_;
-        display_ = nullptr;
-        bus_ = nullptr;
+    if (!display_.begin(kDisplaySpiHz)) {
         displayReady_ = false;
         return false;
     }
 
-    display_->setRotation(1);
+    display_.setRotation(1);
     digitalWrite(kBacklight, HIGH);
     displayReady_ = true;
     return true;
@@ -90,7 +76,7 @@ bool CydHardwareAdapter::touchReady() const {
 }
 
 void CydHardwareAdapter::beginFrame(std::uint16_t background) {
-    if (displayReady_) display_->fillScreen(background);
+    if (displayReady_) display_.fillScreen(background);
 }
 
 void CydHardwareAdapter::fillRect(
