@@ -5,7 +5,6 @@ import {
   validateDeviceConfiguration,
 } from "./device-config";
 import {
-  constantTimeEqual,
   deviceFor,
   ownerEmailFor,
   ownerOwnsDevice,
