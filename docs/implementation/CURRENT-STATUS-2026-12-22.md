@@ -14,11 +14,12 @@ This file is the current status snapshot. Older phase documents and READMEs cont
 - **PR #48 — CYD runtime integration:** firmware application now initializes the ILI9341/XPT2046 adapter, four-point calibration flow, CRC-protected NVS calibration persistence, calibrated touch navigation and the onboard active-low RGB indicator. Remote lighting settings and Ambient/Quiet Hours are applied in the runtime.
 - **PR #49 — CYD display build fix:** corrected concrete display member access and removed per-text heap allocation from the display renderer. The ESP32 PlatformIO workflow completed successfully, including firmware checksum/build metadata generation and build-candidate artifact upload. This is a compile artifact, not a board flash.
 
-## Current open change
+## Completed after the initial checkpoint
 
-- **PR #50 — Calibration touch debounce:** adds a 40 ms stable-edge requirement before a calibration tap is accepted and corrects stale adapter lifecycle documentation.
-  - Native firmware test workflow: passed.
-  - ESP32 PlatformIO compile: running at checkpoint creation; do not merge until it passes.
+- **PR #50 — Calibration touch debounce:** merged. A reusable 40 ms stable-edge debouncer now gates calibration taps; native tests cover bounce, held contact, release and millis rollover. The adapter lifecycle documentation was corrected.
+- **PR #52 — Timeline initial state:** merged. Initializes search/filter state before the first message render, preventing the initial dashboard timeline from throwing on an undefined query.
+- **PR #53 — CYD hardware documentation:** merged. Runtime, board verification and local checklist docs now reflect integrated display/touch/onboard-RGB initialization while preserving the final physical-upload gate.
+- **Mainline target build:** ESP32 PlatformIO workflow for the current main commit is still running; do not treat it as verified until the compile and artifact steps complete.
 
 ## Implemented in source / CI scope
 
