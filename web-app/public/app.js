@@ -237,7 +237,7 @@ $("login-form").addEventListener("submit",async event=>{event.preventDefault();c
 $("sign-out").addEventListener("click",()=>{closeSocket();state.accessKey="";state.owner=null;sessionStorage.removeItem("sh_owner_key");boot()});
 $("message-search").addEventListener("input",event=>{state.messageQuery=event.target.value;renderMessages()});
 $("message-filter").addEventListener("change",event=>{state.messageFilter=event.target.value;renderMessages()});
-$("refresh").addEventListener("click",()=>boot());$("retry-auth").addEventListener("click",()=>boot());
+$("refresh").addEventListener("click",()=>boot());
 $("add-device").addEventListener("click",()=>$("device-dialog").showModal());
 $("device-form").addEventListener("submit",async event=>{event.preventDefault();try{const result=await api("/api/v1/devices",{method:"POST",body:JSON.stringify({displayName:$("device-name").value.trim()})});$("device-dialog").close();$("credential-value").textContent=result.credential;$("credential-dialog").showModal();state.selected=result.device.id;await loadDevices();notify("Device created. Save the credential before closing the credential window.",true)}catch(error){notify("Could not create device: "+error.message)}});
 $("copy-credential").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("credential-value").textContent);$("copy-credential").textContent="Copied"}catch{notify("Clipboard access was blocked. Select and copy the credential manually.")}});
