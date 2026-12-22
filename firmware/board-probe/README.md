@@ -20,7 +20,7 @@ This probe is intended only for the **ESP32-2432S024R (R = resistive XPT2046)** 
 
 The display and touch use HSPI (14/12/13); the microSD test uses the separate VSPI pins (18/19/23). The probe does not initialize the SD slot.
 
-**Important:** these are reference pins, not an electrical measurement of this individual HW-950 board. The manufacturer specification and published board definitions are not a substitute for physical validation. If the board marking is not ESP32-2432S024R, do not flash this profile.
+**Important:** these are reference pins, not an electrical measurement of this individual HW-950 board. The manufacturer specification and published board definitions are not a substitute for physical validation. Some batches may use a different TFT controller; if the board marking is not ESP32-2432S024R, or if the display stays blank, stop and do not switch drivers by guess.
 
 ## What it does
 
@@ -33,7 +33,7 @@ The display and touch use HSPI (14/12/13); the microSD test uses the separate VS
 ## What it deliberately does not do
 
 - No Wi-Fi, WebSocket, Cloud Worker, credentials or device identity.
-- No LittleFS or SD mount, format, erase, partition change or application archive write.
+- The probe code does not mount LittleFS or SD, format storage, erase flash, or write application archives. The PlatformIO upload uses the same default ESP32 partition layout as the main firmware; do not use a full-chip erase.
 - No onboard RGB or external LED output.
 - No battery, charger or power-path test.
 - No OTA and no production application behavior.
@@ -55,7 +55,7 @@ pio run -e esp32dev -t upload --upload-port COM10
 pio device monitor --port COM10 --baud 115200
 ```
 
-Replace COM10 if `pio device list` reports another port. Close other serial monitors before upload. Do not use `erase_flash` or format the SD card.
+Replace COM10 if `pio device list` reports another port. Close other serial monitors before upload. PlatformIO writes the normal bootloader, default partition table and probe application; it does not run `erase_flash` or format the SD card.
 
 Expected serial milestones:
 
