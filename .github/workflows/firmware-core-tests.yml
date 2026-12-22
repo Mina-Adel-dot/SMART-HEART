@@ -3,12 +3,14 @@ name: Firmware Native Core Tests
 on:
   push:
     paths:
+      - "docs/implementation/RELEASE-CANDIDATE-CHECKPOINT-2026-12-22.md"
       - "firmware/include/**"
       - "firmware/src/**"
       - "firmware/tests/**"
       - ".github/workflows/firmware-core-tests.yml"
   pull_request:
     paths:
+      - "docs/implementation/RELEASE-CANDIDATE-CHECKPOINT-2026-12-22.md"
       - "firmware/include/**"
       - "firmware/src/**"
       - "firmware/tests/**"

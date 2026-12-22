@@ -3,12 +3,14 @@ name: Firmware Core Validation
 on:
   push:
     paths:
+      - "docs/implementation/RELEASE-CANDIDATE-CHECKPOINT-2026-12-22.md"
       - "firmware/**"
       - "docs/ui/**"
       - "docs/architecture/**"
       - ".github/workflows/firmware-core-validation.yml"
   pull_request:
     paths:
+      - "docs/implementation/RELEASE-CANDIDATE-CHECKPOINT-2026-12-22.md"
       - "firmware/**"
       - "docs/ui/**"
       - "docs/architecture/**"
