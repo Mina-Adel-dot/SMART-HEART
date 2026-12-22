@@ -44,6 +44,14 @@ int main() {
         SecurityLifecycleStatus::Verified) ==
         ConnectionReadinessStatus::StorageNotReady);
     assert(evaluateConnectionReadiness(config,
+        ConnectionStorageStatus::UnsupportedSchema,
+        SecurityLifecycleStatus::Verified) ==
+        ConnectionReadinessStatus::StorageNotReady);
+    assert(evaluateConnectionReadiness(config,
+        ConnectionStorageStatus::IoFailure,
+        SecurityLifecycleStatus::Verified) ==
+        ConnectionReadinessStatus::StorageNotReady);
+    assert(evaluateConnectionReadiness(config,
         ConnectionStorageStatus::AuthenticatedReady,
         SecurityLifecycleStatus::NotVerified) ==
         ConnectionReadinessStatus::SecurityLifecycleNotVerified);
