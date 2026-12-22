@@ -102,11 +102,7 @@ bool isQuietHoursActive(const core::DeviceConfiguration& config) {
     // keeping ambient lighting off until the local schedule can be evaluated.
     if (!localMinuteOfDay(currentMinute)) return true;
 
-    const std::uint16_t start = config.quietHoursStartMinute;
-    const std::uint16_t end = config.quietHoursEndMinute;
-    if (start == end) return false;
-    if (start < end) return currentMinute >= start && currentMinute < end;
-    return currentMinute >= start || currentMinute < end;
+    return core::isQuietHoursActive(config, currentMinute);
 }
 
 core::LightingConfig makeLightingConfig(

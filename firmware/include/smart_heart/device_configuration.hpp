@@ -60,6 +60,9 @@ enum class DeviceConfigurationApplyStatus {
 };
 
 bool isValidDeviceConfiguration(const DeviceConfiguration& configuration);
+// currentMinute is local wall-clock minutes after midnight (0..1439).
+bool isQuietHoursActive(const DeviceConfiguration& configuration,
+                        std::uint16_t currentMinute);
 bool areEqualDeviceConfigurations(
     const DeviceConfiguration& left,
     const DeviceConfiguration& right);
