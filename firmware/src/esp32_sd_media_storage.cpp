@@ -68,8 +68,11 @@ bool Esp32SdMediaStorage::begin(
     temporaryPath_ = std::string(kMediaDirectory) + "/" + mediaId_ + ".part";
     finalPath_ = std::string(kMediaDirectory) + "/" + mediaId_ + ".jpg";
 
-    // Never overwrite an existing completed image or an abandoned partial.
-    if (filesystem_.exists(finalPath_) || filesystem_.exists(temporaryPath_)) return false;
+    // Never overwrite a completed image. A partial file from an interrupted
+    // prior transfer is disposable because its UUID-scoped final file is absent.
+    if (filesystem_.exists(finalPath_)) return false;
+    if (filesystem_.exists(temporaryPath_) &&
+        !filesystem_.remove(temporaryPath_.c_str())) return false;
     file_ = filesystem_.open(temporaryPath_.c_str(), FILE_WRITE);
     if (!file_) return false;
     if (mbedtls_sha256_starts_ret(&sha_, 0) != 0) {
@@ -140,6 +143,23 @@ bool Esp32SdMediaStorage::finish(std::string& committedPath) {
 
     committedPath = finalPath_;
     active_ = false;
+    return true;
+}
+
+bool Esp32SdMediaStorage::verifyExisting(
+    const std::string& mediaId, std::size_t expectedBytes,
+    const std::string& expectedSha256, std::string& verifiedPath) {
+    if (active_ || !validMediaId(mediaId) || !validSha256(expectedSha256) ||
+        expectedBytes < 4 || expectedBytes > kMaximumMediaBytes) return false;
+    const std::string path = std::string(kMediaDirectory) + "/" + mediaId + ".jpg";
+    File existing = filesystem_.open(path.c_str(), FILE_READ);
+    if (!existing) return false;
+    const bool exactSize = existing.size() == expectedBytes;
+    existing.close();
+    if (!exactSize) return false;
+    std::uint8_t digest[32] = {};
+    if (!hashFile(path, digest) || hexDigest(digest) != expectedSha256) return false;
+    verifiedPath = path;
     return true;
 }
 

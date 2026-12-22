@@ -24,6 +24,8 @@ public:
                const std::string& expectedSha256);
     bool writeChunk(const std::uint8_t* data, std::size_t size);
     bool finish(std::string& committedPath);
+    bool verifyExisting(const std::string& mediaId, std::size_t expectedBytes,
+                        const std::string& expectedSha256, std::string& verifiedPath);
     void abort();
 
     bool isWriting() const;
