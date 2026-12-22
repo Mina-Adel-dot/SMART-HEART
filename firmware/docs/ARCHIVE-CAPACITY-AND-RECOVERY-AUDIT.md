@@ -13,7 +13,7 @@ The archive codec and LittleFS adapter enforce related but different size semant
 - `MessageArchive` defaults to **20 messages**.
 - Message validation allows content up to **2,000 Unicode code points** per message.
 
-A message archive can still exceed the byte budget before reaching 20 records. The codec rejects such an archive before storage; the persistent store does not commit the candidate snapshot, and the inbound handler must not send an acceptance ACK. This is fail-closed behavior, but it means the maximum message count and per-message length cannot all be assumed to fit simultaneously.
+A message archive can still exceed the byte budget before reaching 20 records. The current worst-case UTF-8 test fixture (2,000 four-byte code points per message plus its fixed metadata) fits eight records; the ninth is rejected. The codec rejects such an archive before storage; the persistent store does not commit the candidate snapshot, and the inbound handler must not send an acceptance ACK. This is fail-closed behavior, but it means the maximum message count and per-message length cannot all be assumed to fit simultaneously.
 
 ## Interim code-level safeguard
 
@@ -44,7 +44,7 @@ The decision must include worst-case UTF-8 payloads, sender metadata, message ID
 ## Tests required before closing this finding
 
 - [ ] Add tests for archives just below, at, and above the chosen maximum.
-- [x] Verify over-budget archive encoding is rejected before storage without evicting records.
+- [x] Verify eight maximum-length four-byte UTF-8 messages fit the current test fixture and the ninth is rejected without eviction.
 - [x] Verify storage-limit rejection does not mutate the committed archive or send an acceptance ACK through the existing persistence-failure contract tests.
 - [ ] Verify a restart restores the last committed generation after a failed replacement.
 - [ ] Measure peak heap use during read, encode, stage, verify and restore on the actual ESP32 board.
