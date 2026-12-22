@@ -33,6 +33,14 @@ describe("SMART HEART production authentication boundary", () => {
     expect(response.status).toBe(401);
   });
 
+  it("rejects owner WebSockets without a short-lived HttpOnly ticket cookie", async () => {
+    const response = await exports.default.fetch(
+      "http://localhost/ws/owner/devices/demo-heart",
+      { headers: { Upgrade: "websocket" } },
+    );
+    expect(response.status).toBe(401);
+  });
+
   it("rejects caller-selected WebSocket roles", async () => {
     const response = await exports.default.fetch(
       "http://localhost/ws/device/devices/demo-heart?role=web",
