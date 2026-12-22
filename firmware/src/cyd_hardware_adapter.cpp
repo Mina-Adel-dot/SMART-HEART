@@ -82,7 +82,7 @@ void CydHardwareAdapter::beginFrame(std::uint16_t background) {
 void CydHardwareAdapter::fillRect(
     const ui::Rect& rect, std::uint16_t tint) {
     if (!displayReady_ || !rect.isValid()) return;
-    display_->fillRect(rect.x, rect.y, rect.width, rect.height, tint);
+    display_.fillRect(rect.x, rect.y, rect.width, rect.height, tint);
 }
 
 void CydHardwareAdapter::drawText(
@@ -98,11 +98,11 @@ void CydHardwareAdapter::drawText(
         text.length, sizeof(buffer) - 1);
     std::memcpy(buffer, text.data, count);
 
-    display_->setTextWrap(false);
-    display_->setTextColor(tint);
-    display_->setTextSize(scale == 0 ? 1 : scale);
-    display_->setCursor(x, y);
-    display_->print(buffer);
+    display_.setTextWrap(false);
+    display_.setTextColor(tint);
+    display_.setTextSize(scale == 0 ? 1 : scale);
+    display_.setCursor(x, y);
+    display_.print(buffer);
 }
 
 void CydHardwareAdapter::endFrame() {
