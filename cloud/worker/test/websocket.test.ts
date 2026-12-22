@@ -19,7 +19,7 @@ async function connectSocket(deviceId: string, role: "device" | "web") {
     });
     expect(ticketResponse.status).toBe(200);
     const cookie = ticketResponse.headers.get("Set-Cookie")?.split(";")[0];
-    expect(cookie).toMatch(/^sh_owner_ws=/);
+    expect(cookie).toMatch(/^sh_owner_ws_[A-Za-z0-9_-]+=/);
     socketHeaders = { Cookie: cookie ?? "" };
   }
   const response = await exports.default.fetch(`http://localhost${socketPath}`, {
