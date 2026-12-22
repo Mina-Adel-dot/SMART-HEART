@@ -16,7 +16,7 @@ This document records observations from the actual development board. It superse
 | PSRAM | Not detected (0) | Avoid full-screen framebuffer assumptions and large in-memory media buffers. |
 | Display orientation | Physically mounted landscape | All device UI remains 320 × 240 landscape-first. |
 | Touch controller | XPT2046 detected | Touch sampling/calibration must be implemented separately from display drawing. |
-| Onboard RGB indicator | Active-low outputs visually verified on GPIO 4, 16 and 17 | These are board indicator outputs, not proof of an external 12-LED driver connection. |
+| Onboard RGB indicator | Active-low outputs on GPIO 4, 16 and 17 were individually driven in a diagnostic test; visual pass/fail and PWM behavior were not recorded | Do not enable these outputs in application firmware until visual channel mapping, PWM behavior and board conflicts are verified. |
 | LDR input | GPIO 34 tested; observed near-zero readings | No ambient-light feature is approved; do not rely on this input. |
 | BOOT input | GPIO 0 observed idle-high | Preserve boot-strapping behavior; do not assign it casually. |
 | Connectivity | Wi-Fi scan and Bluetooth Classic tests passed | Radio hardware was observed working; production provisioning and authenticated cloud runtime are still incomplete. |
@@ -24,7 +24,7 @@ This document records observations from the actual development board. It superse
 
 ### microSD slot test (separately verified)
 
-The integrated microSD slot was successfully mounted on the actual board with the tested SPI wiring:
+The integrated microSD slot was tested on the actual board using:
 
 | Signal | GPIO |
 |---|---:|
@@ -33,7 +33,7 @@ The integrated microSD slot was successfully mounted on the actual board with th
 | MISO | 19 |
 | SCK | 18 |
 
-The test reported SD MOUNT: OK and card type 3 (SDHC). This confirms a successful mount in that test configuration only. It does not establish sustained write reliability, power-loss recovery, application-level archive integration, or simultaneous display/SD SPI operation.
+The test on 2026-12-20 reported **SD MOUNT: OK**, card type **3 (SDHC)**, approximately **14,911 MB** capacity, and a test-file write/read verification **PASSED**. This establishes a successful mount and one verified write/read test in that test configuration. It does not establish sustained write reliability, interrupted-write or power-loss recovery, application-level archive integration, or simultaneous display/SD SPI operation.
 
 ## 2. Unknowns that must remain unassigned
 
@@ -78,6 +78,7 @@ In particular:
 - [ ] Review external RGB driver schematic, per-channel resistor values, current and thermal margins before connection.
 - [ ] Verify battery protection, charger power-path, boost regulation, load current and temperature.
 - [x] Confirm the integrated microSD slot mounts using CS=GPIO5, MOSI=GPIO23, MISO=GPIO19, SCK=GPIO18 (SDHC observed).
+- [x] Confirm a test file can be written and read back on the installed SDHC card (single verification run; not a sustained or recovery test).
 - [ ] Test sustained SD read/write, interrupted-write recovery and application archive integration.
 - [ ] Verify SD and display SPI coexistence on the actual board.
 - [ ] Record test firmware commit, board revision, wiring revision and measured results.

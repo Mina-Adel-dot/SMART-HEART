@@ -14,6 +14,12 @@ The current archive pipeline has two different size ceilings:
 
 Therefore, an archive can be valid according to the message and archive codecs but exceed the LittleFS adapter's write limit. In that case, the adapter returns `IoError`; `PersistentMessageStore` does not commit the new in-memory snapshot, and the inbound handler must not send an acceptance ACK. This is fail-closed behavior, but it means the advertised maximum message count and per-message length cannot all be assumed to fit in persistent storage simultaneously.
 
+## Interim code-level safeguard
+
+The archive codec now enforces the same **65,536-byte payload ceiling** as the LittleFS adapter. This prevents the codec from constructing a larger archive snapshot that the current storage adapter is guaranteed to reject. It does **not** guarantee that 20 maximum-length messages fit, and it does not evict old messages. An over-budget insert remains rejected; the last committed archive is preserved and the inbound message receives no acceptance ACK.
+
+This is a conservative compatibility bound, not the final storage architecture. SD-backed storage, streaming/chunked persistence, and measured partition/heap limits remain separate release gates.
+
 ## What is safe today
 
 - Failed archive writes do not update the committed in-memory snapshot.
@@ -35,7 +41,8 @@ The decision must include worst-case UTF-8 payloads, sender metadata, message ID
 ## Tests required before closing this finding
 
 - [ ] Add tests for archives just below, at, and above the chosen maximum.
-- [ ] Verify a storage-limit rejection does not mutate the committed archive or send an acceptance ACK.
+- [x] Verify over-budget archive encoding is rejected before storage without evicting records.
+- [x] Verify storage-limit rejection does not mutate the committed archive or send an acceptance ACK through the existing persistence-failure contract tests.
 - [ ] Verify a restart restores the last committed generation after a failed replacement.
 - [ ] Measure peak heap use during read, encode, stage, verify and restore on the actual ESP32 board.
 - [ ] Test storage-full and interrupted-write behavior without formatting or deleting the last valid generation.
@@ -45,4 +52,4 @@ The decision must include worst-case UTF-8 payloads, sender metadata, message ID
 
 Do not claim the 20-message archive capacity is guaranteed at the maximum allowed message length until the size policy and target-device memory/storage measurements pass. Do not raise the 64 KiB adapter limit merely to match the codec's 180,000-byte limit: that can increase RAM pressure and may exceed the available partition or safe free heap.
 
-**Status:** Finding documented; no firmware behavior changed by this audit.
+**Status:** Interim codec/storage bound enforced; full capacity, power-loss and on-device memory guarantees remain unverified.

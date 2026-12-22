@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 using namespace smart_heart::core;
@@ -109,6 +110,41 @@ int main() {
     assert(!store.persistIdempotently(third));
     assert(store.archive().size() == 2);
     assert(storage.bytes == committedBytes);
+
+    // The byte budget can be reached before the 20-message count limit.
+    // Rejection must preserve both the last committed bytes and RAM snapshot.
+    MemoryArchiveStorage boundedStorage;
+    PersistentMessageStore boundedStore(boundedStorage, 20);
+    assert(boundedStore.initialize() == PersistentMessageStoreState::Ready);
+    std::string maximumUtf8Content;
+    for (std::size_t i = 0; i < 2000; ++i) maximumUtf8Content += "\xF0\x9F\x92\x96";
+
+    std::size_t acceptedCount = 0;
+    std::vector<std::uint8_t> lastCommittedBytes;
+    bool rejectedByByteBudget = false;
+    for (unsigned int i = 0; i < 20; ++i) {
+        std::string eventId = "123e4567-e89b-12d3-a456-426614174000";
+        std::string messageId = "123e4567-e89b-12d3-a456-426614174100";
+        const char high = "0123456789abcdef"[i / 16];
+        const char low = "0123456789abcdef"[i % 16];
+        eventId[34] = high;
+        eventId[35] = low;
+        messageId[34] = high;
+        messageId[35] = low;
+        const Message candidate = makeMessage(
+            eventId.c_str(), messageId.c_str(), maximumUtf8Content.c_str());
+
+        if (!boundedStore.persistIdempotently(candidate)) {
+            rejectedByByteBudget = true;
+            assert(boundedStore.archive().size() == acceptedCount);
+            assert(boundedStorage.bytes == lastCommittedBytes);
+            break;
+        }
+        ++acceptedCount;
+        lastCommittedBytes = boundedStorage.bytes;
+    }
+    assert(rejectedByByteBudget);
+    assert(acceptedCount < 20);
 
     // A fresh instance restores the committed archive and read state.
     PersistentMessageStore restored(storage, 2);

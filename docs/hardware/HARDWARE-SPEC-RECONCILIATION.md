@@ -22,8 +22,8 @@ The original master specification is explicitly preliminary and describes an ESP
 - PSRAM: not detected.
 - Touch: XPT2046 resistive touch controller detected.
 - I²C scan: no I²C peripherals detected.
-- Onboard RGB: active-low outputs on GPIO4, GPIO16 and GPIO17 were visually verified.
-- microSD: SDHC card mount succeeded with CS=GPIO5, MOSI=GPIO23, MISO=GPIO19 and SCK=GPIO18.
+- Onboard RGB: GPIO4, GPIO16 and GPIO17 were individually driven in a diagnostic test; no visual pass/fail or PWM result was recorded, so application output remains disabled.
+- microSD: SDHC mount and a test-file write/read verification passed on 2026-12-20 (14,911 MB reported) with CS=GPIO5, MOSI=GPIO23, MISO=GPIO19 and SCK=GPIO18; sustained-write and recovery behavior remain unverified.
 
 These observations establish only the listed facts. They do not establish the TFT controller, TFT control pins, touch calibration, SD/display bus coexistence, external LED driver compatibility, or power-system safety.
 
@@ -34,8 +34,8 @@ These observations establish only the listed facts. They do not establish the TF
 | MCU board | ESP32 DevKit V1 | ESP32-2432S024R HW-950 CYD | Do not use DevKit pinout assumptions. |
 | Display | Separate ST7789 square TFT | Integrated display; exact controller and final pin map unresolved | Keep display driver disabled until identified and measured. |
 | Touch | Not specified | XPT2046 detected | Controller detection is not calibration or working UI proof. |
-| SD storage | Not specified | Integrated SDHC slot mounted on tested SPI pins | Do not enable application writes until recovery and coexistence tests pass. |
-| RGB | 12 external RGB LEDs; preliminary GPIO16/17/18 | Onboard active-low RGB outputs GPIO4/16/17 observed | GPIO18 is already used as SD SCK in the successful test; no external LED load may be connected directly to GPIO outputs. |
+| SD storage | Not specified | Integrated SDHC slot mounted and a test-file write/read verified on tested SPI pins | Do not enable application archive writes until recovery and coexistence tests pass. |
+| RGB | 12 external RGB LEDs; preliminary GPIO16/17/18 | Diagnostic drive on GPIO4/16/17 recorded, but visual channel confirmation and PWM behavior are not established | Keep application outputs disabled; no external LED load may be connected directly to GPIO outputs. |
 | Potentiometer | External 10 kΩ potentiometer on GPIO34 | No verified external potentiometer installation | Do not describe GPIO34 as a user input until its actual source is confirmed. |
 | Power | 18650, charger/power-path and 5 V boost concept | Exact power-path, thermal and simultaneous charge/load behavior unverified | No battery or charging safety claim until measured. |
 | Enclosure / optics | Preliminary acrylic and diffuser dimensions | Conceptual only | Confirm tolerances against the actual board, connectors and fabricated parts. |

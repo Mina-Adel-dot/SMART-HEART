@@ -1,4 +1,5 @@
 #include "smart_heart/littlefs_archive_storage.hpp"
+#include "smart_heart/archive_codec.hpp"
 
 #include <cstdio>
 #include <limits>
@@ -15,7 +16,7 @@ const char* kTemporary = "/archive.tmp";
 const std::uint8_t kMagic[4] = {'S', 'H', 'L', 'S'};
 const std::uint8_t kFormatVersion = 1;
 const std::size_t kHeaderSize = 17;
-const std::size_t kMaximumPayloadSize = 64U * 1024U;
+const std::size_t kMaximumPayloadSize = core::kMaximumArchivePayloadBytes;
 
 struct Slot {
     bool exists;
