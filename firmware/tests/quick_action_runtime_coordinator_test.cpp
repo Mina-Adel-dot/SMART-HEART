@@ -149,5 +149,21 @@ int main() {
            core::QuickActionQueueStatus::Ok);
     assert(queue.size() == 0);
 
+    // Once an empty outbox has been observed, a fresh action is not blocked
+    // by the previous event's five-second retry window.
+    assert(runtime.dispatchPending(true, 12000) ==
+           runtime::QuickActionRuntimeStatus::NoAction);
+    core::QuickActionEvent next;
+    next.eventId = "123e4567-e89b-12d3-a456-426614174002";
+    next.deviceId = "smart-heart-01";
+    next.quickActionId = "miss_you";
+    next.createdAt = "2026-12-20T00:01:00Z";
+    assert(bridge.enqueue(ui::QuickActionItem::MissYou, next) ==
+           core::QuickActionQueueStatus::Ok);
+    assert(runtime.dispatchPending(true, 12001) ==
+           runtime::QuickActionRuntimeStatus::Sent);
+    assert(queue.size() == 1);
+    assert(transport.sendCount == 2);
+
     return 0;
 }
