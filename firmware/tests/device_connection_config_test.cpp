@@ -43,7 +43,7 @@ int main() {
     assert(!config.isValid());
     config = validConfig();
 
-    config.wifiSsid[0] = '\\n';
+    config.wifiSsid[0] = '\n';
     assert(!config.isValid());
     config = validConfig();
 
