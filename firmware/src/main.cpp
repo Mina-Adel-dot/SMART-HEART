@@ -3,6 +3,7 @@
 #include <esp_sntp.h>
 
 #include <cstdio>
+#include <cstdlib>
 #include <ctime>
 #include <cstring>
 #include <memory>
