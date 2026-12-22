@@ -39,6 +39,37 @@ References:
 - ESP-IDF 6.1.1 ESP32 SoC capabilities: https://raw.githubusercontent.com/espressif/esp-idf/v6.1.1/components/soc/esp32/include/soc/soc_caps.h
 - ESP-IDF 5.2 storage migration note on HMAC peripheral availability: https://docs.espressif.com/projects/esp-idf/en/v6.1/esp32/migration-guides/release-5.x/5.2/storage.html
 
+## 4 MB partition-layout candidate (not activated)
+
+The last retrievable successful build artifact is from commit `c8bc31a29a5b43ec89b48ff9264e007645af51ce`. Its firmware image was 757,280 bytes and its compiled default partition table was:
+
+| Label | Offset | Size |
+|---|---:|---:|
+| nvs | 0x9000 | 0x5000 |
+| otadata | 0xE000 | 0x2000 |
+| app0 | 0x10000 | 0x140000 |
+| app1 | 0x150000 | 0x140000 |
+| spiffs | 0x290000 | 0x160000 |
+| coredump | 0x3F0000 | 0x10000 |
+
+That artifact predates the latest provisioning changes and is not a current release image. The image size is only a baseline for capacity planning.
+
+A candidate 4 MB layout that reserves the required encrypted NVS key partition while preserving two OTA slots is:
+
+| Label | Type / subtype | Offset | Size | Flags |
+|---|---|---:|---:|---|
+| nvs | data / nvs | 0x9000 | 0x7000 | — |
+| otadata | data / ota | 0x10000 | 0x2000 | — |
+| nvs_keys | data / nvs_keys | 0x12000 | 0x1000 | encrypted |
+| app0 | app / ota_0 | 0x20000 | 0x140000 | — |
+| app1 | app / ota_1 | 0x160000 | 0x140000 | — |
+| spiffs | data / spiffs | 0x2A0000 | 0x150000 | — |
+| coredump | data / coredump | 0x3F0000 | 0x10000 | — |
+
+This layout is arithmetically within 4 MiB and preserves the current app-slot size, but it is only a planning candidate. It has not been built, tested with the actual LittleFS adapter, checked against the final OTA implementation, or flashed. The prior 757,280-byte image would leave about 540 KiB in each 1.25 MiB app slot; the current firmware may be larger. Before adoption, CI must build against this table, enforce an app-size budget, verify LittleFS label/format behavior, test OTA slot switching/rollback, and confirm that all required data survives upgrade and recovery.
+
+Do not set `board_build.partitions` to this candidate or flash it until the owner approves the full Flash Encryption / Secure Boot / OTA / recovery procedure. Partition-table changes can make existing flash contents inaccessible and may require migration or backup.
+
 ## Required security properties
 
 - The device credential must be stored as a secret and never logged or returned after provisioning.
