@@ -87,3 +87,33 @@ The device-only content route returns the JPEG only after validating the device 
 - The Worker is not production-released until remote D1 migrations, private R2 binding, Access policies, secrets, owner bootstrap, device provisioning, and live authorization tests are complete.
 - The ESP32 network runtime remains fail-closed until a concrete protected credential store and approved provisioning/security lifecycle exist. No Wi-Fi/WSS startup, firmware upload, or production Cloud deployment is implied by source implementation.
 - Never commit secrets or claim the physical device is connected based only on Worker tests.
+
+## Owner-run production deployment sequence
+
+Run these steps from `cloud/worker` in PowerShell after signing in to the intended Cloudflare account. They create resources in that account; review the account shown by `wrangler whoami` before proceeding.
+
+```powershell
+npx wrangler login
+npx wrangler whoami
+npx wrangler d1 create smart-heart-db
+npx wrangler r2 bucket create smart-heart-private-media
+```
+
+Copy the D1 database ID returned by Wrangler into the `database_id` field in `wrangler.toml`. Do not paste the ID into source control until you have confirmed it belongs to the intended account. Then apply the remote schema and deploy:
+
+```powershell
+npx wrangler d1 migrations apply smart-heart-db --remote
+npx wrangler deploy
+```
+
+Create the three Cloudflare Access applications and their single-owner Email OTP policies for the deployed Worker hostname before using the owner dashboard. Add the exact team domain and all three AUD tags as Worker secrets/settings:
+
+```powershell
+npx wrangler secret put ACCESS_TEAM_DOMAIN
+npx wrangler secret put ACCESS_AUD
+npx wrangler secret put OWNER_BOOTSTRAP_SECRET
+```
+
+Enter values only at Wrangler's interactive prompts; never put them in shell history, source files, or chat. Redeploy after changing Worker bindings/secrets if Wrangler requires it. Then complete the one-time owner bootstrap, rotate/remove the bootstrap secret, and provision the device credential. **This sequence deploys the owner dashboard behind Access; it does not make private memories anonymously public.**
+
+This deployment sequence does not remove the firmware release blocker: Wi-Fi/WSS startup and device photo delivery remain disabled until protected credential provisioning and firmware integration are completed and tested on the physical board. Do not flash the board as part of Cloud deployment.
