@@ -1,6 +1,6 @@
 # ESP32 Firmware
 
-**Status:** PlatformIO compile and native core validation pass. Runtime composition is implemented, but Wi-Fi/Cloud startup and physical display/touch/RGB integration remain intentionally gated.
+**Status:** Native core tests pass and the CYD display/touch/onboard-RGB adapters are integrated into the application runtime. The latest mainline PlatformIO build passed; a touch-calibration debounce follow-up is under CI. Wi-Fi/Cloud startup, SD archive integration, secure OTA, and physical hardware acceptance remain gated. See [current engineering status](../docs/implementation/CURRENT-STATUS-2026-12-22.md).
 
 Target baseline: ESP32-2432S024 CYD / HW-950, **landscape 320×240 logical display**, 4 MB flash, no external PSRAM. The PlatformIO environment currently uses the generic `esp32dev` target for compile validation; this does not prove the exact board profile or peripherals.
 
@@ -35,11 +35,11 @@ Do not hardcode secrets, put them in PlatformIO build flags, log them, or store 
 
 ## Hardware integration boundary
 
-The platform-independent UI is landscape-first at 320×240, but the physical TFT and XPT2046 adapters are not enabled in `main.cpp`. The board-specific controller, exact SPI wiring, backlight behavior, touch IRQ/CS, calibration, and SD slot pins remain unresolved. Published S024R mappings are candidates only.
+The platform-independent UI is landscape-first at 320×240. `main.cpp` now initializes the ILI9341/XPT2046 adapter, requires four-point touch calibration when no valid CRC-protected record exists, and drives only the onboard active-low RGB indicator. The candidate pin map/controller/backlight/IRQ and touch pressure threshold still require physical validation before the final display-enabled upload. SD remains on a separate candidate SPI bus and is not yet selected as the production archive.
 
 Known observations on this physical board: ESP32-D0WD-V3 rev 3.1, 4 MB flash, no PSRAM, XPT2046 resistive touch, RGB channels observed active-low on GPIO4/16/17, LDR input on GPIO34, and successful prior Wi-Fi scan/Bluetooth Classic probes. These observations do not establish the display controller or a complete pin map.
 
-The current message archive uses LittleFS as pre-SD storage. SD mounting, media upload/download, chunked transfer, and media archive rendering are not yet integrated. Secure OTA is also not implemented.
+The current message archive uses LittleFS as pre-SD storage. The SD slot was previously verified for basic mount and read/write, but the SD archive adapter is not integrated into runtime and sustained/power-loss/SD-display coexistence tests remain pending. Secure OTA is not implemented.
 
 See:
 - [Runtime integration](docs/RUNTIME-INTEGRATION.md)

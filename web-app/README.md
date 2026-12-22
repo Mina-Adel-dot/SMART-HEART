@@ -1,6 +1,6 @@
 # SMART HEART Owner Dashboard
 
-**Status:** Functional first product slice; not yet the complete product UI or a production release.
+**Status:** Core owner dashboard features are implemented (device management, messages, reactions, Time Capsules, Memory Timeline search/filters, configuration controls and Device Health). Privacy PIN enrollment, OTA management and full production integration remain incomplete. See [current engineering status](../docs/implementation/CURRENT-STATUS-2026-12-22.md).
 
 ## Deployment model
 
@@ -35,8 +35,8 @@ The device API and device WebSocket paths must not be placed behind interactive 
 ## Remaining limitations
 
 - No logout control yet; Access session lifecycle is managed by Cloudflare Access.
-- No advanced Inbox search/filtering or media attachments.
-- No dedicated Custom Lighting Studio, Device Health Center, privacy PIN enrollment UI, or OTA management UI yet.
+- No media attachments.
+- No privacy PIN enrollment UI or OTA management UI yet. Lighting and Device Health controls are present, but require live Cloud/device acceptance tests.
 - Privacy PIN enrollment remains local to the device; the dashboard does not collect or store the PIN.
 - Device online status is based on last-seen telemetry, not a live hardware health signal.
 - Live browser acceptance against configured Cloudflare Access and a remote D1 database remains a release gate.
