@@ -2,7 +2,7 @@
 
 #include <Arduino.h>
 
-#include <string>
+#include <cstring>
 
 namespace smart_heart {
 namespace platform {
