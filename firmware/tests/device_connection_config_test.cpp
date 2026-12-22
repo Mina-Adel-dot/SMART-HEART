@@ -18,6 +18,8 @@ const char* kTestCertificate =
 
 DeviceConnectionConfig validConfig() {
     DeviceConnectionConfig config;
+    config.wifiSsid = "SMART-HEART-TEST";
+    config.wifiPassword = "test-password";
     config.host = "smart-heart.example.com";
     config.port = 443;
     config.deviceId = "device_01-abc";
@@ -32,6 +34,32 @@ DeviceConnectionConfig validConfig() {
 
 int main() {
     DeviceConnectionConfig config = validConfig();
+
+    config.wifiSsid.clear();
+    assert(!config.isValid());
+    config = validConfig();
+
+    config.wifiSsid = std::string(33, 's');
+    assert(!config.isValid());
+    config = validConfig();
+
+    config.wifiSsid[0] = '\\n';
+    assert(!config.isValid());
+    config = validConfig();
+
+    config.wifiPassword = "short";
+    assert(!config.isValid());
+    config = validConfig();
+
+    config.wifiPassword = std::string(64, 'g');
+    assert(!config.isValid());
+    config = validConfig();
+
+    config.wifiPassword = std::string(64, 'a');
+    assert(config.isValid());
+    config.wifiPassword = std::string(63, 'p');
+    assert(config.isValid());
+    config = validConfig();
 
     // Network readiness is fail-closed until protected storage and the
     // irreversible hardware security lifecycle are independently verified.
