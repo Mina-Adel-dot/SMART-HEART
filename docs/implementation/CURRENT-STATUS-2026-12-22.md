@@ -17,7 +17,7 @@ Use this checkpoint as the current status; older phase documents and READMEs may
 ## Pending review
 
 - **PR #58 — ESP32 NVS protection semantics:** renames `AuthenticatedReady` to `ProtectedReady` to avoid implying AEAD; documents that the original ESP32 target does not expose `SOC_HMAC_SUPPORTED`, and that the built-in NVS encryption path requires Flash Encryption and an encrypted `nvs_keys` partition. No eFuse, partition, Secure Boot or network changes are included.
-- PR #58 CI has failed before usable job steps/logs were returned. The same no-step/no-log failure pattern has affected the recent mainline workflows; it is not yet possible to distinguish a runner/service failure from a code failure using the available job output.
+- PR #58 CI jobs fail within seconds with `runner_id: 0`, an empty runner name, and no steps. The source test/build commands therefore did not execute; this is a runner-assignment/startup failure, not a reported C++ assertion or compiler diagnostic. The exact service/account cause remains unknown.
 
 ## Implemented in source / CI scope
 
