@@ -20,6 +20,25 @@ The Cloud device endpoint requires four runtime values: Wi-Fi credentials, devic
 
 Writing the device token or Wi-Fi password into source code, PlatformIO build flags, Serial logs, or ordinary unencrypted Preferences NVS would expose long-lived secrets. This repository intentionally does none of those things.
 
+## Exact ESP32 storage-security constraint
+
+The fitted controller is an original ESP32 (ESP32-D0WD-V3, revision 3.1), not an ESP32-S2/S3/C-series part. In the ESP-IDF 6.1.1 target headers for `components/soc/esp32/include/soc/soc_caps.h`, the classic ESP32 does not expose `SOC_HMAC_SUPPORTED`. Therefore the newer HMAC-peripheral-based NVS key-protection route is not available for this chip.
+
+For this board, the built-in ESP-IDF NVS encryption path requires Flash Encryption to protect the NVS encryption-key partition. The partition table must include a 4 KiB `data,nvs_keys` partition marked `encrypted`; the NVS data partition is then initialized with NVS encryption. This means a correct persistent credential store is inseparable from a reviewed 4 MB partition layout and the Flash Encryption device lifecycle. It is not safe to add an NVS API call alone.
+
+Important distinctions:
+
+- ESP-IDF NVS encryption uses XTS-AES for confidentiality. It is not an AEAD record format and must not be described as cryptographic record authentication.
+- NVS CRC/readback can detect accidental corruption and incomplete writes; it does not provide a cryptographic MAC against a capable physical attacker.
+- Flash Encryption and Secure Boot are separate controls. Production firmware authenticity and rollback policy must be designed alongside the credential store.
+- Flash Encryption changes eFuse state and restricts later flashing/recovery. The first-boot encryption pass must not be interrupted.
+
+References:
+- ESP-IDF 6.1 NVS Encryption: https://docs.espressif.com/projects/esp-idf/en/v6.1/esp32/api-reference/storage/nvs_encryption.html
+- ESP-IDF 6.1 Flash Encryption: https://docs.espressif.com/projects/esp-idf/en/v6.1/esp32/security/flash-encryption.html
+- ESP-IDF 6.1.1 ESP32 SoC capabilities: https://raw.githubusercontent.com/espressif/esp-idf/v6.1.1/components/soc/esp32/include/soc/soc_caps.h
+- ESP-IDF 5.2 storage migration note on HMAC peripheral availability: https://docs.espressif.com/projects/esp-idf/en/v6.1/esp32/migration-guides/release-5.x/5.2/storage.html
+
 ## Required security properties
 
 - The device credential must be stored as a secret and never logged or returned after provisioning.
@@ -37,7 +56,7 @@ Writing the device token or Wi-Fi password into source code, PlatformIO build fl
 
 ## Release gate
 
-Do not call WiFi.begin or Esp32WebSocketTransport.begin until a concrete credential provider passes tests for authenticated provisioning, encrypted-at-rest storage, corruption handling, rotation, and reset/recovery. Do not enable eFuse security settings, erase flash, or flash a provisioning build without explicit owner approval.
+Do not call WiFi.begin or Esp32WebSocketTransport.begin until a concrete credential provider passes tests for protected provisioning, encrypted-at-rest storage, corruption handling, rotation, and reset/recovery. Do not enable eFuse security settings, erase flash, or flash a provisioning build without explicit owner approval.
 
 ## Existing safeguards
 
