@@ -1,6 +1,9 @@
 #pragma once
 
 #include "smart_heart/device_ui_renderer.hpp"
+#include "smart_heart/touch_coordinate_mapper.hpp"
+
+#include <XPT2046_Touchscreen.h>
 
 #include <Arduino_GFX_Library.h>
 #include <SPI.h>
@@ -21,6 +24,8 @@ public:
 
     bool begin();
     bool isReady() const;
+    bool isTouchReady() const;
+    bool readTouch(ui::RawTouchPoint& point, std::uint16_t& pressure);
 
     void beginFrame(std::uint16_t background) override;
     void fillRect(const ui::Rect& rect, std::uint16_t color) override;
@@ -32,7 +37,9 @@ private:
     SPIClass spi_;
     Arduino_DataBus* bus_;
     Arduino_GFX* display_;
+    XPT2046_Touchscreen touch_;
     bool ready_;
+    bool touchReady_;
 };
 
 }  // namespace platform
