@@ -81,6 +81,13 @@ int main() {
         ConnectionProvisioningResult::InvalidConfiguration);
     assert(store.saveCalls == 0);
 
+    DeviceConnectionConfig invalidWifi = candidate;
+    invalidWifi.wifiPassword = "short";
+    assert(provisionDeviceConnection(invalidWifi,
+        SecurityLifecycleStatus::Verified, store) ==
+        ConnectionProvisioningResult::InvalidConfiguration);
+    assert(store.saveCalls == 0);
+
     store.saveStatus = ConnectionStorageStatus::IoFailure;
     assert(provisionDeviceConnection(candidate,
         SecurityLifecycleStatus::Verified, store) ==
