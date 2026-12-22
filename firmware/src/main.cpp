@@ -42,6 +42,9 @@ bool touchCalibrated = false;
 bool calibrationSaveFailed = false;
 bool awaitingCalibrationRelease = false;
 bool lastTouchPressed = false;
+bool calibrationTouchCandidatePressed = false;
+bool calibrationTouchStablePressed = false;
+std::uint32_t calibrationTouchCandidateSinceMs = 0;
 bool lightingConfigApplied = false;
 bool lastQuietHoursActive = false;
 std::uint32_t appliedConfigurationVersion = 0;
@@ -239,7 +242,19 @@ void serviceTouchAndDisplay(std::uint32_t nowMs) {
     }
 
     if (!touchCalibrated) {
-        if (pressed && !lastTouchPressed &&
+        // Resistive touch can chatter around contact edges. Require a stable
+        // 40 ms state before accepting one calibration tap.
+        if (pressed != calibrationTouchCandidatePressed) {
+            calibrationTouchCandidatePressed = pressed;
+            calibrationTouchCandidateSinceMs = nowMs;
+        }
+        if (calibrationTouchStablePressed != calibrationTouchCandidatePressed &&
+            nowMs - calibrationTouchCandidateSinceMs >= 40) {
+            calibrationTouchStablePressed = calibrationTouchCandidatePressed;
+        }
+
+        const bool calibrationPressed = calibrationTouchStablePressed;
+        if (calibrationPressed && !lastTouchPressed &&
             nowMs - lastCalibrationTapAtMs >= 150) {
             lastCalibrationTapAtMs = nowMs;
             const ui::TouchCalibrationWizardStatus current =
@@ -268,7 +283,7 @@ void serviceTouchAndDisplay(std::uint32_t nowMs) {
             }
         }
 
-        lastTouchPressed = pressed;
+        lastTouchPressed = calibrationPressed;
         if (nowMs - lastUiRenderAtMs >= 250) {
             renderTouchCalibrationScreen(true);
             lastUiRenderAtMs = nowMs;
