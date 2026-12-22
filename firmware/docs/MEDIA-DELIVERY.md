@@ -1,0 +1,26 @@
+# SMART HEART – Device Photo Delivery
+
+## Current implementation
+
+- The owner dashboard accepts a phone photo, normalizes it to JPEG, and uploads it through the authenticated Worker API.
+- Cloudflare R2 remains private. D1 stores media metadata and lifecycle state.
+- Worker upload attempts to enqueue a command.media message into the device's Durable Object.
+- Durable Object persists commands, sends to connected device sockets, and replays pending commands after reconnect.
+- Device media.ack frames are validated and lifecycle transitions are persisted and broadcast to the dashboard.
+- Firmware now contains a bounded streaming SD media writer. It accepts a UUID media ID, exact byte count, and expected SHA-256; writes in chunks no larger than 4 KiB to a .part file; verifies the streaming digest and a second read-back digest; and only then renames to .jpg.
+
+## Firmware integration still pending
+
+The SD writer is deliberately not mounted or called from main.cpp yet. The production runtime must first complete:
+
+1. Protected credential provisioning and fail-closed network readiness.
+2. A bounded command.media parser in DeviceProtocolDispatcher.
+3. An authenticated HTTPS streaming client using the provisioned host, device bearer token, and CA trust material. It must reject redirects to other hosts, wrong content length, non-JPEG responses, and digest mismatch.
+4. Integration with the already-mounted SD filesystem without mounting/formatting twice or disrupting the archive storage SPI bus.
+5. A JPEG decoder sized for 320x240 and no-PSRAM operation, with explicit maximum dimensions and clipping.
+6. A durable media ACK outbox so downloading, stored, displayed, and failed events survive reconnects.
+7. Physical validation of SD/display coexistence, interrupted transfer recovery, corrupt image rejection, and sustained rendering.
+
+## Safety/release gate
+
+Do not enable Wi-Fi/WebSocket startup, mount the SD writer in the app, or upload firmware as part of this change. No flash erase, format, partition change, Secure Boot, eFuse, or flash-encryption action is authorized. The final display firmware upload remains the last board operation after software and physical release gates pass.
