@@ -27,7 +27,7 @@ Set a strong random value as the Worker secret named `OWNER_ACCESS_KEY` (at leas
 npx wrangler secret put OWNER_ACCESS_KEY
 ```
 
-The dashboard sends the key in `X-SH-Owner-Key` over same-origin HTTPS. It is kept in `sessionStorage` for the current tab session. The API issues short-lived HMAC tickets in Secure, HttpOnly, SameSite=Strict cookies scoped to the owner WebSocket path; tickets expire after 60 seconds. Device WebSockets remain protected by the device's individual bearer credential.
+The dashboard sends the key in `X-SH-Owner-Key` over same-origin HTTPS. It is kept in `sessionStorage` for the current tab session. The API issues short-lived HMAC tickets in Secure, HttpOnly, SameSite=Strict cookies scoped to each device's owner WebSocket path; tickets expire after 60 seconds. Device WebSockets remain protected by the device's individual bearer credential.
 
 ## Device provisioning
 
@@ -57,7 +57,7 @@ The response contains a device ID and a random device credential exactly once. S
 - `GET|PUT /api/v1/devices/{deviceId}/config` — owner-authorized versioned settings.
 - `GET /api/devices/{deviceId}/config` — device-credential-only configuration sync.
 - `GET /api/devices/{deviceId}/quick-actions` — device-credential-only fixed action catalog.
-- `GET /ws/owner/devices/{deviceId}` — owner WebSocket protected by a 60-second HttpOnly HMAC cookie and D1 ownership check.
+- `GET /ws/owner/devices/{deviceId}` — owner WebSocket protected by a 60-second per-device HttpOnly HMAC cookie and D1 ownership check.
 - `GET /ws/device/devices/{deviceId}` — device WebSocket protected by the individual device credential.
 
 The device WebSocket supports versioned message/configuration commands and fixed quick-action submissions. The owner WebSocket receives message acknowledgements, device quick-action events, reactions, and configuration acknowledgements.
