@@ -72,15 +72,21 @@ function renderMessages(){
       button.title=label;
       button.setAttribute("aria-label",label+" reaction");
       button.setAttribute("aria-pressed",String(message.reaction===id));
+      const renderedDeviceId=state.selected;
       button.addEventListener("click",async()=>{
-        if(!state.selected)return;
+        // A rendered message belongs to the device selected at render time.
+        // Ignore stale controls after a fast device switch instead of sending
+        // the old message ID to whichever device happens to be selected now.
+        if(!renderedDeviceId||state.selected!==renderedDeviceId)return;
         try{
-          await api("/api/v1/devices/"+encodeURIComponent(state.selected)+"/messages/"+encodeURIComponent(message.messageId)+"/reaction",{
+          await api("/api/v1/devices/"+encodeURIComponent(renderedDeviceId)+"/messages/"+encodeURIComponent(message.messageId)+"/reaction",{
             method:"PUT",
             body:JSON.stringify({reaction:message.reaction===id?null:id})
           });
-          await loadMessages();
-        }catch(error){notify("Reaction was not saved: "+error.message)}
+          if(state.selected===renderedDeviceId)await loadMessages();
+        }catch(error){
+          if(state.selected===renderedDeviceId)notify("Reaction was not saved: "+error.message);
+        }
       });
       reactionRow.append(button);
     }
