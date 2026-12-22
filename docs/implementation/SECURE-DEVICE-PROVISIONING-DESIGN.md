@@ -35,7 +35,7 @@ Use ESP-IDF NVS encryption with a dedicated NVS partition for connection secrets
 - Cloud host and fixed TLS port.
 - Device ID.
 - Per-device bearer token.
-- Root CA PEM / trust-anchor bundle and trust-bundle version.
+- Root CA PEM / trust-anchor bundle (maximum 4096 bytes) and trust-bundle version.
 - Record schema version and monotonically increasing provisioning generation.
 
 Do not place secrets in the existing ordinary Preferences namespaces. Keep non-secret UI settings and calibration data separate from connection secrets. Do not assume that merely placing a blob in NVS encrypts it.
