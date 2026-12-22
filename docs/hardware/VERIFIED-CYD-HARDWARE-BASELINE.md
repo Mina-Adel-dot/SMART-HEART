@@ -35,10 +35,25 @@ The integrated microSD slot was tested on the actual board using:
 
 The test on 2026-12-20 reported **SD MOUNT: OK**, card type **3 (SDHC)**, approximately **14,911 MB** capacity, and a test-file write/read verification **PASSED**. This establishes a successful mount and one verified write/read test in that test configuration. It does not establish sustained write reliability, interrupted-write or power-loss recovery, application-level archive integration, or simultaneous display/SD SPI operation.
 
+
+### Candidate display/touch wiring — software profile only
+
+The separate CYD diagnostic probe and the isolated production adapter compile against this candidate profile for the ESP32-2432S024R R/resistive variant:
+
+| Signal | Candidate GPIO |
+|---|---:|
+| TFT MOSI / MISO / SCK | 13 / 12 / 14 |
+| TFT CS / DC | 15 / 2 |
+| TFT backlight | 27 (active-high assumption) |
+| XPT2046 CS / IRQ | 33 / 36 |
+| Shared display/touch bus | HSPI |
+
+This is a **candidate software profile**, not a physically verified pinout. The adapter is compiled but is not initialized by the main firmware. The profile must not be enabled on another CYD suffix/revision. SD remains on its separately tested VSPI wiring (CS=5, MOSI=23, MISO=19, SCK=18); simultaneous SD/display operation is untested.
+
 ## 2. Unknowns that must remain unassigned
 
 - Physical confirmation that the fitted TFT matches the manufacturer's ILI9341 specification, plus final driver/library configuration.
-- Display SPI pins, chip-select, data/command, reset, backlight and touch chip-select/IRQ mapping for this exact board revision.
+- Physical confirmation of the candidate display/touch pin map below; no final pinout is frozen.
 - XPT2046 raw calibration bounds, pressure threshold, rotation transform and edge behavior.
 - Whether the board's onboard RGB indicator pins are electrically suitable for any external LED load (do not connect the external LED array directly).
 - Battery charger/power-path topology, boost converter capability, thermal limits and simultaneous charge/load behavior.
