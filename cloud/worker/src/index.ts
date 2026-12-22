@@ -104,7 +104,7 @@ export default {
         const response = json({ expiresIn: 60 });
         response.headers.append(
           "Set-Cookie",
-          `sh_owner_ws=${ticket}; HttpOnly; Secure; SameSite=Strict; Path=/ws/owner/; Max-Age=60`,
+          `sh_owner_ws_${deviceId}=${ticket}; HttpOnly; Secure; SameSite=Strict; Path=/ws/owner/devices/${deviceId}; Max-Age=60`,
         );
         return response;
       }
@@ -522,9 +522,10 @@ export default {
         role = "device";
       } else {
         const cookie = request.headers.get("Cookie") ?? "";
+        const cookieName = `sh_owner_ws_${deviceId}=`;
         const ticket = cookie.split(";").map((part) => part.trim())
-          .find((part) => part.startsWith("sh_owner_ws="))
-          ?.slice("sh_owner_ws=".length) ?? "";
+          .find((part) => part.startsWith(cookieName))
+          ?.slice(cookieName.length) ?? "";
         if (!await verifyOwnerSocketTicket(ticket, deviceId, env)) {
           return json({ error: "unauthorized" }, 401);
         }
