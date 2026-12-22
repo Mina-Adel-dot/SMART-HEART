@@ -197,6 +197,7 @@ function connectSocket(){
         if(frame.type==="device.message.created")notify("A quick action arrived from your device.",true);
       }
       if(frame.type==="message.reaction.updated")await loadMessages();
+      if(frame.type==="media.status.updated")await loadMedia();
       if(frame.type==="device.configuration.acknowledged"&&frame.payload?.version===state.configVersion){
         $("config-status").textContent=frame.payload.status==="applied"?"Device confirmed settings version "+frame.payload.version:"Device rejected settings version "+frame.payload.version+(frame.payload.errorCode?" · "+frame.payload.errorCode:"");
       }
