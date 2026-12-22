@@ -17,8 +17,6 @@ namespace platform {
 class Esp32CydDisplaySurface : public ui::IDisplaySurface {
 public:
     Esp32CydDisplaySurface();
-    ~Esp32CydDisplaySurface() override;
-
     Esp32CydDisplaySurface(const Esp32CydDisplaySurface&) = delete;
     Esp32CydDisplaySurface& operator=(const Esp32CydDisplaySurface&) = delete;
 
@@ -35,8 +33,8 @@ public:
 
 private:
     SPIClass spi_;
-    Arduino_DataBus* bus_;
-    Arduino_GFX* display_;
+    Arduino_HWSPI bus_;
+    Arduino_ILI9341 display_;
     XPT2046_Touchscreen touch_;
     bool ready_;
     bool touchReady_;
