@@ -4,6 +4,7 @@
 
 #include <cstdio>
 #include <ctime>
+#include <cstring>
 #include <memory>
 #include <string>
 
@@ -12,7 +13,10 @@
 #include "smart_heart/device_ui_session.hpp"
 #include "smart_heart/esp32_preferences_configuration_storage.hpp"
 #include "smart_heart/esp32_preferences_outbox_storage.hpp"
+#include "smart_heart/esp32_preferences_touch_calibration_storage.hpp"
 #include "smart_heart/esp32_quick_action_metadata_provider.hpp"
+#include "smart_heart/esp32_cyd_display_surface.hpp"
+#include "smart_heart/esp32_cyd_rgb_indicator.hpp"
 #include "smart_heart/esp32_websocket_transport.hpp"
 #include "smart_heart/littlefs_archive_storage.hpp"
 #include "smart_heart/lighting_controller.hpp"
@@ -20,11 +24,30 @@
 #include "smart_heart/quick_action_queue.hpp"
 #include "smart_heart/quick_action_runtime_coordinator.hpp"
 #include "smart_heart/quick_action_ui_bridge.hpp"
+#include "smart_heart/touch_calibration_wizard.hpp"
 
 namespace smart_heart {
 namespace {
 
 core::LightingController lightingController;
+core::LightingConfig activeLightingConfig;
+platform::Esp32CydDisplaySurface displaySurface;
+platform::Esp32CydRgbIndicator rgbIndicator;
+platform::Esp32PreferencesTouchCalibrationStorage touchCalibrationStorage;
+ui::TouchCalibrationWizard touchCalibrationWizard;
+ui::TouchCalibration touchCalibration{};
+bool displayReady = false;
+bool touchCalibrated = false;
+bool calibrationSaveFailed = false;
+bool awaitingCalibrationRelease = false;
+bool lastTouchPressed = false;
+bool lightingConfigApplied = false;
+bool lastQuietHoursActive = false;
+std::uint32_t appliedConfigurationVersion = 0;
+std::uint32_t lastUiRenderAtMs = 0;
+std::uint32_t lastCalibrationTapAtMs = 0;
+std::uint32_t lastRgbUpdateAtMs = 0;
+std::uint32_t lastConfigurationPolicyAtMs = 0;
 platform::Esp32PreferencesConfigurationStorage configurationStorage;
 core::DeviceConfigurationManager configurationManager(configurationStorage);
 platform::Esp32PreferencesOutboxStorage outboxStorage;
@@ -52,6 +75,235 @@ bool readProvisionedDeviceId(std::string& deviceId) {
     if (candidate.empty() || !core::isValidDeviceId(candidate)) return false;
     deviceId = candidate;
     return true;
+}
+
+ui::TextSpan textSpan(const char* value) {
+    if (value == nullptr) return {};
+    return {value, static_cast<std::uint16_t>(std::strlen(value))};
+}
+
+bool localMinuteOfDay(std::uint16_t& minuteOfDay) {
+    if (esp_sntp_get_sync_status() != SNTP_SYNC_STATUS_COMPLETED) return false;
+    const std::time_t now = std::time(nullptr);
+    if (now < 1767225600) return false;
+
+    std::tm local = {};
+    if (localtime_r(&now, &local) == nullptr) return false;
+    minuteOfDay = static_cast<std::uint16_t>(local.tm_hour * 60 + local.tm_min);
+    return true;
+}
+
+bool isQuietHoursActive(const core::DeviceConfiguration& config) {
+    if (!config.quietHoursEnabled) return false;
+
+    std::uint16_t currentMinute = 0;
+    // If quiet hours are enabled but trusted time is unavailable, fail safe by
+    // keeping ambient lighting off until the local schedule can be evaluated.
+    if (!localMinuteOfDay(currentMinute)) return true;
+
+    const std::uint16_t start = config.quietHoursStartMinute;
+    const std::uint16_t end = config.quietHoursEndMinute;
+    if (start == end) return false;
+    if (start < end) return currentMinute >= start && currentMinute < end;
+    return currentMinute >= start || currentMinute < end;
+}
+
+core::LightingConfig makeLightingConfig(
+    const core::DeviceConfiguration& config, bool quietHoursActive) {
+    core::LightingConfig lighting;
+    switch (config.effect) {
+        case core::DeviceLightingEffect::Steady:
+            lighting.effect = core::LightingEffect::Solid;
+            break;
+        case core::DeviceLightingEffect::Breathing:
+            lighting.effect = core::LightingEffect::Breathing;
+            break;
+        case core::DeviceLightingEffect::Pulse:
+            lighting.effect = core::LightingEffect::Pulse;
+            break;
+    }
+    switch (config.preset) {
+        case core::DeviceColorPreset::RubyRed:
+            lighting.color = core::HeartColorPreset::RubyRed;
+            break;
+        case core::DeviceColorPreset::Rose:
+            lighting.color = core::HeartColorPreset::SoftPink;
+            break;
+        case core::DeviceColorPreset::Violet:
+            lighting.color = core::HeartColorPreset::Violet;
+            break;
+        case core::DeviceColorPreset::WarmWhite:
+            lighting.color = core::HeartColorPreset::WarmWhite;
+            break;
+    }
+    lighting.useCustomColor = config.colorMode == core::DeviceColorMode::Custom;
+    lighting.customColor = {config.red, config.green, config.blue};
+    lighting.brightnessPercent = config.brightness;
+    lighting.periodMs = config.periodMs;
+
+    if (!config.ambientEnabled || quietHoursActive) {
+        lighting.effect = core::LightingEffect::Off;
+    }
+    return lighting;
+}
+
+void synchronizeLightingPolicy(std::uint32_t nowMs) {
+    constexpr std::uint32_t kPolicyRefreshIntervalMs = 1000;
+    if (nowMs - lastConfigurationPolicyAtMs < kPolicyRefreshIntervalMs) return;
+    lastConfigurationPolicyAtMs = nowMs;
+
+    if (configurationManager.state() != core::DeviceConfigurationState::Ready) {
+        if (!lightingConfigApplied) {
+            activeLightingConfig = core::LightingConfig();
+            activeLightingConfig.effect = core::LightingEffect::Breathing;
+            activeLightingConfig.color = core::HeartColorPreset::RubyRed;
+            activeLightingConfig.periodMs = core::kDefaultBreathingPeriodMs;
+            lightingController.setConfig(activeLightingConfig, nowMs);
+            lightingConfigApplied = true;
+            appliedConfigurationVersion = 0;
+            lastQuietHoursActive = false;
+        }
+        return;
+    }
+
+    const core::DeviceConfiguration& config = configurationManager.configuration();
+    const bool quietHoursActive = isQuietHoursActive(config);
+    const std::uint32_t version = configurationManager.version();
+    if (!lightingConfigApplied || version != appliedConfigurationVersion ||
+        quietHoursActive != lastQuietHoursActive) {
+        activeLightingConfig = makeLightingConfig(config, quietHoursActive);
+        lightingController.setConfig(activeLightingConfig, nowMs);
+        appliedConfigurationVersion = version;
+        lastQuietHoursActive = quietHoursActive;
+        lightingConfigApplied = true;
+    }
+}
+
+void renderTouchCalibrationScreen(bool touchAvailable) {
+    if (!displayReady) return;
+    displaySurface.beginFrame(ui::color::kBackground);
+    displaySurface.drawText(14, 42, textSpan("Touch calibration"),
+                            ui::color::kText, 2);
+
+    if (!touchAvailable) {
+        displaySurface.drawText(14, 88, textSpan("XPT2046 unavailable"),
+                                ui::color::kWarning, 1);
+        displaySurface.drawText(14, 108, textSpan("Check touch connection"),
+                                ui::color::kMuted, 1);
+        displaySurface.endFrame();
+        return;
+    }
+
+    if (calibrationSaveFailed) {
+        displaySurface.drawText(14, 88, textSpan("Calibration save failed"),
+                                ui::color::kWarning, 1);
+        displaySurface.drawText(14, 108, textSpan("Tap to retry setup"),
+                                ui::color::kMuted, 1);
+        displaySurface.endFrame();
+        return;
+    }
+
+    if (touchCalibrationWizard.status() ==
+        ui::TouchCalibrationWizardStatus::InvalidCalibration) {
+        displaySurface.drawText(14, 88, textSpan("Calibration invalid"),
+                                ui::color::kWarning, 1);
+        displaySurface.drawText(14, 108, textSpan("Tap to restart"),
+                                ui::color::kMuted, 1);
+        displaySurface.endFrame();
+        return;
+    }
+
+    char progress[24] = {};
+    std::snprintf(progress, sizeof(progress), "Tap target %u of 4",
+        static_cast<unsigned int>(touchCalibrationWizard.completedPoints() + 1));
+    displaySurface.drawText(14, 88, textSpan(progress), ui::color::kMuted, 1);
+
+    const ui::Point target = touchCalibrationWizard.target();
+    displaySurface.fillRect({target.x - 2, target.y - 14, 4, 28},
+                            ui::color::kAccent);
+    displaySurface.fillRect({target.x - 14, target.y - 2, 28, 4},
+                            ui::color::kAccent);
+    displaySurface.endFrame();
+}
+
+void serviceTouchAndDisplay(std::uint32_t nowMs) {
+    if (!displayReady) return;
+
+    ui::RawTouchPoint raw{};
+    std::uint16_t pressure = 0;
+    const bool pressed = displaySurface.readTouch(raw, pressure);
+
+    if (!displaySurface.isTouchReady()) {
+        if (nowMs - lastUiRenderAtMs >= 1000) {
+            renderTouchCalibrationScreen(false);
+            lastUiRenderAtMs = nowMs;
+        }
+        return;
+    }
+
+    if (!touchCalibrated) {
+        if (pressed && !lastTouchPressed &&
+            nowMs - lastCalibrationTapAtMs >= 150) {
+            lastCalibrationTapAtMs = nowMs;
+            const ui::TouchCalibrationWizardStatus current =
+                touchCalibrationWizard.status();
+
+            if (current == ui::TouchCalibrationWizardStatus::InvalidCalibration ||
+                calibrationSaveFailed) {
+                touchCalibrationWizard.start();
+                calibrationSaveFailed = false;
+            } else if (current != ui::TouchCalibrationWizardStatus::Complete) {
+                const ui::TouchCalibrationWizardStatus status =
+                    touchCalibrationWizard.submit(raw);
+                if (status == ui::TouchCalibrationWizardStatus::Complete) {
+                    ui::TouchCalibration candidate{};
+                    if (touchCalibrationWizard.calibration(candidate) &&
+                        touchCalibrationStorage.save(candidate)) {
+                        touchCalibration = candidate;
+                        touchCalibrated = true;
+                        awaitingCalibrationRelease = true;
+                        Serial.println("Touch calibration: validated and saved to NVS");
+                    } else {
+                        calibrationSaveFailed = true;
+                        Serial.println("Touch calibration: NVS save failed; retry required");
+                    }
+                }
+            }
+        }
+
+        lastTouchPressed = pressed;
+        if (nowMs - lastUiRenderAtMs >= 250) {
+            renderTouchCalibrationScreen(true);
+            lastUiRenderAtMs = nowMs;
+        }
+        return;
+    }
+
+    if (awaitingCalibrationRelease) {
+        if (!pressed) {
+            awaitingCalibrationRelease = false;
+            lastTouchPressed = false;
+        }
+        return;
+    }
+
+    deviceUiSession.updateTouch(pressed, raw, touchCalibration, nowMs);
+    lastTouchPressed = pressed;
+
+    if (nowMs - lastUiRenderAtMs >= 200) {
+        char clock[6] = "--:--";
+        if (esp_sntp_get_sync_status() == SNTP_SYNC_STATUS_COMPLETED) {
+            const std::time_t now = std::time(nullptr);
+            std::tm local = {};
+            if (now >= 1767225600 && localtime_r(&now, &local) != nullptr) {
+                std::snprintf(clock, sizeof(clock), "%02d:%02d",
+                    local.tm_hour, local.tm_min);
+            }
+        }
+        deviceUiSession.render(messageStore.archive(), activeLightingConfig,
+            websocketTransport.isConnected(), textSpan(clock), displaySurface);
+        lastUiRenderAtMs = nowMs;
+    }
 }
 
 bool trustedUtcTimestamp(std::string& output) {
@@ -222,54 +474,44 @@ void initialize() {
         Serial.println("Device configuration: NVS read failure");
     }
 
-    core::LightingConfig initialLighting;
-    if (configurationState == core::DeviceConfigurationState::Ready) {
-        const core::DeviceConfiguration& config = configurationManager.configuration();
-        switch (config.effect) {
-            case core::DeviceLightingEffect::Steady:
-                initialLighting.effect = core::LightingEffect::Solid;
-                break;
-            case core::DeviceLightingEffect::Breathing:
-                initialLighting.effect = core::LightingEffect::Breathing;
-                break;
-            case core::DeviceLightingEffect::Pulse:
-                initialLighting.effect = core::LightingEffect::Pulse;
-                break;
+    synchronizeLightingPolicy(millis());
+
+    rgbIndicator.begin();
+    displayReady = displaySurface.begin();
+    if (displayReady) {
+        if (displaySurface.isTouchReady()) {
+            if (touchCalibrationStorage.load(touchCalibration)) {
+                touchCalibrated = true;
+                Serial.println("Touch calibration: restored validated NVS record");
+            } else {
+                touchCalibrationWizard.start();
+                Serial.println("Touch calibration: setup required; no guessed defaults used");
+            }
+        } else {
+            Serial.println("Touch calibration: XPT2046 initialization failed");
         }
-        switch (config.preset) {
-            case core::DeviceColorPreset::RubyRed:
-                initialLighting.color = core::HeartColorPreset::RubyRed;
-                break;
-            case core::DeviceColorPreset::Rose:
-                initialLighting.color = core::HeartColorPreset::SoftPink;
-                break;
-            case core::DeviceColorPreset::Violet:
-                initialLighting.color = core::HeartColorPreset::Violet;
-                break;
-            case core::DeviceColorPreset::WarmWhite:
-                initialLighting.color = core::HeartColorPreset::WarmWhite;
-                break;
-        }
-        initialLighting.useCustomColor = config.colorMode == core::DeviceColorMode::Custom;
-        initialLighting.customColor = {config.red, config.green, config.blue};
-        initialLighting.brightnessPercent = config.brightness;
-        initialLighting.periodMs = config.periodMs;
     } else {
-        initialLighting.effect = core::LightingEffect::Breathing;
-        initialLighting.color = core::HeartColorPreset::RubyRed;
-        initialLighting.periodMs = core::kDefaultBreathingPeriodMs;
+        Serial.println("Display adapter: ILI9341 initialization failed");
     }
-    lightingController.setConfig(initialLighting, millis());
 
     Serial.println("Quick-action runtime: UI -> trusted metadata -> durable outbox orchestrated");
     Serial.println("Network session remains fail-closed until secure Wi-Fi/device credentials and CA provisioning are implemented");
-    Serial.println("Physical display/touch and RGB GPIO remain disabled pending verified board pinout");
+    Serial.println("CYD display/touch adapters initialized only in the final integrated firmware path");
+    Serial.println("RGB output drives only the onboard active-low indicator; external LED array remains separate");
 }
 
 void update() {
     const std::uint32_t nowMs = millis();
-    lightingController.update(nowMs);
     serviceQuickActionRuntime(nowMs);
+    synchronizeLightingPolicy(nowMs);
+    lightingController.update(nowMs);
+    serviceTouchAndDisplay(nowMs);
+
+    constexpr std::uint32_t kRgbRefreshIntervalMs = 20;
+    if (nowMs - lastRgbUpdateAtMs >= kRgbRefreshIntervalMs) {
+        rgbIndicator.write(lightingController.pwmColor());
+        lastRgbUpdateAtMs = nowMs;
+    }
     reportLightingPreview(nowMs);
 }
 
