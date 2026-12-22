@@ -47,7 +47,6 @@ ConnectionReadinessStatus evaluateConnectionReadiness(
     const DeviceConnectionConfig& config,
     ConnectionStorageStatus storageStatus,
     SecurityLifecycleStatus lifecycleStatus);
-};
 
 }  // namespace core
 }  // namespace smart_heart
