@@ -86,3 +86,22 @@ Secure firmware OTA is not implemented. Partition-table entries alone are not an
 A software build artifact may be called a *firmware build candidate* only after the exact commit's PlatformIO build succeeds. It must not be described as a working connected device until secure provisioning, runtime transport, physical UI/output integration, storage integration, and end-to-end hardware checks pass.
 
 The immediate objective is to close software-only gaps, run exact-commit CI, and produce reproducible build artifacts plus a precise list of owner-side hardware and Cloud actions.
+
+
+## Post-merge verification — 2026-12-22 (main)
+
+The repository's current `main` head is `1abc52576ef9fb094b94d1c6742fa6cd3bad203c` (PR #25 merge).
+
+| Workflow | Result | Run |
+|---|---|---|
+| CYD Display Touch Probe Build | PASS | [50948372126](https://github.com/Mina-Adel-dot/SMART-HEART/actions/runs/50948372126) |
+| ESP32 PlatformIO Build | PASS | [50948371712](https://github.com/Mina-Adel-dot/SMART-HEART/actions/runs/50948371712) |
+
+Artifacts produced on the exact main commit:
+
+- Diagnostic probe: `smart-heart-cyd-display-probe-1abc52576ef9fb094b94d1c6742fa6cd3bad203c`, 210,478 bytes, SHA-256 `d633c926156f8fe64b59bdd8f54d0919080ab777c3e04a9151ec3d202da718f6`.
+- Main firmware build candidate: `smart-heart-firmware-esp32dev-1abc52576ef9fb094b94d1c6742fa6cd3bad203c`, 467,277 bytes, SHA-256 `ad3b390a446c4be33806b2a7d732850c97470bd522455f83d2048b465cd132c8`.
+
+Both artifacts expire on 2026-12-29. These are CI build artifacts only. Neither has been uploaded to the physical board; the probe is diagnostic-only, and the main firmware still keeps display/touch/RGB and network activation gated.
+
+The current implementation sequence now reserves physical display-enabled firmware upload and touch calibration for the final board phase, after software, Cloud, security, OTA, storage, and non-display hardware gates. The display adapters may be implemented and compiled earlier, but no display firmware is to be flashed during those phases.
