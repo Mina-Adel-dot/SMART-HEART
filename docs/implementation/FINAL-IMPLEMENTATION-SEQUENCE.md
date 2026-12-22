@@ -57,7 +57,7 @@
 - [ ] Add reconnect/backoff, heartbeat, sync cursor and idempotent replay behavior.
 - [x] Implement NVS Preferences storage for versioned non-secret device settings with a fixed-size CRC-checked record and non-destructive corruption reporting; SD archive remains deferred.
 - [ ] Add device credential provisioning/storage with no credential logging.
-- [ ] Implement a landscape UI state/navigation model and touch-coordinate transform/calibration interface.
+- [ ] Implement a landscape UI state/navigation model and touch-coordinate transform/calibration interface.\n- [ ] Implement the concrete ILI9341/XPT2046 adapters behind the existing display/touch contracts and keep them covered by mock/native tests; defer physical upload and calibration to Phase 8.
 - [ ] Implement RGB output adapter only after matching the verified CYD board pinout and electrical constraints.
 - [ ] Add unit and integration tests for queue, reconnect, message dispatch, settings, UI navigation and state recovery.\n- [ ] Verify LittleFS power-cut recovery and filesystem behavior on the physical board before production use.
 
@@ -80,15 +80,15 @@
 - [ ] Test malicious, truncated, incompatible, interrupted and replayed update cases.
 - [ ] Keep OTA distinct from content/configuration updates.
 
-### Phase 6 — Pre-SD verification and release candidate
+### Phase 6 — Pre-SD software verification and release candidate
 - [ ] Run all native firmware tests and target compile checks.
 - [ ] Run Cloud Worker and dashboard tests on the exact release commit.
 - [ ] Run protocol contract and end-to-end tests using a mock device.
-- [ ] Validate landscape UI and touch mapping on the physical CYD.
-- [ ] Validate Wi-Fi reconnect, message delivery, quick actions, lighting and telemetry on the physical board.
-- [ ] Verify power behavior and safe OTA on the physical board.
+- [ ] Complete the landscape UI model, renderer contract, display adapter, touch driver interface, and calibration workflow in code; use mock surfaces and synthetic touch samples for automated tests.
+- [ ] Compile the complete firmware with display/touch support, but do not upload it to the physical board yet.
+- [ ] Validate Wi-Fi reconnect, message delivery, quick actions, lighting and telemetry through software integration tests and serial/headless diagnostics where available.
 - [ ] Close critical/high security findings and document rollback/recovery.
-- [ ] Freeze and tag a pre-SD release candidate. Do not claim production readiness yet.
+- [ ] Freeze and tag a pre-SD software release candidate. Do not claim production readiness yet.
 
 ### Phase 7 — SD card (final implementation phase)
 - [ ] Confirm the actual SD module/card and electrical interface on the device.
@@ -99,6 +99,17 @@
 - [ ] Test restart recovery, interrupted writes, archive pagination and long-running wear behavior.
 - [ ] Integrate SD status into Device Health Center.
 - [ ] Run physical SD end-to-end tests and update release evidence.
+
+### Phase 8 — Final physical display/touch release (last board upload)
+- [ ] Confirm all cloud, dashboard, protocol, firmware-core, storage, OTA, security, and non-display hardware gates are complete before this phase begins.
+- [ ] Review the exact release commit and confirm all CI checks and build artifacts are green.
+- [ ] Use the previously compiled diagnostic probe only if needed to collect final raw touch calibration evidence; do not treat probe success as product readiness.
+- [ ] Integrate the measured touch calibration values and verified display orientation into the final release configuration.
+- [ ] Build and checksum the final firmware on the exact release commit.
+- [ ] Upload the final integrated firmware to the physical board as the final planned firmware upload; do not erase or reformat flash.
+- [ ] Verify display rendering, touch navigation, SD/display coexistence, boot recovery, and the complete owner↔cloud↔device flows on the actual hardware.
+- [ ] If any final physical test fails, return to software development and CI; do not declare release complete or bypass the failed gate.
+- [ ] Publish the final release evidence and rollback/recovery instructions.
 
 ## External gates that code changes cannot complete alone
 
