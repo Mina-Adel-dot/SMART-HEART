@@ -31,6 +31,31 @@ public:
 }  // namespace
 
 int main() {
+    DeviceConfiguration schedule;
+    schedule.quietHoursEnabled = true;
+    schedule.quietHoursStartMinute = 22U * 60U;
+    schedule.quietHoursEndMinute = 7U * 60U;
+    assert(isQuietHoursActive(schedule, 22U * 60U));
+    assert(isQuietHoursActive(schedule, 23U * 60U + 59U));
+    assert(isQuietHoursActive(schedule, 0));
+    assert(isQuietHoursActive(schedule, 6U * 60U + 59U));
+    assert(!isQuietHoursActive(schedule, 7U * 60U));
+    assert(!isQuietHoursActive(schedule, 21U * 60U + 59U));
+    assert(!isQuietHoursActive(schedule, 1440));
+
+    schedule.quietHoursStartMinute = 9U * 60U;
+    schedule.quietHoursEndMinute = 17U * 60U;
+    assert(isQuietHoursActive(schedule, 9U * 60U));
+    assert(isQuietHoursActive(schedule, 16U * 60U + 59U));
+    assert(!isQuietHoursActive(schedule, 17U * 60U));
+    assert(!isQuietHoursActive(schedule, 8U * 60U + 59U));
+
+    schedule.quietHoursStartMinute = 12U * 60U;
+    schedule.quietHoursEndMinute = 12U * 60U;
+    assert(!isQuietHoursActive(schedule, 12U * 60U));
+    schedule.quietHoursEnabled = false;
+    assert(!isQuietHoursActive(schedule, 12U * 60U));
+
     MemoryConfigurationStorage storage;
     DeviceConfigurationManager manager(storage);
     assert(manager.state() == DeviceConfigurationState::NotInitialized);
