@@ -23,17 +23,11 @@ constexpr std::size_t kMaximumTextSpanBytes = 256;
 
 Esp32CydDisplaySurface::Esp32CydDisplaySurface()
     : spi_(HSPI),
-      bus_(new Arduino_HWSPI(
-          kTftDc, kTftCs, kTftSck, kTftMosi, kTftMiso, &spi_, true)),
-      display_(new Arduino_ILI9341(bus_, GFX_NOT_DEFINED, 1)),
+      bus_(kTftDc, kTftCs, kTftSck, kTftMosi, kTftMiso, &spi_, true),
+      display_(&bus_, GFX_NOT_DEFINED, 1),
       touch_(kTouchCs, kTouchIrq),
       ready_(false),
       touchReady_(false) {}
-
-Esp32CydDisplaySurface::~Esp32CydDisplaySurface() {
-    delete display_;
-    delete bus_;
-}
 
 bool Esp32CydDisplaySurface::begin() {
     if (ready_) return true;
@@ -46,7 +40,7 @@ bool Esp32CydDisplaySurface::begin() {
     pinMode(kBacklight, OUTPUT);
     digitalWrite(kBacklight, LOW);
 
-    if (!display_->begin(kDisplaySpiHz)) {
+    if (!display_.begin(kDisplaySpiHz)) {
         return false;
     }
 
