@@ -1,0 +1,53 @@
+name: CYD Display Touch Probe Build
+
+on:
+  push:
+    paths:
+      - "firmware/board-probe/**"
+      - ".github/workflows/board-probe-build.yml"
+  pull_request:
+    paths:
+      - "firmware/board-probe/**"
+      - ".github/workflows/board-probe-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  cyd-display-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install PlatformIO
+        run: python -m pip install --upgrade platformio
+
+      - name: Compile CYD display/touch probe (no upload)
+        run: pio run -d firmware/board-probe -e esp32dev
+
+      - name: Generate SHA256 manifest
+        shell: bash
+        run: |
+          cd firmware/board-probe/.pio/build/esp32dev
+          sha256sum *.bin > SHA256SUMS.txt
+          printf 'source_commit=%s\n' "$GITHUB_SHA" > BUILD-METADATA.txt
+          printf 'target=ESP32-2432S024R diagnostic only\n' >> BUILD-METADATA.txt
+          printf 'upload_performed=false\n' >> BUILD-METADATA.txt
+
+      - name: Upload diagnostic build candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: smart-heart-cyd-display-probe-${{ github.sha }}
+          path: |
+            firmware/board-probe/.pio/build/esp32dev/*.bin
+            firmware/board-probe/.pio/build/esp32dev/SHA256SUMS.txt
+            firmware/board-probe/.pio/build/esp32dev/BUILD-METADATA.txt
+          if-no-files-found: error
+          retention-days: 7
