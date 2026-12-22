@@ -38,11 +38,11 @@ The transport is deliberately fail-closed. The current firmware does not start W
 
 Do not solve this by hardcoding credentials, committing secrets, printing secrets over Serial, or storing them in unencrypted NVS. A secure provisioning design must define credential-at-rest protection and recovery before network activation.
 
-A concrete `CydHardwareAdapter` now implements the `IDisplaySurface` primitives and exposes raw XPT2046 samples. It is compiled as part of the ESP32 target but is deliberately not constructed or initialized by `main.cpp`. Its candidate wiring is isolated to the adapter; display controller/pin mapping, touch pressure threshold, calibration, and SD coexistence still require physical verification. Do not call `beginDisplay()` or `beginTouch()` until the exact board revision and wiring are confirmed. The UI session remains hardware-neutral and receives only calibrated raw touch samples.
+The integrated `Esp32CydDisplaySurface` now initializes the candidate ILI9341/XPT2046 stack from `main.cpp`, renders the landscape UI, and exposes raw touch samples. Four-point calibration is required when no valid CRC-protected NVS calibration record exists; the calibration wizard uses a stable 40 ms press edge. The onboard active-low RGB indicator is also driven by the lighting controller. This is code integration only: the panel controller/pin map, backlight behavior, touch pressure threshold, calibration accuracy, shared-SPI behavior, and RGB PWM still require physical verification. Do not upload the display-enabled firmware until the final release phase and board wiring confirmation.
 
 ## Verification boundary
 
 - Native tests verify the orchestration, queue durability semantics, metadata failure handling, retry throttling, and ACK retention.
-- PlatformIO CI verifies compilation for the generic ESP32 target and the isolated CYD adapter; it does not prove that the adapter's candidate wiring matches the physical board.
+- PlatformIO CI verifies compilation of the integrated firmware for the generic ESP32 target; it does not prove that the adapter's candidate wiring matches the physical board.
 - Neither CI nor compilation proves Wi-Fi, TLS, display, touch, SD, OTA, or Cloud end-to-end behavior on the physical board.
 - Flashing firmware, deploying Cloud resources, enabling flash encryption/eFuse settings, and erasing/repartitioning storage require explicit owner approval and a separate hardware safety procedure.

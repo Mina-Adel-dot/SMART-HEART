@@ -58,8 +58,10 @@ Expected current firmware messages include:
 - Board profile: ESP32-2432S024 CYD; hardware outputs pending verification
 - Message archive / quick-action outbox initialization status
 - Cloud protocol dispatcher waiting for provisioned device identity (unless a valid identity is already present)
+- Touch calibration status: either a validated NVS record was restored or four-point setup is required
 - Network session remains fail-closed until secure Wi-Fi/device credentials and CA provisioning are implemented
-- Physical display/touch and RGB GPIO remain disabled pending verified board pinout
+- CYD display/touch adapter initialization attempted; physical panel and touch behavior remain unverified
+- RGB output drives only the onboard active-low indicator; the external 12-LED array remains separate
 
 If the log differs, save the complete text, including startup errors. Do not erase NVS or LittleFS to make the messages disappear.
 
