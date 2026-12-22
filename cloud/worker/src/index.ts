@@ -153,6 +153,34 @@ export default {
         return json({ error: "device_not_found" }, 404);
       }
 
+      if (url.pathname === `/api/v1/devices/${deviceId}/health` && request.method === "GET") {
+        const stub = env.DEVICE_ROOMS.get(env.DEVICE_ROOMS.idFromName(deviceId));
+        const headers = new Headers({
+          "X-SH-Device-Id": deviceId,
+          "X-SH-Client-Role": "worker",
+        });
+        const internalResponse = await stub.fetch(new Request("https://device-room.internal/health", {
+          method: "GET",
+          headers,
+        }));
+        if (!internalResponse.ok) return json({ error: "device_health_unavailable" }, 503);
+        const liveState = await internalResponse.json() as {
+          deviceSocketCount: number;
+          ownerSocketCount: number;
+        };
+        const device = await env.DB.prepare(
+          "SELECT last_seen_at AS lastSeenAt FROM devices WHERE id = ? AND owner_id = 1 AND revoked_at IS NULL LIMIT 1",
+        ).bind(deviceId).first<{ lastSeenAt: string | null }>();
+        return json({
+          deviceId,
+          observedAt: new Date().toISOString(),
+          connection: liveState.deviceSocketCount > 0 ? "connected" : "disconnected",
+          activeDeviceSockets: liveState.deviceSocketCount,
+          activeOwnerSockets: liveState.ownerSocketCount,
+          lastSeenAt: device?.lastSeenAt ?? null,
+        });
+      }
+
       const reactionPrefix = `/api/v1/devices/${deviceId}/messages/`;
       if (url.pathname.startsWith(reactionPrefix) && url.pathname.endsWith("/reaction")) {
         if (request.method !== "PUT") return json({ error: "method_not_allowed" }, 405);
