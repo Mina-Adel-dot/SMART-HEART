@@ -20,19 +20,20 @@ The original master specification is explicitly preliminary and describes an ESP
 - MCU: ESP32-D0WD-V3, silicon revision 3.1.
 - Flash: 4 MB.
 - PSRAM: not detected.
+- Display: GUITION's manufacturer specification for ESP32-2432S024R lists an ILI9341 TFT, native 240 × 320; the fitted controller has not yet been independently read on this unit.
 - Touch: XPT2046 resistive touch controller detected.
 - I²C scan: no I²C peripherals detected.
 - Onboard RGB: GPIO4, GPIO16 and GPIO17 were individually driven in a diagnostic test; no visual pass/fail or PWM result was recorded, so application output remains disabled.
 - microSD: SDHC mount and a test-file write/read verification passed on 2026-12-20 (14,911 MB reported) with CS=GPIO5, MOSI=GPIO23, MISO=GPIO19 and SCK=GPIO18; sustained-write and recovery behavior remain unverified.
 
-These observations establish only the listed facts. They do not establish the TFT controller, TFT control pins, touch calibration, SD/display bus coexistence, external LED driver compatibility, or power-system safety.
+These observations and the cited model specification establish only the listed facts. They do not establish the fitted TFT identity on this individual unit, TFT control pins, touch calibration, SD/display bus coexistence, external LED driver compatibility, or power-system safety.
 
 ## Differences from the preliminary master specification
 
 | Topic | Preliminary concept | Current verified status | Engineering rule |
 |---|---|---|---|
 | MCU board | ESP32 DevKit V1 | ESP32-2432S024R HW-950 CYD | Do not use DevKit pinout assumptions. |
-| Display | Separate ST7789 square TFT | Integrated display; exact controller and final pin map unresolved | Keep display driver disabled until identified and measured. |
+| Display | Separate ST7789 square TFT | Manufacturer specification for ESP32-2432S024R lists ILI9341, native 240 × 320; physical driver initialization and final pin map remain unverified | Use landscape rotation in UI logic; keep physical driver disabled until pins and initialization are verified. |
 | Touch | Not specified | XPT2046 detected | Controller detection is not calibration or working UI proof. |
 | SD storage | Not specified | Integrated SDHC slot mounted and a test-file write/read verified on tested SPI pins | Do not enable application archive writes until recovery and coexistence tests pass. |
 | RGB | 12 external RGB LEDs; preliminary GPIO16/17/18 | Diagnostic drive on GPIO4/16/17 recorded, but visual channel confirmation and PWM behavior are not established | Keep application outputs disabled; no external LED load may be connected directly to GPIO outputs. |
@@ -42,7 +43,7 @@ These observations establish only the listed facts. They do not establish the TF
 
 ## SPI sharing caution
 
-The successful SD test used GPIO18/19/23 for SCK/MISO/MOSI and GPIO5 for SD CS. The preliminary separate-TFT concept also lists GPIO18/23/5 for SCLK/MOSI/CS. Shared SPI signals can be valid only with verified bus topology, independent chip-select behavior, correct inactive levels, and compatible drivers. The actual CYD TFT wiring and controller have not yet been confirmed, so simultaneous TFT and SD initialization is not approved.
+The successful SD test used GPIO18/19/23 for SCK/MISO/MOSI and GPIO5 for SD CS. The preliminary separate-TFT concept also lists GPIO18/23/5 for SCLK/MOSI/CS. Shared SPI signals can be valid only with verified bus topology, independent chip-select behavior, correct inactive levels, and compatible drivers. The manufacturer specifies an ILI9341 TFT, but the exact CYD TFT wiring and chip-select behavior have not yet been confirmed, so simultaneous TFT and SD initialization is not approved.
 
 ## Firmware policy until hardware closure
 
@@ -55,7 +56,7 @@ The successful SD test used GPIO18/19/23 for SCK/MISO/MOSI and GPIO5 for SD CS. 
 
 ## Release acceptance evidence still needed
 
-- [ ] Identify exact TFT controller and revision-specific schematic.
+- [ ] Verify the fitted TFT matches the manufacturer's ILI9341 specification and obtain/review a revision-specific schematic.
 - [ ] Verify TFT SPI/control pins and touch CS/IRQ pins on the physical board.
 - [ ] Record XPT2046 calibration bounds, rotation and pressure threshold.
 - [ ] Verify SD and TFT coexistence with separate chip selects and no bus contention.

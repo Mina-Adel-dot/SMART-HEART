@@ -14,7 +14,7 @@ This document records observations from the actual development board. It superse
 | MCU | ESP32-D0WD-V3, revision 3.1 | Use the generic ESP32 build profile until the exact board definition is validated. |
 | Flash | 4 MB detected | Partition layout must be designed against this limit; OTA and local archive sizing remain open. |
 | PSRAM | Not detected (0) | Avoid full-screen framebuffer assumptions and large in-memory media buffers. |
-| Display orientation | Physically mounted landscape | All device UI remains 320 × 240 landscape-first. |
+| Display | GUITION's ESP32-2432S024R manufacturer specification lists an ILI9341 TFT at native 240 × 320; the fitted controller has not yet been independently read on this unit | Use a 90° landscape rotation for the 320 × 240 logical UI, but keep hardware initialization disabled until the exact pin map and driver setup are verified. |
 | Touch controller | XPT2046 detected | Touch sampling/calibration must be implemented separately from display drawing. |
 | Onboard RGB indicator | Active-low outputs on GPIO 4, 16 and 17 were individually driven in a diagnostic test; visual pass/fail and PWM behavior were not recorded | Do not enable these outputs in application firmware until visual channel mapping, PWM behavior and board conflicts are verified. |
 | LDR input | GPIO 34 tested; observed near-zero readings | No ambient-light feature is approved; do not rely on this input. |
@@ -37,7 +37,7 @@ The test on 2026-12-20 reported **SD MOUNT: OK**, card type **3 (SDHC)**, approx
 
 ## 2. Unknowns that must remain unassigned
 
-- Exact TFT controller variant and final driver/library configuration.
+- Physical confirmation that the fitted TFT matches the manufacturer's ILI9341 specification, plus final driver/library configuration.
 - Display SPI pins, chip-select, data/command, reset, backlight and touch chip-select/IRQ mapping for this exact board revision.
 - XPT2046 raw calibration bounds, pressure threshold, rotation transform and edge behavior.
 - Whether the board's onboard RGB indicator pins are electrically suitable for any external LED load (do not connect the external LED array directly).
@@ -71,7 +71,7 @@ In particular:
 ## 5. Required physical verification before hardware release
 
 - [ ] Photograph and identify the exact board revision and component markings.
-- [ ] Confirm display controller and panel dimensions from the module/board documentation and controlled test.
+- [ ] Cross-check the fitted panel against the manufacturer's ILI9341 / 240 × 320 specification and verify initialization with a controlled test.
 - [ ] Verify all display and touch pins with a board-specific schematic/continuity checks.
 - [ ] Calibrate all four touch corners in landscape and record raw bounds, pressure threshold and rotation.
 - [ ] Verify backlight control and display behavior without blocking the main loop.
