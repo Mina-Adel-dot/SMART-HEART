@@ -100,7 +100,13 @@ export default {
             !await ownerOwnsDevice(env, ownerEmail, deviceId)) {
           return json({ error: "device_not_found" }, 404);
         }
-        return json({ ticket: await createOwnerSocketTicket(deviceId, env), expiresIn: 60 });
+        const ticket = await createOwnerSocketTicket(deviceId, env);
+        const response = json({ expiresIn: 60 });
+        response.headers.append(
+          "Set-Cookie",
+          `sh_owner_ws=${ticket}; HttpOnly; Secure; SameSite=Strict; Path=/ws/owner/; Max-Age=60`,
+        );
+        return response;
       }
 
       if (url.pathname === "/api/v1/devices" && request.method === "GET") {
@@ -515,7 +521,10 @@ export default {
         }
         role = "device";
       } else {
-        const ticket = url.searchParams.get("ticket") ?? "";
+        const cookie = request.headers.get("Cookie") ?? "";
+        const ticket = cookie.split(";").map((part) => part.trim())
+          .find((part) => part.startsWith("sh_owner_ws="))
+          ?.slice("sh_owner_ws=".length) ?? "";
         if (!await verifyOwnerSocketTicket(ticket, deviceId, env)) {
           return json({ error: "unauthorized" }, 401);
         }
