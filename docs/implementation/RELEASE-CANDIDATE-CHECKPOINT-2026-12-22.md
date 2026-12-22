@@ -13,9 +13,24 @@ This document records verified repository evidence and external gates. It must b
 - The merge commit is `60d333dfbf534c4c9c7dc10e9f035d00bc6b558a`.
 - The PR-head Cloud Worker validation, mock-device syntax, and owner-dashboard syntax jobs passed before merge.
 - GitHub Actions reports the Cloud Worker Validation workflow for the merge commit completed successfully: run [50930707287](https://github.com/Mina-Adel-dot/SMART-HEART/actions/runs/50930707287).
-- The PlatformIO project currently targets the generic `esp32dev` Arduino environment. The CI workflow compiles firmware but does not upload it.
-- Native firmware tests are defined under `firmware/tests`; they must be run on the exact release branch/commit before a release claim.
+- The PlatformIO project currently targets the generic `esp32dev` Arduino environment. CI compiles firmware but does not upload it.
 - The owner dashboard and mock device are software components. Their automated checks do not prove a live Cloudflare deployment or physical device operation.
+
+## Exact release-branch CI evidence
+
+All checks below ran against head commit `3ac1aa1083e5f2a9ee7071283c3c7b2ad785ec27`:
+
+| Workflow | Result | Run |
+|---|---|---|
+| Firmware Native Core Tests | PASS | [50943004071](https://github.com/Mina-Adel-dot/SMART-HEART/actions/runs/50943004071) |
+| Firmware Core Validation | PASS | [50943004855](https://github.com/Mina-Adel-dot/SMART-HEART/actions/runs/50943004855) |
+| Cloud Worker Validation | PASS | [50943004124](https://github.com/Mina-Adel-dot/SMART-HEART/actions/runs/50943004124) |
+| Protocol Validation | PASS | [50943004112](https://github.com/Mina-Adel-dot/SMART-HEART/actions/runs/50943004112) |
+| ESP32 PlatformIO Build (push event, same exact SHA) | PASS | [50942999001](https://github.com/Mina-Adel-dot/SMART-HEART/actions/runs/50942999001) |
+
+The successful PlatformIO run compiled the `esp32dev` Arduino environment without uploading to hardware, generated `SHA256SUMS.txt` and `BUILD-METADATA.txt`, and uploaded artifact `smart-heart-firmware-esp32dev-3ac1aa1083e5f2a9ee7071283c3c7b2ad785ec27`. The artifact is 467,249 bytes and expires on 2026-12-29. This is a reproducible **build candidate**, not a board-validated firmware release.
+
+A separate pull-request-triggered PlatformIO run was still pending when this checkpoint was refreshed; the successful push-triggered build above used the identical commit SHA.
 
 ## Current implementation boundary
 
@@ -41,10 +56,10 @@ Secure firmware OTA is not implemented. Partition-table entries alone are not an
 
 ## Release gates still requiring evidence
 
-- [ ] Run native firmware tests on this exact branch commit.
-- [ ] Run the PlatformIO Arduino build on this exact branch commit and retain the generated binary and build metadata.
-- [ ] Run Cloud Worker typecheck and tests on this exact branch commit.
-- [ ] Run protocol validation and dashboard/mock-device syntax checks on this exact branch commit.
+- [x] Run native firmware tests on this exact branch commit.
+- [x] Run the PlatformIO Arduino build on this exact branch commit and retain the generated binary and build metadata.
+- [x] Run Cloud Worker typecheck and tests on this exact branch commit.
+- [x] Run protocol validation and dashboard/mock-device syntax checks on this exact branch commit.
 - [ ] Verify that the firmware runtime has a complete, secure provisioning and network lifecycle before enabling network access.
 - [ ] Integrate and test durable inbound-message and quick-action ACK behavior in the application runtime.
 - [ ] Implement and test the SD archive adapter behind the storage interface; preserve existing LittleFS/NVS data and never auto-format.
