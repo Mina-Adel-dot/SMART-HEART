@@ -28,3 +28,9 @@
 .capsule-content{font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0}
 .capsule-sealed{font-size:12px;color:var(--muted);font-style:italic;margin:10px 0 0}
 @media(max-width:760px){.capsule-fields{grid-template-columns:1fr}.capsule-footer{align-items:stretch;flex-direction:column}.capsule-footer button{width:100%}}
+
+.message-tools{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:9px;margin:12px 0 2px}
+.message-tools input,.message-tools select{min-width:0;width:100%;border:1px solid var(--line);border-radius:9px;background:#0d151e;color:var(--text);padding:10px 12px;font:inherit;font-size:12px}
+.message-tools input:focus,.message-tools select:focus{border-color:#c65b75;outline:2px solid #c65b7533;outline-offset:1px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:480px){.message-tools{grid-template-columns:1fr}.message-tools select{min-height:42px}}
