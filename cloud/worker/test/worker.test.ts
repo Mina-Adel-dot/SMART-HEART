@@ -516,7 +516,7 @@ describe("SMART HEART Cloud Worker", () => {
     expect(invalid.status).toBe(400);
 
     const unauthorized = await exports.default.fetch(url, {
-      headers: await ownerHeaders("different-owner@example.com"),
+      headers: await { "X-SH-Owner-Key": "incorrect-shared-key" },
     });
     expect(unauthorized.status).toBe(401);
   });
