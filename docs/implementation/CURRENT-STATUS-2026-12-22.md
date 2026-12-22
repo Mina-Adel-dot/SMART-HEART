@@ -2,7 +2,7 @@
 
 **Checkpoint:** 2026-12-22  
 **Repository:** `Mina-Adel-dot/SMART-HEART`  
-**Main at checkpoint:** `0c78e4c3e98c209423315953e965a6489604cfc2`  
+**Main at checkpoint:** `8af8a28daf6f5593fb3c04c7fb2c8dd1fbb29521`  
 **Release decision:** Not production-ready. No firmware upload or Cloud deployment has been performed.
 
 Use this checkpoint as the current status; older phase documents and READMEs may lag.
@@ -28,7 +28,7 @@ Use this checkpoint as the current status; older phase documents and READMEs may
 
 ## Still blocked or incomplete
 
-1. **Concrete secure device provisioning:** no protected ESP32 credential store, no approved persistent USB/serial provisioning transport, and no owner-issued device credential currently provisioned. Ordinary Preferences NVS remains unacceptable for long-lived secrets. Wi-Fi and WSS startup remain disabled.
+1. **Concrete secure device provisioning:** no protected ESP32 credential store, no approved persistent USB/serial provisioning transport, and no owner-issued device credential currently provisioned. The runtime configuration now validates Wi-Fi SSID/passphrase bounds, but ordinary Preferences NVS remains unacceptable for long-lived secrets. Wi-Fi and WSS startup remain disabled.
 2. **Security lifecycle and partition design:** the fitted ESP32-D0WD-V3 rev 3.1 lacks the HMAC peripheral path for NVS key protection. A reviewed 4 MB partition layout and Flash Encryption lifecycle are required for the built-in NVS encryption scheme. Secure Boot and OTA compatibility must be designed together. No eFuse or partition change has been authorized or performed.
 3. **Full connected runtime:** reconnect/backoff, heartbeat, sync cursor, replay and end-to-end owner↔device message lifecycle need integrated tests after provisioning is implemented.
 4. **SD archive integration:** physical SD mount and basic read/write were verified, but the production archive adapter is not selected in runtime. Sustained operation, corruption/power-loss recovery and SD/display SPI coexistence remain unverified.
@@ -47,7 +47,7 @@ Use this checkpoint as the current status; older phase documents and READMEs may
 
 ## Next engineering order
 
-1. Resolve the GitHub Actions no-step/no-log failure and obtain green native, core-validation and PlatformIO runs.
+1. Resolve GitHub Actions runner assignment (`runner_id: 0`) and obtain green native, core-validation and PlatformIO runs.
 2. Complete PR #58 terminology/security corrections.
 3. Design the exact 4 MB partition/Flash Encryption/Secure Boot/OTA lifecycle and recovery process; do not execute eFuse operations without explicit approval.
 4. Implement the concrete protected credential store and persistent provisioning transport, then test rotation/reset/recovery.
