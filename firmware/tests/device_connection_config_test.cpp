@@ -52,22 +52,22 @@ int main() {
         SecurityLifecycleStatus::Verified) ==
         ConnectionReadinessStatus::StorageNotReady);
     assert(evaluateConnectionReadiness(config,
-        ConnectionStorageStatus::AuthenticatedReady,
+        ConnectionStorageStatus::ProtectedReady,
         SecurityLifecycleStatus::NotVerified) ==
         ConnectionReadinessStatus::SecurityLifecycleNotVerified);
     assert(evaluateConnectionReadiness(config,
-        ConnectionStorageStatus::AuthenticatedReady,
+        ConnectionStorageStatus::ProtectedReady,
         SecurityLifecycleStatus::Unsupported) ==
         ConnectionReadinessStatus::SecurityLifecycleNotVerified);
     assert(evaluateConnectionReadiness(config,
-        ConnectionStorageStatus::AuthenticatedReady,
+        ConnectionStorageStatus::ProtectedReady,
         SecurityLifecycleStatus::Verified) ==
         ConnectionReadinessStatus::Ready);
 
     DeviceConnectionConfig invalidConfig = config;
     invalidConfig.deviceToken.clear();
     assert(evaluateConnectionReadiness(invalidConfig,
-        ConnectionStorageStatus::AuthenticatedReady,
+        ConnectionStorageStatus::ProtectedReady,
         SecurityLifecycleStatus::Verified) ==
         ConnectionReadinessStatus::InvalidConfiguration);
     assert(config.isValid());
