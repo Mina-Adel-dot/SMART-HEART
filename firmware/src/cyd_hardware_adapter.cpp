@@ -71,9 +71,9 @@ bool CydHardwareAdapter::readTouch(
     if (!touchReady_) return false;
 
     const TS_Point sample = touch_.getPoint();
-    pressure = sample.z > 0
-        ? static_cast<std::uint16_t>(std::min(sample.z, 65535))
-        : 0;
+    // XPT2046 reports pressure as a signed 16-bit sample. Positive values
+    // therefore fit directly in the public unsigned pressure representation.
+    pressure = sample.z > 0 ? static_cast<std::uint16_t>(sample.z) : 0;
     if (pressure < kMinimumTouchPressure) return false;
 
     point.x = sample.x;
