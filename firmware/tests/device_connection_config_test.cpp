@@ -4,6 +4,10 @@
 #include <string>
 
 using smart_heart::core::DeviceConnectionConfig;
+using smart_heart::core::ConnectionStorageStatus;
+using smart_heart::core::SecurityLifecycleStatus;
+using smart_heart::core::ConnectionReadinessStatus;
+using smart_heart::core::evaluateConnectionReadiness;
 
 namespace {
 
@@ -28,6 +32,36 @@ DeviceConnectionConfig validConfig() {
 
 int main() {
     DeviceConnectionConfig config = validConfig();
+
+    // Network readiness is fail-closed until protected storage and the
+    // irreversible hardware security lifecycle are independently verified.
+    assert(evaluateConnectionReadiness(config,
+        ConnectionStorageStatus::NotProvisioned,
+        SecurityLifecycleStatus::Verified) ==
+        ConnectionReadinessStatus::StorageNotReady);
+    assert(evaluateConnectionReadiness(config,
+        ConnectionStorageStatus::IntegrityFailure,
+        SecurityLifecycleStatus::Verified) ==
+        ConnectionReadinessStatus::StorageNotReady);
+    assert(evaluateConnectionReadiness(config,
+        ConnectionStorageStatus::AuthenticatedReady,
+        SecurityLifecycleStatus::NotVerified) ==
+        ConnectionReadinessStatus::SecurityLifecycleNotVerified);
+    assert(evaluateConnectionReadiness(config,
+        ConnectionStorageStatus::AuthenticatedReady,
+        SecurityLifecycleStatus::Unsupported) ==
+        ConnectionReadinessStatus::SecurityLifecycleNotVerified);
+    assert(evaluateConnectionReadiness(config,
+        ConnectionStorageStatus::AuthenticatedReady,
+        SecurityLifecycleStatus::Verified) ==
+        ConnectionReadinessStatus::Ready);
+
+    DeviceConnectionConfig invalidConfig = config;
+    invalidConfig.deviceToken.clear();
+    assert(evaluateConnectionReadiness(invalidConfig,
+        ConnectionStorageStatus::AuthenticatedReady,
+        SecurityLifecycleStatus::Verified) ==
+        ConnectionReadinessStatus::InvalidConfiguration);
     assert(config.isValid());
     assert(config.websocketPath() == "/ws/device/devices/device_01-abc");
 
