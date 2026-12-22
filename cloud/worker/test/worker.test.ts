@@ -198,7 +198,7 @@ describe("SMART HEART Cloud Worker", () => {
 
     const otherOwner = await exports.default.fetch(url, {
       method: "PUT",
-      headers: { {"X-SH-Owner-Key":"incorrect-shared-key"}, "Content-Type": "application/json" },
+      headers: { "X-SH-Owner-Key": "incorrect-shared-key", "Content-Type": "application/json" },
       body: JSON.stringify({ reaction: "heart" }),
     });
     expect(otherOwner.status).toBe(401);
