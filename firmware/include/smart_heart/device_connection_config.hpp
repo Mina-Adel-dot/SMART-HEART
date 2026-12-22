@@ -20,9 +20,11 @@ struct DeviceConnectionConfig {
 };
 
 // These states are supplied by a future protected-store / hardware lifecycle
-// adapter. Ordinary Preferences storage must never report AuthenticatedReady.
+// adapter. Ordinary Preferences storage must never report ProtectedReady.
+// ProtectedReady denotes the configured device protection policy; it does not
+// imply AEAD or cryptographic authenticity of NVS records.
 enum class ConnectionStorageStatus {
-    AuthenticatedReady,
+    ProtectedReady,
     NotProvisioned,
     IntegrityFailure,
     UnsupportedSchema,
