@@ -162,7 +162,7 @@ bool isHexToken(const std::string& value) {
 
 bool DeviceConnectionConfig::isValid() const {
     return isValidWifiSsid(wifiSsid) && isValidWifiPassword(wifiPassword) &&
-           isValidHost(host) && port == 443 &&
+           rootCaPem.size() <= 4096 && isValidHost(host) && port == 443 &&
            isValidDeviceId(deviceId) && isHexToken(deviceToken) &&
            hasCaCertificate(rootCaPem);
 }
