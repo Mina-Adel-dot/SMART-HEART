@@ -437,6 +437,11 @@ void initialize() {
     Serial.begin(115200);
     delay(100);
     Serial.println();
+    // Egypt local time: EET (UTC+2), with the seasonal EEST transition.
+    // UTC timestamps for protocol events continue to use gmtime_r().
+    setenv("TZ", "EET-2EEST,M4.5.5/0,M10.5.4/24", 1);
+    tzset();
+
     Serial.println("SMART HEART firmware booting");
     Serial.println("Board profile: ESP32-2432S024R CYD; hardware outputs pending verification");
 
