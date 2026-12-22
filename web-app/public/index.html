@@ -27,6 +27,16 @@
       <section class="workspace">
         <aside class="panel inbox-panel"><div class="section-heading"><div><div class="eyebrow">CONVERSATION</div><h2>Inbox &amp; Memory Timeline</h2></div><span id="message-count" class="muted small">0 messages</span></div><div class="message-tools"><label class="sr-only" for="message-search">Search messages</label><input id="message-search" type="search" maxlength="120" placeholder="Search message text or sender…" autocomplete="off"><label class="sr-only" for="message-filter">Filter messages</label><select id="message-filter"><option value="all">All memories</option><option value="owner">From owner</option><option value="device">From device</option><option value="pending">Pending delivery</option><option value="delivered">Delivered</option><option value="read">Read</option></select></div><div id="messages" class="messages"><div class="empty">Choose a device to see your messages.</div></div>
           <form id="composer" class="composer"><label for="message-input">Write a message to your device</label><textarea id="message-input" maxlength="2000" rows="3" placeholder="Type a message…" required></textarea><div class="composer-footer"><span class="muted small">Delivered status appears after the device acknowledges.</span><button id="send" class="button primary" type="submit">Send message</button></div></form>
+          <section class="photo-upload-section" aria-labelledby="photo-heading">
+            <div class="section-heading"><div><div class="eyebrow">PHOTO MEMORY</div><h3 id="photo-heading">Send a photo</h3></div></div>
+            <form id="photo-upload-form" class="photo-upload-form">
+              <label for="photo-file">Choose a photo from your phone</label>
+              <input id="photo-file" type="file" accept="image/*" capture="environment">
+              <div id="photo-preview" class="photo-preview" hidden></div>
+              <div class="photo-upload-footer"><span id="photo-upload-status" class="muted small">Photos are normalized to JPEG (maximum 10 MB).</span><button id="upload-photo" class="button primary" type="submit" disabled>Upload photo</button></div>
+            </form>
+            <div id="media-gallery" class="media-gallery"><div class="empty">No photo memories yet.</div></div>
+          </section>
         </aside>
         <aside class="panel details-panel"><div class="eyebrow">DEVICE DETAILS</div><h2 id="selected-name">No device selected</h2><p id="selected-meta" class="muted">Select a device to inspect its connection.</p><div class="eyebrow">DEVICE HEALTH · NETWORK TELEMETRY</div><div class="detail-list"><div><span>Live device session</span><strong id="detail-connection">—</strong></div><div><span>Last authenticated activity</span><strong id="detail-last-seen">—</strong></div><div><span>Active device sockets</span><strong id="detail-sockets">—</strong></div><div><span>Health observed</span><strong id="detail-health-observed">—</strong></div><div><span>Device ID</span><strong id="detail-id">—</strong></div></div><button id="rotate-credential" class="button ghost danger" type="button" disabled>Rotate device credential</button><p class="muted tiny">Credential rotation immediately invalidates the previous device credential. Only do this when you are ready to provision the new credential on the device.</p></aside>
       </section>
