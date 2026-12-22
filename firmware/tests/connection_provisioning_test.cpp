@@ -25,15 +25,15 @@ DeviceConnectionConfig validConfig() {
 class FakeProtectedStore : public IProtectedDeviceConnectionStore {
 public:
     FakeProtectedStore()
-        : saveStatus(ConnectionStorageStatus::AuthenticatedReady),
-          loadStatus(ConnectionStorageStatus::AuthenticatedReady),
+        : saveStatus(ConnectionStorageStatus::ProtectedReady),
+          loadStatus(ConnectionStorageStatus::ProtectedReady),
           corruptReadback(false),
           saveCalls(0),
           loadCalls(0) {}
 
     ConnectionStorageStatus save(const DeviceConnectionConfig& config) override {
         ++saveCalls;
-        if (saveStatus == ConnectionStorageStatus::AuthenticatedReady) {
+        if (saveStatus == ConnectionStorageStatus::ProtectedReady) {
             stored = config;
             hasValue = true;
         }
@@ -42,8 +42,8 @@ public:
 
     ConnectionStorageStatus load(DeviceConnectionConfig& config) override {
         ++loadCalls;
-        if (loadStatus != ConnectionStorageStatus::AuthenticatedReady || !hasValue) {
-            return loadStatus == ConnectionStorageStatus::AuthenticatedReady
+        if (loadStatus != ConnectionStorageStatus::ProtectedReady || !hasValue) {
+            return loadStatus == ConnectionStorageStatus::ProtectedReady
                 ? ConnectionStorageStatus::NotProvisioned : loadStatus;
         }
         config = stored;
@@ -85,13 +85,13 @@ int main() {
         ConnectionProvisioningResult::StorageWriteFailed);
     assert(store.loadCalls == 0);
 
-    store.saveStatus = ConnectionStorageStatus::AuthenticatedReady;
+    store.saveStatus = ConnectionStorageStatus::ProtectedReady;
     store.loadStatus = ConnectionStorageStatus::IntegrityFailure;
     assert(provisionDeviceConnection(candidate,
         SecurityLifecycleStatus::Verified, store) ==
         ConnectionProvisioningResult::StorageReadbackFailed);
 
-    store.loadStatus = ConnectionStorageStatus::AuthenticatedReady;
+    store.loadStatus = ConnectionStorageStatus::ProtectedReady;
     store.corruptReadback = true;
     assert(provisionDeviceConnection(candidate,
         SecurityLifecycleStatus::Verified, store) ==
