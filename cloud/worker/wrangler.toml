@@ -2,6 +2,10 @@ name = "smart-heart-cloud"
 main = "src/index.ts"
 compatibility_date = "2026-12-08"
 
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "smart-heart-private-media"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "smart-heart-db"
