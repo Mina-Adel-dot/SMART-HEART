@@ -15,6 +15,7 @@ constexpr int kTftCs = 15;
 constexpr int kTftDc = 2;
 constexpr int kBacklight = 27;
 constexpr int kTouchCs = 33;
+constexpr int kTouchIrq = 36;
 constexpr std::uint32_t kDisplaySpiHz = 24000000;
 constexpr std::size_t kMaximumTextSpanBytes = 256;
 
@@ -25,7 +26,9 @@ Esp32CydDisplaySurface::Esp32CydDisplaySurface()
       bus_(new Arduino_HWSPI(
           kTftDc, kTftCs, kTftSck, kTftMosi, kTftMiso, &spi_, true)),
       display_(new Arduino_ILI9341(bus_, GFX_NOT_DEFINED, 1)),
-      ready_(false) {}
+      touch_(kTouchCs, kTouchIrq),
+      ready_(false),
+      touchReady_(false) {}
 
 Esp32CydDisplaySurface::~Esp32CydDisplaySurface() {
     delete display_;
@@ -51,11 +54,28 @@ bool Esp32CydDisplaySurface::begin() {
     display_->setTextWrap(false);
     digitalWrite(kBacklight, HIGH);
     ready_ = true;
+    touchReady_ = touch_.begin(spi_);
+    if (touchReady_) touch_.setRotation(1);
     return true;
 }
 
 bool Esp32CydDisplaySurface::isReady() const {
     return ready_;
+}
+
+bool Esp32CydDisplaySurface::isTouchReady() const {
+    return touchReady_;
+}
+
+bool Esp32CydDisplaySurface::readTouch(
+    ui::RawTouchPoint& point, std::uint16_t& pressure) {
+    if (!touchReady_) return false;
+    const TS_Point sample = touch_.getPoint();
+    pressure = sample.z > 0 ? static_cast<std::uint16_t>(sample.z) : 0;
+    if (sample.z <= 300) return false;
+    point.x = sample.x;
+    point.y = sample.y;
+    return true;
 }
 
 void Esp32CydDisplaySurface::beginFrame(std::uint16_t background) {
