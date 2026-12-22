@@ -64,7 +64,8 @@ Current gates:
 - [ ] Test landscape display rotation and touch-coordinate calibration on the physical ESP32-2432S024R in the final physical display/touch release phase only.
 - [ ] Test LittleFS mount, dual-slot recovery, and interrupted writes on the physical board; no production flash until the firmware release candidate is reviewed.
 - [ ] Verify SD card behavior on actual hardware after installation.
-- [ ] Run end-to-end tests with the physical device and production-like Cloud environment.\n- [ ] Do not upload display-enabled firmware before all software, cloud, security, OTA, storage, and non-display hardware gates pass; the final integrated display firmware upload is the last planned board upload.
+- [ ] Run end-to-end tests with the physical device and production-like Cloud environment.
+- [ ] Do not upload display-enabled firmware before all software, cloud, security, OTA, storage, and non-display hardware gates pass; the final integrated display firmware upload is the last planned board upload.
 
 ## 4. Release evidence required
 
