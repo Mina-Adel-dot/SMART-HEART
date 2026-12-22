@@ -65,6 +65,17 @@ Expected serial milestones:
 
 If the screen is blank or the touch controller does not initialize, stop and preserve the log. Do not cycle through guessed display drivers or pin maps. Capture the board marking and report the result.
 
+## Restore the main firmware
+
+After capturing the display/touch results, return to the clean repository root and flash the main core firmware again:
+
+\`\`\`powershell
+Set-Location .\\firmware
+pio run -e esp32dev -t upload --upload-port COM10
+\`\`\`
+
+This restores the current main firmware profile. It remains headless until the display adapter is validated and integrated; it does not turn on cloud connectivity or external LEDs.
+
 ## Calibration capture
 
 After the display test succeeds, tap and record:
