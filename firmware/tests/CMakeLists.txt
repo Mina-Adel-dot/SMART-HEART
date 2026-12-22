@@ -287,3 +287,13 @@ target_include_directories(quick_action_runtime_coordinator_test PRIVATE ../incl
 target_compile_features(quick_action_runtime_coordinator_test PRIVATE cxx_std_11)
 target_compile_options(quick_action_runtime_coordinator_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
 add_test(NAME quick_action_runtime_coordinator COMMAND quick_action_runtime_coordinator_test)
+
+add_executable(connection_provisioning_test
+    connection_provisioning_test.cpp
+    ../src/connection_provisioning.cpp
+    ../src/device_connection_config.cpp
+)
+target_include_directories(connection_provisioning_test PRIVATE ../include)
+target_compile_features(connection_provisioning_test PRIVATE cxx_std_11)
+target_compile_options(connection_provisioning_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+add_test(NAME connection_provisioning COMMAND connection_provisioning_test)
