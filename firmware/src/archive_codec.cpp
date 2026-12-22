@@ -8,7 +8,6 @@ namespace {
 const std::uint8_t kMagic[] = {'S', 'H', 'A', 'R'};
 const std::uint8_t kFormatVersion = 1;
 const std::size_t kHeaderSize = 15;
-const std::size_t kMaximumArchiveSize = 180000;
 void appendU16(std::vector<std::uint8_t>& out, std::uint16_t value) {
     out.push_back(static_cast<std::uint8_t>((value >> 8) & 0xFF));
     out.push_back(static_cast<std::uint8_t>(value & 0xFF));
@@ -64,8 +63,8 @@ ArchiveEncodeResult encodeArchive(const MessageArchive& archive) {
             result.error = ArchiveCodecError::InvalidArchive;
             return result;
         }
-        if (payload.size() > kMaximumArchiveSize - 4 ||
-            encoded.bytes.size() > kMaximumArchiveSize - payload.size() - 4) {
+        if (payload.size() > kMaximumArchivePayloadBytes - 4 ||
+            encoded.bytes.size() > kMaximumArchivePayloadBytes - payload.size() - 4) {
             result.error = ArchiveCodecError::InvalidArchive;
             return result;
         }
@@ -86,7 +85,7 @@ ArchiveDecodeResult decodeArchive(const std::vector<std::uint8_t>& bytes, std::s
         result.error = ArchiveCodecError::TruncatedData;
         return result;
     }
-    if (bytes.size() > kMaximumArchiveSize + kHeaderSize) {
+    if (bytes.size() > kMaximumArchivePayloadBytes + kHeaderSize) {
         result.error = ArchiveCodecError::InvalidArchive;
         return result;
     }
