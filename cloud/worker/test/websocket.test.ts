@@ -47,6 +47,31 @@ function closeSocket(socket: WebSocket) {
 }
 
 describe("SMART HEART WebSocket delivery", () => {
+  it("reports live device and owner socket counts to the authenticated owner", async () => {
+    await seedOwner();
+    const deviceId = `health-live-${crypto.randomUUID()}`;
+    const device = await connectSocket(deviceId, "device");
+    const web = await connectSocket(deviceId, "web");
+    try {
+      const response = await exports.default.fetch(
+        `http://localhost/api/v1/devices/${deviceId}/health`,
+        { headers: await ownerHeaders() },
+      );
+      const health = await response.json() as {
+        connection: string;
+        activeDeviceSockets: number;
+        activeOwnerSockets: number;
+      };
+      expect(response.status).toBe(200);
+      expect(health.connection).toBe("connected");
+      expect(health.activeDeviceSockets).toBe(1);
+      expect(health.activeOwnerSockets).toBe(1);
+    } finally {
+      closeSocket(device.socket);
+      closeSocket(web.socket);
+    }
+  }, 10000);
+
   it("delivers a message and processes device acknowledgment", async () => {
     await seedOwner();
     const deviceId = `live-${crypto.randomUUID()}`;
