@@ -70,7 +70,8 @@ int main() {
 
     DeviceConnectionConfig invalidSource = source;
     invalidSource.wifiPassword = "short";
-    assert(ProvisioningFrameCodec::encode(invalidSource, unchangedFrame) ==
+    std::vector<std::uint8_t> invalidFrame;
+    assert(ProvisioningFrameCodec::encode(invalidSource, invalidFrame) ==
         ProvisioningFrameStatus::InvalidConfiguration);
 
     return 0;
