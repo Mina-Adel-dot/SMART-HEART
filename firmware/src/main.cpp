@@ -503,7 +503,7 @@ void initialize() {
 
     Serial.println("Quick-action runtime: UI -> trusted metadata -> durable outbox orchestrated");
     Serial.println("Network session remains fail-closed until secure Wi-Fi/device credentials and CA provisioning are implemented");
-    Serial.println("CYD display/touch adapters initialized only in the final integrated firmware path");
+    Serial.println("CYD display/touch adapter initialization attempted; physical panel and touch behavior remain unverified");
     Serial.println("RGB output drives only the onboard active-low indicator; external LED array remains separate");
 }
 
