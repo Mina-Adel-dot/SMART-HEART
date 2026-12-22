@@ -1,6 +1,6 @@
-const state={owner:null,devices:[],selected:null,messages:[],media:[],messageQuery:"",messageFilter:"all",capsules:[],socket:null,socketRetryTimer:null,socketRetryDelayMs:1000,socketGeneration:0,bootGeneration:0,refreshTimer:null,configuration:null,configVersion:0,health:null};
+const state={owner:null,accessKey:sessionStorage.getItem("sh_owner_key")||"",devices:[],selected:null,messages:[],media:[],messageQuery:"",messageFilter:"all",capsules:[],socket:null,socketRetryTimer:null,socketRetryDelayMs:1000,socketGeneration:0,bootGeneration:0,refreshTimer:null,configuration:null,configVersion:0,health:null};
 const $=id=>document.getElementById(id);
-const api=async(path,options={})=>{const headers=new Headers(options.headers||{});if(!(options.body instanceof FormData)&&!headers.has("Content-Type"))headers.set("Content-Type","application/json");const response=await fetch(path,{...options,credentials:"same-origin",headers});if(!response.ok){let detail="Request failed";try{detail=(await response.json()).error||detail}catch{}const error=new Error(detail);error.status=response.status;throw error}return response.status===204?null:response.json()};
+const api=async(path,options={})=>{const headers=new Headers(options.headers||{});if(state.accessKey)headers.set("X-SH-Owner-Key",state.accessKey);if(!(options.body instanceof FormData)&&!headers.has("Content-Type"))headers.set("Content-Type","application/json");const response=await fetch(path,{...options,credentials:"same-origin",headers});if(!response.ok){let detail="Request failed";try{detail=(await response.json()).error||detail}catch{}const error=new Error(detail);error.status=response.status;throw error}return response.status===204?null:response.json()};
 const notify=(message,success=false)=>{const el=$("notice");el.textContent=message;el.hidden=false;el.className=success?"notice success":"notice";};
 const time=value=>{if(!value)return"—";const date=new Date(value);return Number.isNaN(date.getTime())?"—":date.toLocaleString()};
 const online=device=>device.lastSeenAt&&Date.now()-new Date(device.lastSeenAt).getTime()<120000;
@@ -156,13 +156,26 @@ function closeSocket(){
   if(state.socketRetryTimer){clearTimeout(state.socketRetryTimer);state.socketRetryTimer=null;}
   if(state.socket){const socket=state.socket;state.socket=null;socket.close();}
 }
-function connectSocket(){
+async function connectSocket(){
   closeSocket();
   const selected=state.selected;
-  if(!selected)return;
+  if(!selected||!state.accessKey)return;
   const generation=state.socketGeneration;
+  let ticket;
+  try{
+    const issued=await api("/api/v1/auth/socket-ticket",{method:"POST",body:JSON.stringify({deviceId:selected})});
+    ticket=issued.ticket;
+  }catch(error){
+    if(generation===state.socketGeneration&&state.selected===selected){
+      $("connection").textContent="Live link unavailable · retrying";
+      $("connection").className="status-pill offline";
+      state.socketRetryTimer=setTimeout(()=>{state.socketRetryTimer=null;void connectSocket()},3000);
+    }
+    return;
+  }
+  if(generation!==state.socketGeneration||state.selected!==selected)return;
   const protocol=location.protocol==="https:"?"wss:":"ws:";
-  const socket=new WebSocket(protocol+"//"+location.host+"/ws/owner/devices/"+encodeURIComponent(selected));
+  const socket=new WebSocket(protocol+"//"+location.host+"/ws/owner/devices/"+encodeURIComponent(selected)+"?ticket="+encodeURIComponent(ticket));
   state.socket=socket;
   const scheduleReconnect=()=>{
     if(generation!==state.socketGeneration||state.selected!==selected)return;
@@ -219,7 +232,9 @@ function connectSocket(){
 }
 async function selectDevice(id){state.selected=id;state.health=null;renderDevices();renderDetails();await loadMessages();await loadMedia();await loadHealth();await loadConfiguration();await loadCapsules();connectSocket();}
 async function loadDevices(generation=state.bootGeneration){const data=await api("/api/v1/devices");if(generation!==state.bootGeneration)return;state.devices=data.devices||[];if(state.selected&&!state.devices.some(d=>d.id===state.selected))state.selected=null;if(!state.selected&&state.devices.length)state.selected=state.devices[0].id;renderDevices();renderDetails();if(state.selected){await loadMessages();await loadMedia();await loadHealth();await loadConfiguration();await loadCapsules();connectSocket()}else{renderMessages();state.media=[];renderMedia();state.capsules=[];renderCapsules();$("create-capsule").disabled=true;state.configuration=null;state.configVersion=0;$("save-config").disabled=true;$("config-status").textContent="Choose a device to load its settings."}}
-async function boot(){const generation=++state.bootGeneration;try{const me=await api("/api/v1/auth/me");if(generation!==state.bootGeneration)return;state.owner=me.owner;$("owner-email").textContent=me.owner.email;$("signed-out").hidden=true;$("dashboard").hidden=false;$("connection").textContent="Signed in";$("connection").className="status-pill online";await loadDevices(generation);}catch(error){if(generation!==state.bootGeneration)return;if(error.status===401||error.status===403){$("dashboard").hidden=true;$("signed-out").hidden=false;$("connection").textContent="Sign-in required";$("connection").className="status-pill offline"}else{notify("Could not reach SMART HEART Cloud. Check your connection and retry.");$("signed-out").hidden=false;$("dashboard").hidden=true}}}
+async function boot(){const generation=++state.bootGeneration;if(!state.accessKey){state.owner=null;$("dashboard").hidden=true;$("signed-out").hidden=false;$("connection").textContent="Private key required";$("connection").className="status-pill offline";return}try{const me=await api("/api/v1/auth/me");if(generation!==state.bootGeneration)return;state.owner=me.owner;$("owner-email").textContent="Private shared-key session";$("signed-out").hidden=true;$("dashboard").hidden=false;$("connection").textContent="Authenticated";$("connection").className="status-pill online";await loadDevices(generation);}catch(error){if(generation!==state.bootGeneration)return;if(error.status===401||error.status===403){state.accessKey="";sessionStorage.removeItem("sh_owner_key");state.owner=null;$("dashboard").hidden=true;$("signed-out").hidden=false;$("connection").textContent="Invalid access key";$("connection").className="status-pill offline"}else{notify("Could not reach SMART HEART Cloud. Check your connection and retry.");$("signed-out").hidden=false;$("dashboard").hidden=true}}}
+$("login-form").addEventListener("submit",async event=>{event.preventDefault();const key=$("owner-key-input").value.trim();if(key.length<32){notify("Access key is invalid.");return}state.accessKey=key;sessionStorage.setItem("sh_owner_key",key);$("login-submit").disabled=true;try{await boot();if(state.owner){$("owner-key-input").value="";notify("Private dashboard unlocked.",true)}}finally{$("login-submit").disabled=false}});
+$("sign-out").addEventListener("click",()=>{closeSocket();state.accessKey="";state.owner=null;sessionStorage.removeItem("sh_owner_key");boot()});
 $("message-search").addEventListener("input",event=>{state.messageQuery=event.target.value;renderMessages()});
 $("message-filter").addEventListener("change",event=>{state.messageFilter=event.target.value;renderMessages()});
 $("refresh").addEventListener("click",()=>boot());$("retry-auth").addEventListener("click",()=>boot());
