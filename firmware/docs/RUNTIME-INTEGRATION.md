@@ -43,6 +43,6 @@ The integrated `Esp32CydDisplaySurface` now initializes the candidate ILI9341/XP
 ## Verification boundary
 
 - Native tests verify the orchestration, queue durability semantics, metadata failure handling, retry throttling, and ACK retention.
-- PlatformIO CI verifies compilation for the generic ESP32 target and the isolated CYD adapter; it does not prove that the adapter's candidate wiring matches the physical board.
+- PlatformIO CI verifies compilation of the integrated firmware for the generic ESP32 target; it does not prove that the adapter's candidate wiring matches the physical board.
 - Neither CI nor compilation proves Wi-Fi, TLS, display, touch, SD, OTA, or Cloud end-to-end behavior on the physical board.
 - Flashing firmware, deploying Cloud resources, enabling flash encryption/eFuse settings, and erasing/repartitioning storage require explicit owner approval and a separate hardware safety procedure.
