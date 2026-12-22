@@ -9,6 +9,8 @@ namespace core {
 // Runtime-only connection material. The device credential must be provisioned
 // out of band; never place it in source control or diagnostic output.
 struct DeviceConnectionConfig {
+    std::string wifiSsid;
+    std::string wifiPassword;
     std::string host;
     std::uint16_t port = 443;
     std::string deviceId;
