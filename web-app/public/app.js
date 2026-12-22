@@ -13,11 +13,27 @@ function renderDetails(){const d=state.devices.find(x=>x.id===state.selected);$(
 function renderMessages(){
   const root=$("messages");
   root.replaceChildren();
-  $("message-count").textContent=state.messages.length+" messages";
-  if(!state.messages.length){
+  const query=state.messageQuery.trim().toLocaleLowerCase();
+  const filtered=state.messages.filter(message=>{
+    const matchesQuery=!query||[message.content,message.sender,message.ackStatus,message.delivery]
+      .some(value=>String(value||"").toLocaleLowerCase().includes(query));
+    const matchesFilter=state.messageFilter==="all"||
+      (state.messageFilter==="owner"&&message.sender==="Web App")||
+      (state.messageFilter==="device"&&message.sender!=="Web App")||
+      (state.messageFilter==="pending"&&(message.delivery==="pending"||!message.ackStatus))||
+      (state.messageFilter==="delivered"&&message.delivery==="delivered")||
+      (state.messageFilter==="read"&&message.delivery==="read");
+    return matchesQuery&&matchesFilter;
+  });
+  $("message-count").textContent=filtered.length===state.messages.length
+    ?state.messages.length+" messages"
+    :filtered.length+" of "+state.messages.length+" messages";
+  if(!state.messages.length||!filtered.length){
     const empty=document.createElement("div");
     empty.className="empty";
-    empty.textContent="No messages yet. Send the first one when you're ready.";
+    empty.textContent=!state.messages.length
+      ?"No messages yet. Send the first one when you're ready."
+      :"No memories match this search or filter.";
     root.append(empty);
     return;
   }
@@ -29,7 +45,7 @@ function renderMessages(){
     ["sparkles","✨","Sparkles"]
   ];
   let previousDay="";
-  for(const message of state.messages){
+  for(const message of filtered){
     const day=new Date(message.createdAt).toLocaleDateString();
     if(day!==previousDay){
       const divider=document.createElement("div");
@@ -185,6 +201,8 @@ function connectSocket(){
 async function selectDevice(id){state.selected=id;state.health=null;renderDevices();renderDetails();await loadMessages();await loadHealth();await loadConfiguration();await loadCapsules();connectSocket();}
 async function loadDevices(generation=state.bootGeneration){const data=await api("/api/v1/devices");if(generation!==state.bootGeneration)return;state.devices=data.devices||[];if(state.selected&&!state.devices.some(d=>d.id===state.selected))state.selected=null;if(!state.selected&&state.devices.length)state.selected=state.devices[0].id;renderDevices();renderDetails();if(state.selected){await loadMessages();await loadHealth();await loadConfiguration();await loadCapsules();connectSocket()}else{renderMessages();state.capsules=[];renderCapsules();$("create-capsule").disabled=true;state.configuration=null;state.configVersion=0;$("save-config").disabled=true;$("config-status").textContent="Choose a device to load its settings."}}
 async function boot(){const generation=++state.bootGeneration;try{const me=await api("/api/v1/auth/me");if(generation!==state.bootGeneration)return;state.owner=me.owner;$("owner-email").textContent=me.owner.email;$("signed-out").hidden=true;$("dashboard").hidden=false;$("connection").textContent="Signed in";$("connection").className="status-pill online";await loadDevices(generation);}catch(error){if(generation!==state.bootGeneration)return;if(error.status===401||error.status===403){$("dashboard").hidden=true;$("signed-out").hidden=false;$("connection").textContent="Sign-in required";$("connection").className="status-pill offline"}else{notify("Could not reach SMART HEART Cloud. Check your connection and retry.");$("signed-out").hidden=false;$("dashboard").hidden=true}}}
+$("message-search").addEventListener("input",event=>{state.messageQuery=event.target.value;renderMessages()});
+$("message-filter").addEventListener("change",event=>{state.messageFilter=event.target.value;renderMessages()});
 $("refresh").addEventListener("click",()=>boot());$("retry-auth").addEventListener("click",()=>boot());
 $("add-device").addEventListener("click",()=>$("device-dialog").showModal());
 $("device-form").addEventListener("submit",async event=>{event.preventDefault();try{const result=await api("/api/v1/devices",{method:"POST",body:JSON.stringify({displayName:$("device-name").value.trim()})});$("device-dialog").close();$("credential-value").textContent=result.credential;$("credential-dialog").showModal();state.selected=result.device.id;await loadDevices();notify("Device created. Save the credential before closing the credential window.",true)}catch(error){notify("Could not create device: "+error.message)}});
