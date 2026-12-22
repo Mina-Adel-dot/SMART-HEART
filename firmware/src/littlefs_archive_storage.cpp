@@ -16,7 +16,7 @@ const char* kTemporary = "/archive.tmp";
 const std::uint8_t kMagic[4] = {'S', 'H', 'L', 'S'};
 const std::uint8_t kFormatVersion = 1;
 const std::size_t kHeaderSize = 17;
-const std::size_t kMaximumPayloadSize = core::kMaximumArchivePayloadBytes;
+const std::size_t kMaximumArchiveBytes = core::kMaximumArchiveEncodedBytes;
 
 struct Slot {
     bool exists;
@@ -69,7 +69,7 @@ bool readExact(fs::FS& filesystem, const char* path,
     if (!file) return false;
 
     const std::size_t size = file.size();
-    if (size < kHeaderSize || size > kHeaderSize + kMaximumPayloadSize) {
+    if (size < kHeaderSize || size > kHeaderSize + kMaximumArchiveBytes) {
         file.close();
         return false;
     }
@@ -94,7 +94,7 @@ Slot readSlot(fs::FS& filesystem, const char* path) {
     const std::uint32_t generation = readU32(&bytes[5]);
     const std::uint32_t payloadSize = readU32(&bytes[9]);
     const std::uint32_t expectedCrc = readU32(&bytes[13]);
-    if (payloadSize > kMaximumPayloadSize ||
+    if (payloadSize > kMaximumArchiveBytes ||
         bytes.size() != kHeaderSize + payloadSize) return slot;
 
     slot.payload.assign(bytes.begin() + kHeaderSize, bytes.end());
@@ -166,7 +166,7 @@ core::StorageStatus LittleFsArchiveStorage::read(
 
 core::StorageStatus LittleFsArchiveStorage::write(
     const std::vector<std::uint8_t>& data) {
-    if (!mounted_ || data.size() > kMaximumPayloadSize ||
+    if (!mounted_ || data.size() > kMaximumArchiveBytes ||
         data.size() > std::numeric_limits<std::uint32_t>::max()) {
         return core::StorageStatus::IoError;
     }

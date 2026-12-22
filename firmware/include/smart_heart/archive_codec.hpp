@@ -29,10 +29,13 @@ struct ArchiveDecodeResult {
     bool isSuccess() const { return error == ArchiveCodecError::None; }
 };
 constexpr std::size_t kMaximumPersistedMessages = kDefaultMessageArchiveCapacity;
-// Keep the codec's payload ceiling aligned with the current LittleFS adapter.
-// This is a conservative storage contract, not a guarantee that all 20 maximum-
-// length messages fit; an over-budget archive is rejected without eviction.
-constexpr std::size_t kMaximumArchivePayloadBytes = 64U * 1024U;
+// The LittleFS adapter accepts at most 64 KiB for the complete encoded SHAR
+// archive, including this 15-byte header. Keep the payload limit below that
+// complete-record ceiling; over-budget archives are rejected without eviction.
+constexpr std::size_t kArchiveHeaderBytes = 15U;
+constexpr std::size_t kMaximumArchiveEncodedBytes = 64U * 1024U;
+constexpr std::size_t kMaximumArchivePayloadBytes =
+    kMaximumArchiveEncodedBytes - kArchiveHeaderBytes;
 ArchiveEncodeResult encodeArchive(const MessageArchive& archive);
 ArchiveDecodeResult decodeArchive(
     const std::vector<std::uint8_t>& bytes,

@@ -7,7 +7,7 @@ namespace core {
 namespace {
 const std::uint8_t kMagic[] = {'S', 'H', 'A', 'R'};
 const std::uint8_t kFormatVersion = 1;
-const std::size_t kHeaderSize = 15;
+const std::size_t kHeaderSize = kArchiveHeaderBytes;
 void appendU16(std::vector<std::uint8_t>& out, std::uint16_t value) {
     out.push_back(static_cast<std::uint8_t>((value >> 8) & 0xFF));
     out.push_back(static_cast<std::uint8_t>(value & 0xFF));

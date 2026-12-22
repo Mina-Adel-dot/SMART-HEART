@@ -31,6 +31,9 @@ int main() {
     assert(archive.markRead(first.messageId));
     const ArchiveEncodeResult encoded = encodeArchive(archive);
     assert(encoded.isSuccess());
+    assert(encoded.bytes.size() <= kMaximumArchiveEncodedBytes);
+    assert(kMaximumArchivePayloadBytes + kArchiveHeaderBytes ==
+           kMaximumArchiveEncodedBytes);
     const ArchiveDecodeResult decoded = decodeArchive(encoded.bytes);
     assert(decoded.isSuccess());
     assert(decoded.archive.size() == 2);
@@ -40,6 +43,8 @@ int main() {
     assert(decoded.archive.at(1)->messageId == second.messageId);
     assert(decoded.archive.at(1)->delivery == DeliveryState::Pending);
     assert(decodeArchive(encoded.bytes, 1).error == ArchiveCodecError::CapacityTooSmall);
+    const std::vector<std::uint8_t> oversized(kMaximumArchiveEncodedBytes + 1, 0);
+    assert(decodeArchive(oversized).error == ArchiveCodecError::InvalidArchive);
     std::vector<std::uint8_t> truncated(encoded.bytes.begin(), encoded.bytes.end() - 1);
     assert(decodeArchive(truncated).error == ArchiveCodecError::TruncatedData);
     std::vector<std::uint8_t> corrupted = encoded.bytes;
