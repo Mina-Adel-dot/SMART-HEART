@@ -50,8 +50,10 @@ private:
     static constexpr std::uint16_t kMinimumTouchPressure = 300;
 
     SPIClass spi_;
-    Arduino_DataBus* bus_;
-    Arduino_GFX* display_;
+    // Keep concrete pointer types so destruction invokes the correct
+    // derived destructors; Arduino_DataBus has no virtual destructor.
+    Arduino_HWSPI* bus_;
+    Arduino_ILI9341* display_;
     XPT2046_Touchscreen touch_;
     bool displayReady_;
     bool touchReady_;
