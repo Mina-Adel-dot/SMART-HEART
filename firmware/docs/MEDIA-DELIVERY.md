@@ -11,11 +11,11 @@
 
 ## Firmware integration still pending
 
-The SD writer is deliberately not mounted or called from main.cpp yet. The production runtime must first complete:
+The SD writer is deliberately not mounted or called from main.cpp yet. A separate transfer coordinator now validates the command identity and canonical relative path, reuses an already verified image on command replay, uses the provisioned root CA and bearer credential for HTTPS, disables redirects, requires HTTP 200 plus exact Content-Length and image/jpeg, streams in 2 KiB chunks into the SD writer, and renders the committed file through the JPEG display method. It does not start Wi-Fi and is not yet called by main.cpp. The production runtime must first complete:
 
 1. Protected credential provisioning and fail-closed network readiness.
 2. A bounded command.media parser in DeviceProtocolDispatcher.
-3. An authenticated HTTPS streaming client using the provisioned host, device bearer token, and CA trust material. It must reject redirects to other hosts, wrong content length, non-JPEG responses, and digest mismatch.
+3. Connect the transfer coordinator to a bounded command parser and a durable ACK outbox. The coordinator already rejects redirects, wrong content length, non-JPEG responses, and digest mismatch.
 4. Integration with the already-mounted SD filesystem without mounting/formatting twice or disrupting the archive storage SPI bus.
 5. Verify the TJpg_Decoder output byte order, baseline/non-progressive JPEG behavior, tile clipping, and memory use on the exact 4 MB/no-PSRAM board.
 6. A durable media ACK outbox so downloading, stored, displayed, and failed events survive reconnects.
