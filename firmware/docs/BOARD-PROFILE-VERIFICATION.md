@@ -27,7 +27,7 @@
 
 Reference documentation for the 2.4-inch S024R family lists the ILI9341 SPI panel and the shared SPI/XPT2046 mapping. Other HW-950 listings and community projects report different display controllers, so the TFT controller must be identified on the physical unit before selecting a driver. The model string alone is not enough to authorize a driver.
 
-## Unresolved before display/touch integration
+## Physical validation required before the final display-enabled upload
 
 - Confirm the TFT controller by a read-only controller-ID probe or a clear PCB/module marking.
 - Confirm display orientation, RGB/BGR order, inversion, reset wiring, and backlight polarity.
@@ -37,7 +37,7 @@ Reference documentation for the 2.4-inch S024R family lists the ILI9341 SPI pane
 
 ## Safety
 
-Do not initialize an unverified TFT driver or toggle candidate pins from the production runtime. Do not format the SD card automatically. A hardware probe must be a separately reviewed diagnostic build; uploading it still requires explicit owner approval.
+The integrated firmware currently contains the candidate ILI9341/XPT2046 initialization path, but it has not been uploaded or physically validated on this board. Do not upload the display-enabled firmware until the exact controller/pinout and release gates are confirmed. Do not format the SD card automatically. Any diagnostic or production upload still requires explicit owner approval.
 
 ## Reference sources
 
