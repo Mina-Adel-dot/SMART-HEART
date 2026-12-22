@@ -1,4 +1,4 @@
-const state={owner:null,devices:[],selected:null,messages:[],capsules:[],socket:null,socketRetryTimer:null,socketRetryDelayMs:1000,socketGeneration:0,bootGeneration:0,refreshTimer:null,configuration:null,configVersion:0,health:null};
+const state={owner:null,devices:[],selected:null,messages:[],messageQuery:"",messageFilter:"all",capsules:[],socket:null,socketRetryTimer:null,socketRetryDelayMs:1000,socketGeneration:0,bootGeneration:0,refreshTimer:null,configuration:null,configVersion:0,health:null};
 const $=id=>document.getElementById(id);
 const api=async(path,options={})=>{const response=await fetch(path,{...options,credentials:"same-origin",headers:{"Content-Type":"application/json",...(options.headers||{})}});if(!response.ok){let detail="Request failed";try{detail=(await response.json()).error||detail}catch{}const error=new Error(detail);error.status=response.status;throw error}return response.status===204?null:response.json()};
 const notify=(message,success=false)=>{const el=$("notice");el.textContent=message;el.hidden=false;el.className=success?"notice success":"notice";};
