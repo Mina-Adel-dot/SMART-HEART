@@ -14,6 +14,8 @@ const char* kCertificate =
 
 DeviceConnectionConfig validConfig() {
     DeviceConnectionConfig config;
+    config.wifiSsid = "SMART-HEART-TEST";
+    config.wifiPassword = "test-password";
     config.host = "smart-heart.example.com";
     config.port = 443;
     config.deviceId = "device_01";
@@ -47,7 +49,7 @@ public:
                 ? ConnectionStorageStatus::NotProvisioned : loadStatus;
         }
         config = stored;
-        if (corruptReadback) config.deviceToken[0] = 'c';
+        if (corruptReadback) config.wifiPassword[0] = 'c';
         return loadStatus;
     }
 
