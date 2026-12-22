@@ -1,24 +1,21 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://smart-heart.local/schemas/media-manifest.schema.json",
-  "title": "SMART HEART Media Manifest",
+  "title": "SMART HEART Private Media Manifest",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "eventId", "deviceId", "mediaId", "createdAt", "mediaType", "mimeType", "sizeBytes", "sha256", "downloadUrl", "expiresAt"],
+  "required": ["schemaVersion", "eventId", "deviceId", "mediaId", "createdAt", "mimeType", "sizeBytes", "sha256", "downloadPath"],
   "properties": {
     "schemaVersion": { "const": 1 },
     "eventId": { "type": "string", "format": "uuid" },
     "deviceId": { "type": "string", "minLength": 1, "maxLength": 64 },
     "mediaId": { "type": "string", "format": "uuid" },
     "createdAt": { "type": "string", "format": "date-time" },
-    "mediaType": { "type": "string", "enum": ["image", "animation_frame"] },
-    "mimeType": { "type": "string", "enum": ["image/jpeg", "image/png"] },
-    "fileName": { "type": "string", "maxLength": 128 },
-    "sizeBytes": { "type": "integer", "minimum": 1, "maximum": 10485760 },
+    "mimeType": { "const": "image/jpeg" },
+    "sizeBytes": { "type": "integer", "minimum": 4, "maximum": 10485760 },
     "width": { "type": "integer", "minimum": 1, "maximum": 4096 },
     "height": { "type": "integer", "minimum": 1, "maximum": 4096 },
     "sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
-    "downloadUrl": { "type": "string", "format": "uri", "maxLength": 2048 },
-    "expiresAt": { "type": "string", "format": "date-time" }
+    "downloadPath": { "type": "string", "maxLength": 256 }
   }
 }

@@ -1,6 +1,7 @@
 export interface MediaEnv {
   DB: D1Database;
   MEDIA_BUCKET: R2Bucket;
+  DEVICE_ROOMS: DurableObjectNamespace;
 }
 
 const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
@@ -145,12 +146,33 @@ export async function handleOwnerMediaRequest(
     return json({ error: "media_metadata_write_failed" }, 503);
   }
 
+  let deliveryQueued = false;
+  try {
+    const stub = env.DEVICE_ROOMS.get(env.DEVICE_ROOMS.idFromName(deviceId));
+    const command = {
+      schemaVersion: 1, eventId: mediaId, deviceId, mediaId,
+      mimeType: "image/jpeg", sizeBytes: bytes.length, sha256, createdAt,
+      downloadPath: `/api/devices/${deviceId}/media/${mediaId}/content`,
+    };
+    const queued = await stub.fetch(new Request("https://device-room.internal/media", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-SH-Device-Id": deviceId, "X-SH-Client-Role": "worker" },
+      body: JSON.stringify(command),
+    }));
+    if (queued.ok) {
+      await env.DB.prepare("UPDATE device_media SET state = 'queued' WHERE media_id = ? AND device_id = ? AND state = 'uploaded'").bind(mediaId, deviceId).run();
+      deliveryQueued = true;
+    }
+  } catch {
+    // Retain the private upload if the device room cannot accept the command.
+  }
   return json({
     media: {
       mediaId, deviceId, mimeType: "image/jpeg", sizeBytes: bytes.length,
       width: dimensions.width, height: dimensions.height, sha256, createdAt,
-      state: "uploaded",
+      state: deliveryQueued ? "queued" : "uploaded",
     },
+    deliveryQueued,
   }, 201);
 }
 

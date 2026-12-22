@@ -149,6 +149,15 @@ export class DeviceRoom {
         updated_at TEXT NOT NULL,
         PRIMARY KEY (device_id, message_id)
       );
+      CREATE TABLE IF NOT EXISTS media_commands (
+        event_id TEXT PRIMARY KEY,
+        media_id TEXT NOT NULL UNIQUE,
+        device_id TEXT NOT NULL,
+        sha256 TEXT NOT NULL,
+        size_bytes INTEGER NOT NULL,
+        created_at TEXT NOT NULL,
+        state TEXT NOT NULL DEFAULT 'queued'
+      );
     `);
   }
 
@@ -246,6 +255,43 @@ export class DeviceRoom {
         }
       }
       return json({ connectedDevices: sent });
+    }
+
+    if (request.method === "POST" && url.pathname === "/media") {
+      if (role !== "worker") return json({ error: "forbidden" }, 403);
+      let payload: unknown;
+      try { payload = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) return json({ error: "invalid_media_command" }, 400);
+      const command = payload as Record<string, unknown>;
+      if (command.schemaVersion !== 1 || command.deviceId !== deviceId ||
+          typeof command.eventId !== "string" || !UUID_PATTERN.test(command.eventId) ||
+          command.mediaId !== command.eventId || typeof command.sha256 !== "string" ||
+          !/^[a-f0-9]{64}$/i.test(command.sha256) || command.mimeType !== "image/jpeg" ||
+          !Number.isInteger(command.sizeBytes) || (command.sizeBytes as number) < 4 ||
+          (command.sizeBytes as number) > 10 * 1024 * 1024 ||
+          !isCanonicalIsoTimestamp(command.createdAt) ||
+          command.downloadPath !== `/api/devices/${deviceId}/media/${command.mediaId}/content`) {
+        return json({ error: "invalid_media_command" }, 400);
+      }
+      const mediaRow = await this.env.DB.prepare(
+        "SELECT sha256, size_bytes AS sizeBytes FROM device_media WHERE media_id = ? AND device_id = ? AND deleted_at IS NULL LIMIT 1",
+      ).bind(command.mediaId, deviceId).first<{ sha256: string; sizeBytes: number }>();
+      if (!mediaRow || mediaRow.sha256 !== command.sha256 || mediaRow.sizeBytes !== command.sizeBytes) {
+        return json({ error: "media_record_mismatch" }, 409);
+      }
+      const existing = this.state.storage.sql.exec<Record<string, SqlStorageValue> & { sha256: string; sizeBytes: number }>(
+        "SELECT sha256, size_bytes AS sizeBytes FROM media_commands WHERE event_id = ? LIMIT 1",
+        command.eventId,
+      ).toArray()[0];
+      if (existing && (existing.sha256 !== command.sha256 || existing.sizeBytes !== command.sizeBytes)) {
+        return json({ error: "media_event_conflict" }, 409);
+      }
+      this.state.storage.sql.exec(
+        "INSERT OR IGNORE INTO media_commands (event_id, media_id, device_id, sha256, size_bytes, created_at, state) VALUES (?, ?, ?, ?, ?, ?, 'queued')",
+        command.eventId, command.mediaId, deviceId, command.sha256, command.sizeBytes, command.createdAt,
+      );
+      this.sendToDevices({ type: "command.media", payload: command });
+      return json({ queued: true, connectedDevices: this.state.getWebSockets("device").length });
     }
 
     if (url.pathname.endsWith("/ws")) {
@@ -578,6 +624,25 @@ export class DeviceRoom {
         }));
       }
 
+      const pendingMedia = this.state.storage.sql.exec<Record<string, SqlStorageValue> & {
+        eventId: string; mediaId: string; deviceId: string;
+        sha256: string; sizeBytes: number; createdAt: string;
+      }>(
+        "SELECT event_id AS eventId, media_id AS mediaId, device_id AS deviceId, sha256, size_bytes AS sizeBytes, created_at AS createdAt FROM media_commands WHERE device_id = ? AND state NOT IN ('displayed','failed') ORDER BY created_at ASC LIMIT 50",
+        deviceId,
+      ).toArray();
+      for (const command of pendingMedia) {
+        server.send(JSON.stringify({
+          type: "command.media",
+          payload: {
+            schemaVersion: 1, eventId: command.eventId, deviceId: command.deviceId,
+            mediaId: command.mediaId, mimeType: "image/jpeg", sizeBytes: command.sizeBytes,
+            sha256: command.sha256, createdAt: command.createdAt,
+            downloadPath: `/api/devices/${deviceId}/media/${command.mediaId}/content`,
+          },
+        }));
+      }
+
       // Replay the validated D1 row itself, not the potentially stale cache.
       if (configuration) {
         server.send(JSON.stringify({
@@ -617,6 +682,10 @@ export class DeviceRoom {
 
     if (!frame || typeof frame !== "object") return;
     const record = frame as Record<string, unknown>;
+    if (record.type === "media.ack") {
+      await this.handleMediaAck(ws, attachment.deviceId ?? "", record.payload);
+      return;
+    }
     if (record.type === "config.ack") {
       await this.handleConfigurationAck(ws, attachment.deviceId ?? "", record.payload);
       return;
@@ -701,6 +770,52 @@ export class DeviceRoom {
       },
     };
     this.sendToWebClients(update);
+  }
+
+  private async handleMediaAck(ws: WebSocket, deviceId: string, value: unknown): Promise<void> {
+    if (!deviceId || !value || typeof value !== "object" || Array.isArray(value)) {
+      ws.send(JSON.stringify({ type: "error", code: "invalid_media_ack" })); return;
+    }
+    const ack = value as Record<string, unknown>;
+    const states = ["downloading", "stored", "displayed", "failed"];
+    if (ack.schemaVersion !== 1 || ack.deviceId !== deviceId ||
+        typeof ack.eventId !== "string" || !UUID_PATTERN.test(ack.eventId) ||
+        ack.mediaId !== ack.eventId || typeof ack.sha256 !== "string" ||
+        !/^[a-f0-9]{64}$/i.test(ack.sha256) || !states.includes(String(ack.status)) ||
+        !isCanonicalIsoTimestamp(ack.receivedAt)) {
+      ws.send(JSON.stringify({ type: "error", code: "invalid_media_ack" })); return;
+    }
+    const row = await this.env.DB.prepare(
+      "SELECT state, sha256 FROM device_media WHERE media_id = ? AND device_id = ? AND deleted_at IS NULL LIMIT 1",
+    ).bind(ack.mediaId, deviceId).first<{ state: string; sha256: string }>();
+    if (!row || row.sha256 !== ack.sha256) {
+      ws.send(JSON.stringify({ type: "error", code: "unknown_media_command" })); return;
+    }
+    const next = String(ack.status);
+    const allowed: Record<string, string[]> = {
+      uploaded: ["downloading", "stored", "displayed", "failed"],
+      queued: ["downloading", "stored", "displayed", "failed"],
+      downloading: ["stored", "displayed", "failed"],
+      stored: ["displayed", "failed"], displayed: [], failed: [],
+    };
+    if (row.state === next) {
+      ws.send(JSON.stringify({ type: "media.ack.received", payload: { schemaVersion: 1, deviceId, mediaId: ack.mediaId, status: next, duplicate: true } }));
+      return;
+    }
+    if (!allowed[row.state]?.includes(next)) {
+      ws.send(JSON.stringify({ type: "error", code: "media_state_conflict" })); return;
+    }
+    await this.env.DB.prepare(
+      "UPDATE device_media SET state = ?, last_error_code = ?, stored_at = CASE WHEN ? IN ('stored','displayed') THEN COALESCE(stored_at, ?) ELSE stored_at END, displayed_at = CASE WHEN ? = 'displayed' THEN COALESCE(displayed_at, ?) ELSE displayed_at END WHERE media_id = ? AND device_id = ? AND sha256 = ?",
+    ).bind(next, typeof ack.errorCode === "string" ? ack.errorCode.slice(0,64) : null,
+      next, ack.receivedAt, next, ack.receivedAt, ack.mediaId, deviceId, ack.sha256).run();
+    this.state.storage.sql.exec("UPDATE media_commands SET state = ? WHERE event_id = ? AND device_id = ?", next, ack.eventId, deviceId);
+    this.sendToWebClients({ type: "media.status.updated", payload: {
+      schemaVersion: 1, eventId: ack.eventId, mediaId: ack.mediaId, deviceId,
+      status: next, receivedAt: ack.receivedAt,
+      ...(typeof ack.errorCode === "string" ? { errorCode: ack.errorCode.slice(0,64) } : {}),
+    }});
+    ws.send(JSON.stringify({ type: "media.ack.received", payload: { schemaVersion: 1, deviceId, mediaId: ack.mediaId, status: next, duplicate: false } }));
   }
 
   private async handleConfigurationAck(

@@ -92,3 +92,12 @@ Create a private Cloudflare R2 bucket named smart-heart-private-media in the sam
 The dashboard normalizes selected browser photos to JPEG (maximum 4096 pixels on the longest edge and 10 MiB after conversion). The Worker checks JPEG markers and dimensions, calculates SHA-256, stores the object in the private bucket, and records metadata in D1. The device-only content route returns the JPEG only after validating the device bearer credential and device/media relationship.
 
 **Important:** this stage provides private upload, dashboard preview, and an authenticated device download endpoint. It does not yet queue media over WebSocket, implement device-side HTTP transfer/SD persistence/JPEG decoding, or acknowledge that a photo was displayed. The dashboard explicitly labels device delivery as pending. Do not treat this stage as end-to-end image delivery.
+
+
+## Device photo command protocol v1
+
+A successful private JPEG upload attempts to enqueue a `command.media` frame in the per-device Durable Object. The command carries the media/event UUID, device ID, JPEG MIME type, bounded byte size, SHA-256, creation time, and a relative device-only download path. The Durable Object validates the matching D1 media record, persists an idempotent command row, sends to connected device sockets, and replays pending commands after reconnect.
+
+The device must download only over the existing authenticated HTTPS endpoint using its device bearer credential, verify exact content length and SHA-256 before promotion, persist under a temporary SD filename and atomically promote only after verification, decode JPEG within the 320x240 display bounds, and send `media.ack` states (`downloading`, `stored`, `displayed`, or `failed`). The Worker accepts monotonic state transitions and broadcasts `media.status.updated` to owner dashboard sockets.
+
+**Current implementation boundary:** Cloud-side command queue, durable replay, ACK validation/state persistence, and dashboard state labels are implemented in this branch. ESP32-side authenticated download, SD media file adapter, JPEG decode/render, and ACK emission are not yet implemented. The device runtime also remains fail-closed pending protected credential provisioning; no network startup or board upload is enabled by this change.
