@@ -22,7 +22,7 @@ This document records observations from the actual development board. It superse
 | Connectivity | Wi-Fi scan and Bluetooth Classic tests passed | Radio hardware was observed working; production provisioning and authenticated cloud runtime are still incomplete. |
 | I²C scan | No I²C peripherals detected during test | Do not assume an I²C touch or display controller. |
 
-### microSD slot test (separately verified)\n\nThe integrated microSD slot was successfully mounted on the actual board with the tested SPI wiring:\n\n| Signal | GPIO |\n|---|---:|\n| CS | 5 |\n| MOSI | 23 |\n| MISO | 19 |\n| SCK | 18 |\n\nThe test reported [1mSD MOUNT: OK[0m and card type 3 (SDHC). This confirms a successful mount in that test configuration only. It does not establish sustained write reliability, power-loss recovery, application-level archive integration, or simultaneous display/SD SPI operation.\n\n## 2. Unknowns that must remain unassigned
+### microSD slot test (separately verified)\n\nThe integrated microSD slot was successfully mounted on the actual board with the tested SPI wiring:\n\n| Signal | GPIO |\n|---|---:|\n| CS | 5 |\n| MOSI | 23 |\n| MISO | 19 |\n| SCK | 18 |\n\nThe test reported SD MOUNT: OK and card type 3 (SDHC). This confirms a successful mount in that test configuration only. It does not establish sustained write reliability, power-loss recovery, application-level archive integration, or simultaneous display/SD SPI operation.\n\n## 2. Unknowns that must remain unassigned
 
 - Exact TFT controller variant and final driver/library configuration.
 - Display SPI pins, chip-select, data/command, reset, backlight and touch chip-select/IRQ mapping for this exact board revision.
