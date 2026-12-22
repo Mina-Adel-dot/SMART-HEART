@@ -31,7 +31,7 @@ Not fully solved by encrypted NVS alone:
 ### 3.1 Protected storage
 
 Use ESP-IDF NVS encryption with a dedicated NVS partition for connection secrets, and enable the ESP32 Flash Encryption lifecycle required to protect the NVS encryption-key material at rest. For the fitted original ESP32, the HMAC-peripheral NVS key-protection route is unavailable; the built-in route requires the encrypted `nvs_keys` partition. NVS encryption uses XTS-AES for confidentiality, not AEAD. Store the following as one versioned, CRC-checked record (CRC detects accidental corruption; it is not a cryptographic MAC):
-- Wi-Fi SSID and password.
+- Wi-Fi SSID (1–32 bytes) and WPA2/WPA3 passphrase (8–63 printable ASCII bytes or a 64-character hexadecimal PSK).
 - Cloud host and fixed TLS port.
 - Device ID.
 - Per-device bearer token.
@@ -65,7 +65,7 @@ USB serial is a candidate transport, not a complete physical security boundary. 
 
 Network manager startup must require all of the following:
 1. Protected storage reports `ProtectedReady` only after the approved encryption/lifecycle policy is verified.
-2. Record schema and generation are valid.
+2. Wi-Fi SSID and password satisfy the supported bounds/format; record schema and generation are valid.
 3. Wi-Fi SSID/password and device token are present and pass strict bounds/format checks.
 4. Device ID is valid and matches the provisioned Cloud device record.
 5. Host is a valid DNS hostname, port is the approved TLS port, and the trust bundle is structurally valid.
