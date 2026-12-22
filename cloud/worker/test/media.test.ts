@@ -24,10 +24,12 @@ describe("private image media API", () => {
     expect(upload.status).toBe(201);
     const created = await upload.json() as {
       media: { mediaId: string; deviceId: string; state: string; mimeType: string; sizeBytes: number };
+      deliveryQueued: boolean;
     };
     expect(created.media).toMatchObject({
-      deviceId, state: "uploaded", mimeType: "image/jpeg", sizeBytes: jpegFixture().length,
+      deviceId, state: "queued", mimeType: "image/jpeg", sizeBytes: jpegFixture().length,
     });
+    expect(created.deliveryQueued).toBe(true);
     const list = await exports.default.fetch(
       "http://localhost/api/v1/devices/" + deviceId + "/media",
       { headers: await ownerHeaders() },
