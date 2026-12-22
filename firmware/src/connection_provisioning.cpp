@@ -7,7 +7,9 @@ namespace {
 bool sameConnectionConfig(
     const DeviceConnectionConfig& left,
     const DeviceConnectionConfig& right) {
-    return left.host == right.host &&
+    return left.wifiSsid == right.wifiSsid &&
+           left.wifiPassword == right.wifiPassword &&
+           left.host == right.host &&
            left.port == right.port &&
            left.deviceId == right.deviceId &&
            left.deviceToken == right.deviceToken &&
