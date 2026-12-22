@@ -44,8 +44,8 @@ bool Esp32CydDisplaySurface::begin() {
         return false;
     }
 
-    display_->setRotation(1);  // 320 x 240 landscape viewport.
-    display_->setTextWrap(false);
+    display_.setRotation(1);  // 320 x 240 landscape viewport.
+    display_.setTextWrap(false);
     digitalWrite(kBacklight, HIGH);
     ready_ = true;
     touchReady_ = touch_.begin(spi_);
@@ -73,13 +73,13 @@ bool Esp32CydDisplaySurface::readTouch(
 }
 
 void Esp32CydDisplaySurface::beginFrame(std::uint16_t background) {
-    if (ready_) display_->fillScreen(background);
+    if (ready_) display_.fillScreen(background);
 }
 
 void Esp32CydDisplaySurface::fillRect(
     const ui::Rect& rect, std::uint16_t color) {
     if (!ready_ || !rect.isValid()) return;
-    display_->fillRect(rect.x, rect.y, rect.width, rect.height, color);
+    display_.fillRect(rect.x, rect.y, rect.width, rect.height, color);
 }
 
 void Esp32CydDisplaySurface::drawText(
@@ -89,12 +89,13 @@ void Esp32CydDisplaySurface::drawText(
         text.length > kMaximumTextSpanBytes) return;
 
     // TextSpan is length-delimited, not guaranteed to be NUL terminated.
-    // Copy only the bounded span before passing it to Arduino_GFX::print.
-    const std::string bounded(text.data, text.length);
-    display_->setTextColor(color);
-    display_->setTextSize(scale == 0 ? 1 : scale);
-    display_->setCursor(x, y);
-    display_->print(bounded.c_str());
+    // Use a fixed bounded buffer to avoid heap allocation during each frame.
+    char bounded[kMaximumTextSpanBytes + 1] = {};
+    std::memcpy(bounded, text.data, text.length);
+    display_.setTextColor(color);
+    display_.setTextSize(scale == 0 ? 1 : scale);
+    display_.setCursor(x, y);
+    display_.print(bounded);
 }
 
 void Esp32CydDisplaySurface::endFrame() {
