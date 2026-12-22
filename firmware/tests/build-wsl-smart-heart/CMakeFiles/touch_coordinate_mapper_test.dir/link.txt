@@ -1,0 +1,1 @@
+/usr/bin/c++ -g CMakeFiles/touch_coordinate_mapper_test.dir/touch_coordinate_mapper_test.cpp.o CMakeFiles/touch_coordinate_mapper_test.dir/mnt/d/SMART-HEART/connected-memory/firmware/src/device_ui.cpp.o CMakeFiles/touch_coordinate_mapper_test.dir/mnt/d/SMART-HEART/connected-memory/firmware/src/touch_coordinate_mapper.cpp.o -o touch_coordinate_mapper_test 

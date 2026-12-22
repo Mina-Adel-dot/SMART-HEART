@@ -1,0 +1,349 @@
+Start testing: Dec 22 10:19 EET
+----------------------------------------------------------
+1/23 Testing: message_validation
+1/23 Test: message_validation
+Command: "/mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart/message_test"
+Directory: /mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart
+"message_validation" start time: Dec 22 10:19 EET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"message_validation" end time: Dec 22 10:19 EET
+"message_validation" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/23 Testing: message_codec
+2/23 Test: message_codec
+Command: "/mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart/message_codec_test"
+Directory: /mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart
+"message_codec" start time: Dec 22 10:19 EET
+Output:
+----------------------------------------------------------
+Message codec tests passed
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"message_codec" end time: Dec 22 10:19 EET
+"message_codec" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/23 Testing: archive_codec
+3/23 Test: archive_codec
+Command: "/mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart/archive_codec_test"
+Directory: /mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart
+"archive_codec" start time: Dec 22 10:19 EET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"archive_codec" end time: Dec 22 10:19 EET
+"archive_codec" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/23 Testing: archive_storage
+4/23 Test: archive_storage
+Command: "/mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart/archive_storage_test"
+Directory: /mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart
+"archive_storage" start time: Dec 22 10:19 EET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"archive_storage" end time: Dec 22 10:19 EET
+"archive_storage" time elapsed: 00:00:00
+----------------------------------------------------------
+
+5/23 Testing: quick_action_queue
+5/23 Test: quick_action_queue
+Command: "/mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart/quick_action_queue_test"
+Directory: /mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart
+"quick_action_queue" start time: Dec 22 10:19 EET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"quick_action_queue" end time: Dec 22 10:19 EET
+"quick_action_queue" time elapsed: 00:00:00
+----------------------------------------------------------
+
+6/23 Testing: quick_action_outbox
+6/23 Test: quick_action_outbox
+Command: "/mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart/quick_action_outbox_test"
+Directory: /mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart
+"quick_action_outbox" start time: Dec 22 10:19 EET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"quick_action_outbox" end time: Dec 22 10:19 EET
+"quick_action_outbox" time elapsed: 00:00:00
+----------------------------------------------------------
+
+7/23 Testing: device_connection_config
+7/23 Test: device_connection_config
+Command: "/mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart/device_connection_config_test"
+Directory: /mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart
+"device_connection_config" start time: Dec 22 10:19 EET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"device_connection_config" end time: Dec 22 10:19 EET
+"device_connection_config" time elapsed: 00:00:00
+----------------------------------------------------------
+
+8/23 Testing: incoming_message_handler
+8/23 Test: incoming_message_handler
+Command: "/mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart/incoming_message_handler_test"
+Directory: /mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart
+"incoming_message_handler" start time: Dec 22 10:19 EET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"incoming_message_handler" end time: Dec 22 10:19 EET
+"incoming_message_handler" time elapsed: 00:00:00
+----------------------------------------------------------
+
+9/23 Testing: message_archive
+9/23 Test: message_archive
+Command: "/mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart/message_archive_test"
+Directory: /mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart
+"message_archive" start time: Dec 22 10:19 EET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"message_archive" end time: Dec 22 10:19 EET
+"message_archive" time elapsed: 00:00:00
+----------------------------------------------------------
+
+10/23 Testing: lighting_engine
+10/23 Test: lighting_engine
+Command: "/mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart/lighting_test"
+Directory: /mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart
+"lighting_engine" start time: Dec 22 10:19 EET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"lighting_engine" end time: Dec 22 10:19 EET
+"lighting_engine" time elapsed: 00:00:00
+----------------------------------------------------------
+
+11/23 Testing: lighting_controller
+11/23 Test: lighting_controller
+Command: "/mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart/lighting_controller_test"
+Directory: /mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart
+"lighting_controller" start time: Dec 22 10:19 EET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"lighting_controller" end time: Dec 22 10:19 EET
+"lighting_controller" time elapsed: 00:00:00
+----------------------------------------------------------
+
+12/23 Testing: device_protocol_dispatcher
+12/23 Test: device_protocol_dispatcher
+Command: "/mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart/device_protocol_dispatcher_test"
+Directory: /mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart
+"device_protocol_dispatcher" start time: Dec 22 10:19 EET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"device_protocol_dispatcher" end time: Dec 22 10:19 EET
+"device_protocol_dispatcher" time elapsed: 00:00:00
+----------------------------------------------------------
+
+13/23 Testing: persistent_message_store
+13/23 Test: persistent_message_store
+Command: "/mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart/persistent_message_store_test"
+Directory: /mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart
+"persistent_message_store" start time: Dec 22 10:19 EET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"persistent_message_store" end time: Dec 22 10:19 EET
+"persistent_message_store" time elapsed: 00:00:00
+----------------------------------------------------------
+
+14/23 Testing: device_configuration
+14/23 Test: device_configuration
+Command: "/mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart/device_configuration_test"
+Directory: /mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart
+"device_configuration" start time: Dec 22 10:19 EET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"device_configuration" end time: Dec 22 10:19 EET
+"device_configuration" time elapsed: 00:00:00
+----------------------------------------------------------
+
+15/23 Testing: device_ui_layout
+15/23 Test: device_ui_layout
+Command: "/mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart/device_ui_test"
+Directory: /mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart
+"device_ui_layout" start time: Dec 22 10:19 EET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"device_ui_layout" end time: Dec 22 10:19 EET
+"device_ui_layout" time elapsed: 00:00:00
+----------------------------------------------------------
+
+16/23 Testing: device_ui_renderer
+16/23 Test: device_ui_renderer
+Command: "/mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart/device_ui_renderer_test"
+Directory: /mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart
+"device_ui_renderer" start time: Dec 22 10:19 EET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"device_ui_renderer" end time: Dec 22 10:19 EET
+"device_ui_renderer" time elapsed: 00:00:00
+----------------------------------------------------------
+
+17/23 Testing: ui_view_model
+17/23 Test: ui_view_model
+Command: "/mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart/ui_view_model_test"
+Directory: /mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart
+"ui_view_model" start time: Dec 22 10:19 EET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"ui_view_model" end time: Dec 22 10:19 EET
+"ui_view_model" time elapsed: 00:00:00
+----------------------------------------------------------
+
+18/23 Testing: touch_coordinate_mapper
+18/23 Test: touch_coordinate_mapper
+Command: "/mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart/touch_coordinate_mapper_test"
+Directory: /mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart
+"touch_coordinate_mapper" start time: Dec 22 10:19 EET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"touch_coordinate_mapper" end time: Dec 22 10:19 EET
+"touch_coordinate_mapper" time elapsed: 00:00:00
+----------------------------------------------------------
+
+19/23 Testing: touch_navigation_controller
+19/23 Test: touch_navigation_controller
+Command: "/mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart/touch_navigation_controller_test"
+Directory: /mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart
+"touch_navigation_controller" start time: Dec 22 10:19 EET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"touch_navigation_controller" end time: Dec 22 10:19 EET
+"touch_navigation_controller" time elapsed: 00:00:00
+----------------------------------------------------------
+
+20/23 Testing: device_ui_session
+20/23 Test: device_ui_session
+Command: "/mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart/device_ui_session_test"
+Directory: /mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart
+"device_ui_session" start time: Dec 22 10:19 EET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"device_ui_session" end time: Dec 22 10:19 EET
+"device_ui_session" time elapsed: 00:00:00
+----------------------------------------------------------
+
+21/23 Testing: quick_action_ui_bridge
+21/23 Test: quick_action_ui_bridge
+Command: "/mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart/quick_action_ui_bridge_test"
+Directory: /mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart
+"quick_action_ui_bridge" start time: Dec 22 10:19 EET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"quick_action_ui_bridge" end time: Dec 22 10:19 EET
+"quick_action_ui_bridge" time elapsed: 00:00:00
+----------------------------------------------------------
+
+22/23 Testing: quick_action_runtime_coordinator
+22/23 Test: quick_action_runtime_coordinator
+Command: "/mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart/quick_action_runtime_coordinator_test"
+Directory: /mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart
+"quick_action_runtime_coordinator" start time: Dec 22 10:19 EET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"quick_action_runtime_coordinator" end time: Dec 22 10:19 EET
+"quick_action_runtime_coordinator" time elapsed: 00:00:00
+----------------------------------------------------------
+
+23/23 Testing: dual_slot_archive_storage
+23/23 Test: dual_slot_archive_storage
+Command: "/mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart/dual_slot_archive_storage_test"
+Directory: /mnt/d/SMART-HEART/connected-memory/firmware/tests/build-wsl-smart-heart
+"dual_slot_archive_storage" start time: Dec 22 10:19 EET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"dual_slot_archive_storage" end time: Dec 22 10:19 EET
+"dual_slot_archive_storage" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 22 10:19 EET

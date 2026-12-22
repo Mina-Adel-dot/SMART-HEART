@@ -33,8 +33,8 @@ ScreenLayout makeScreenLayout() {
     };
 
     const std::int16_t itemWidth = static_cast<std::int16_t>(
-        kViewportWidth / 4);
-    for (std::int16_t index = 0; index < 4; ++index) {
+        kViewportWidth / 5);
+    for (std::int16_t index = 0; index < 5; ++index) {
         layout.navigationItems[index] = {
             static_cast<std::int16_t>(index * itemWidth),
             layout.navigation.y,
@@ -53,7 +53,7 @@ ScreenLayout makeScreenLayout() {
 }
 
 NavigationItem hitTestNavigation(const ScreenLayout& layout, Point point) {
-    for (std::uint8_t index = 0; index < 4; ++index) {
+    for (std::uint8_t index = 0; index < 5; ++index) {
         if (layout.navigationItems[index].contains(point)) {
             return static_cast<NavigationItem>(index + 1);
         }
@@ -86,6 +86,8 @@ Screen screenForNavigation(NavigationItem item, Screen current) {
     switch (item) {
         case NavigationItem::Inbox:
             return Screen::Inbox;
+        case NavigationItem::Gallery:
+            return Screen::Gallery;
         case NavigationItem::QuickActions:
             return Screen::QuickActions;
         case NavigationItem::Lighting:
@@ -108,6 +110,8 @@ NavigationItem NavigationState::activeNavigationItem() const {
     switch (currentScreen_) {
         case Screen::Inbox:
             return NavigationItem::Inbox;
+        case Screen::Gallery:
+            return NavigationItem::Gallery;
         case Screen::QuickActions:
             return NavigationItem::QuickActions;
         case Screen::Lighting:

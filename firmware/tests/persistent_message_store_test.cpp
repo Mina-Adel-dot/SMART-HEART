@@ -20,6 +20,7 @@ public:
         bytes = input;
         exists = true;
         ++writeCount;
+        if (writeFailureAfterCommit) return StorageStatus::IoError;
         return StorageStatus::Ok;
     }
 
@@ -32,6 +33,7 @@ public:
     bool exists = false;
     bool readFailure = false;
     bool writeFailure = false;
+    bool writeFailureAfterCommit = false;
     int writeCount = 0;
     std::vector<std::uint8_t> bytes;
 };
@@ -47,7 +49,40 @@ static Message makeMessage(const char* eventId, const char* messageId, const cha
     return message;
 }
 
+static void testAmbiguousWriteFailure() {
+    const Message message = makeMessage(
+        "123e4567-e89b-12d3-a456-426614174010",
+        "123e4567-e89b-12d3-a456-426614174011",
+        "Committed despite reported failure");
+
+    MemoryArchiveStorage storage;
+    PersistentMessageStore store(storage, 2);
+
+    assert(store.initialize() == PersistentMessageStoreState::Ready);
+
+    // Simulate the storage committing the snapshot, then reporting IoError.
+    storage.writeFailureAfterCommit = true;
+
+    assert(!store.persistIdempotently(message));
+    assert(store.state() == PersistentMessageStoreState::StorageFailure);
+    assert(store.archive().size() == 0);
+    assert(storage.exists);
+    assert(storage.writeCount == 1);
+
+    // The failed instance must not write again from its stale RAM snapshot.
+    storage.writeFailureAfterCommit = false;
+    assert(!store.persistIdempotently(message));
+    assert(storage.writeCount == 1);
+
+    // A fresh instance must recover the committed snapshot from storage.
+    PersistentMessageStore restored(storage, 2);
+    assert(restored.initialize() == PersistentMessageStoreState::Ready);
+    assert(restored.archive().size() == 1);
+    assert(restored.persistIdempotently(message));
+    assert(storage.writeCount == 1);
+}
 int main() {
+    testAmbiguousWriteFailure();
     const Message first = makeMessage(
         "123e4567-e89b-12d3-a456-426614174000",
         "123e4567-e89b-12d3-a456-426614174001",
@@ -70,6 +105,8 @@ int main() {
     assert(!storage.exists);
 
     storage.writeFailure = false;
+    // Recover the store from the authoritative storage state before retrying.
+    assert(store.initialize() == PersistentMessageStoreState::Ready);
     assert(store.persistIdempotently(first));
     assert(store.archive().size() == 1);
     assert(storage.exists);
@@ -91,6 +128,8 @@ int main() {
     assert(store.archive().findByMessageId(first.messageId)->delivery == DeliveryState::Pending);
     assert(storage.writeCount == 1);
     storage.writeFailure = false;
+    // Reload the last committed snapshot before attempting another update.
+    assert(store.initialize() == PersistentMessageStoreState::Ready);
 
     // State changes are persisted as part of the same archive snapshot.
     assert(store.markDelivered(first.messageId));

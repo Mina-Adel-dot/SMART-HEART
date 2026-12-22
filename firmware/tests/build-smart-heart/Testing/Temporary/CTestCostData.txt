@@ -1,0 +1,24 @@
+message_validation 4 0.00339355
+message_codec 4 0.0032165
+archive_codec 4 0.003278
+archive_storage 4 0.0032528
+quick_action_queue 4 0.0034641
+quick_action_outbox 4 0.00340345
+device_connection_config 4 0.00455693
+incoming_message_handler 4 0.00540558
+message_archive 4 0.00370705
+lighting_engine 4 0.00323555
+lighting_controller 4 0.00322752
+device_protocol_dispatcher 4 0.00532378
+persistent_message_store 4 0.00526007
+device_configuration 4 0.00327515
+device_ui_layout 4 0.00368137
+device_ui_renderer 4 0.00333158
+ui_view_model 4 0.0036939
+touch_coordinate_mapper 4 0.0169147
+touch_navigation_controller 1 0.0579016
+device_ui_session 2 0.00735015
+quick_action_ui_bridge 4 0.0054169
+quick_action_runtime_coordinator 1 0.0438088
+dual_slot_archive_storage 4 0.00770723
+---

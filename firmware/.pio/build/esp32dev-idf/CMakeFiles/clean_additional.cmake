@@ -1,0 +1,24 @@
+# Additional clean files
+cmake_minimum_required(VERSION 3.16)
+
+if("${CONFIG}" STREQUAL "" OR "${CONFIG}" STREQUAL "")
+  file(REMOVE_RECURSE
+  "esp-idf\\mbedtls\\x509_crt_bundle"
+  "flash_app_args"
+  "flash_bootloader_args"
+  "flash_project_args"
+  "flasher_args.json"
+  "flasher_args.json.in"
+  "https_server.crt.S"
+  "ldgen_libraries"
+  "ldgen_libraries.in"
+  "littlefs_py_venv"
+  "project_elf_src_esp32.c"
+  "rmaker_claim_service_server.crt.S"
+  "rmaker_mqtt_server.crt.S"
+  "rmaker_ota_server.crt.S"
+  "smart_heart_connected_memory.bin"
+  "smart_heart_connected_memory.map"
+  "x509_crt_bundle.S"
+  )
+endif()

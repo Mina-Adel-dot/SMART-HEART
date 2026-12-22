@@ -1,0 +1,1 @@
+/usr/bin/c++ -g CMakeFiles/lighting_test.dir/lighting_test.cpp.o CMakeFiles/lighting_test.dir/mnt/d/SMART-HEART/connected-memory/firmware/src/lighting.cpp.o -o lighting_test 

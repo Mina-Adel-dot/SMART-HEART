@@ -1,0 +1,1 @@
+/usr/bin/c++ -g CMakeFiles/message_test.dir/message_test.cpp.o CMakeFiles/message_test.dir/mnt/d/SMART-HEART/connected-memory/firmware/src/message.cpp.o -o message_test 

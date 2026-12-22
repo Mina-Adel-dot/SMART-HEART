@@ -44,7 +44,7 @@ int main() {
     // Release and navigate to Quick Actions.
     assert(!session.updateTouch(false, inboxPoint, calibration, 140));
     assert(!session.updateTouch(false, inboxPoint, calibration, 170));
-    const ui::RawTouchPoint actionsNavPoint{413, 903};
+    const ui::RawTouchPoint actionsNavPoint{600, 903};
     assert(!session.updateTouch(true, actionsNavPoint, calibration, 180));
     assert(session.updateTouch(true, actionsNavPoint, calibration, 210));
     assert(session.navigation().currentScreen() == ui::Screen::QuickActions);
@@ -71,7 +71,7 @@ int main() {
     // Release, then navigate to More.
     assert(!session.updateTouch(false, messageMe, calibration, 380));
     assert(!session.updateTouch(false, messageMe, calibration, 410));
-    const ui::RawTouchPoint morePoint{884, 903};
+    const ui::RawTouchPoint morePoint{1000, 903};
     assert(!session.updateTouch(true, morePoint, calibration, 420));
     assert(session.updateTouch(true, morePoint, calibration, 450));
     assert(session.navigation().currentScreen() == ui::Screen::More);

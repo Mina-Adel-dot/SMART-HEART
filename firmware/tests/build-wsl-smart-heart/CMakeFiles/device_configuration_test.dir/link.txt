@@ -1,0 +1,1 @@
+/usr/bin/c++ -g CMakeFiles/device_configuration_test.dir/device_configuration_test.cpp.o CMakeFiles/device_configuration_test.dir/mnt/d/SMART-HEART/connected-memory/firmware/src/device_configuration.cpp.o -o device_configuration_test 

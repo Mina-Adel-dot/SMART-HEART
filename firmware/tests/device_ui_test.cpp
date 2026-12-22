@@ -22,10 +22,11 @@ int main() {
     assert(layout.content.y >= layout.header.y + layout.header.height);
     assert(layout.content.y + layout.content.height <= layout.navigation.y);
 
-    for (int index = 0; index < 4; ++index) {
+    for (int index = 0; index < 5; ++index) {
         const Rect& target = layout.navigationItems[index];
         assert(target.isValid());
-        assert(target.width >= kMinimumTouchTarget);
+        assert(target.width == 64);
+        assert(target.x == index * 64);
         assert(target.height >= kMinimumTouchTarget);
         assert(target.y == layout.navigation.y);
         assert(target.y + target.height == kViewportHeight);
@@ -44,14 +45,16 @@ int main() {
     assert(std::strcmp(quickActionIdFor(QuickActionItem::GoodNight), "good_night") == 0);
     assert(std::strcmp(quickActionIdFor(QuickActionItem::MessageMe), "send_message") == 0);
     assert(quickActionIdFor(QuickActionItem::None) == nullptr);
-    assert(hitTestNavigation(layout, {90, 200}) == NavigationItem::QuickActions);
-    assert(hitTestNavigation(layout, {170, 200}) == NavigationItem::Lighting);
-    assert(hitTestNavigation(layout, {250, 200}) == NavigationItem::More);
+    assert(hitTestNavigation(layout, {96, 200}) == NavigationItem::Gallery);
+    assert(hitTestNavigation(layout, {160, 200}) == NavigationItem::QuickActions);
+    assert(hitTestNavigation(layout, {224, 200}) == NavigationItem::Lighting);
+    assert(hitTestNavigation(layout, {288, 200}) == NavigationItem::More);
     assert(hitTestNavigation(layout, {319, 239}) == NavigationItem::More);
     assert(hitTestNavigation(layout, {320, 200}) == NavigationItem::None);
     assert(hitTestNavigation(layout, {100, 191}) == NavigationItem::None);
 
     assert(screenForNavigation(NavigationItem::Inbox, Screen::Home) == Screen::Inbox);
+    assert(screenForNavigation(NavigationItem::Gallery, Screen::Home) == Screen::Gallery);
     assert(screenForNavigation(NavigationItem::QuickActions, Screen::Home) == Screen::QuickActions);
     assert(screenForNavigation(NavigationItem::Lighting, Screen::Home) == Screen::Lighting);
     assert(screenForNavigation(NavigationItem::More, Screen::Home) == Screen::More);
@@ -67,6 +70,10 @@ int main() {
     assert(navigation.currentScreen() == Screen::Inbox);
     assert(navigation.activeNavigationItem() == NavigationItem::Inbox);
     assert(!navigation.navigate(NavigationItem::Inbox));
+
+    assert(navigation.navigate(NavigationItem::Gallery));
+    assert(navigation.currentScreen() == Screen::Gallery);
+    assert(navigation.activeNavigationItem() == NavigationItem::Gallery);
 
     assert(navigation.navigate(NavigationItem::Lighting));
     assert(navigation.currentScreen() == Screen::Lighting);
@@ -86,7 +93,9 @@ int main() {
     assert(touchNavigation.handleTouch({10, 200}));
     assert(touchNavigation.currentScreen() == Screen::Inbox);
     assert(!touchNavigation.handleTouch({10, 200}));
-    assert(touchNavigation.handleTouch({250, 200}));
+    assert(touchNavigation.handleTouch({96, 200}));
+    assert(touchNavigation.currentScreen() == Screen::Gallery);
+    assert(touchNavigation.handleTouch({288, 200}));
     assert(touchNavigation.currentScreen() == Screen::More);
     assert(!touchNavigation.handleTouch({320, 200}));
 

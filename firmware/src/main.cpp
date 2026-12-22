@@ -1,5 +1,7 @@
 #include <Arduino.h>
 #include <Preferences.h>
+#include <WiFi.h>
+#include <WiFiManager.h>
 #include <esp_sntp.h>
 
 #include <cstdio>
@@ -44,6 +46,46 @@ std::uint32_t lastLightingReportAtMs = 0;
 std::uint32_t lastRuntimeReportAtMs = 0;
 
 
+bool initializeWifi() {
+    WiFi.mode(WIFI_STA);
+    WiFi.persistent(true);
+    WiFi.setAutoReconnect(true);
+
+    const uint64_t chipId = ESP.getEfuseMac();
+    char setupPassword[11] = {};
+    std::snprintf(
+        setupPassword,
+        sizeof(setupPassword),
+        "SH%08lX",
+        static_cast<unsigned long>(chipId & 0xFFFFFFFFULL));
+
+    Serial.println("Wi-Fi setup: starting");
+    Serial.println("Connect your phone to SMART-HEART-SETUP");
+    Serial.print("Temporary setup password: ");
+    Serial.println(setupPassword);
+
+    WiFiManager wifiManager;
+    wifiManager.setConfigPortalTimeout(180);
+    wifiManager.setConnectTimeout(20);
+
+    const bool connected =
+        wifiManager.autoConnect("SMART-HEART-SETUP", setupPassword);
+
+    if (!connected || WiFi.status() != WL_CONNECTED) {
+        Serial.println("Wi-Fi setup: not connected; Cloud remains disabled");
+        return false;
+    }
+
+    Serial.println("Wi-Fi: connected");
+    Serial.print("Local IP: ");
+    Serial.println(WiFi.localIP());
+
+    // Start asynchronous UTC synchronization for trusted message timestamps.
+    configTime(0, 0, "pool.ntp.org", "time.cloudflare.com");
+    Serial.println("Clock: UTC synchronization requested");
+
+    return true;
+}
 bool readProvisionedDeviceId(std::string& deviceId) {
     Preferences preferences;
     if (!preferences.begin("sh_identity", true)) return false;
@@ -200,6 +242,8 @@ void initialize() {
 
     initializeMessageArchive();
 
+    initializeWifi();
+
     websocketTransport.onEvent(handleWebSocketEvent);
     std::string provisionedDeviceId;
     if (readProvisionedDeviceId(provisionedDeviceId)) {
@@ -267,9 +311,21 @@ void initialize() {
 }
 
 void update() {
+    constexpr std::uint32_t kLightingUpdateIntervalMs = 20;
+
+    static std::uint32_t lastLightingUpdateAtMs = 0;
+
     const std::uint32_t nowMs = millis();
-    lightingController.update(nowMs);
+
+    if (nowMs - lastLightingUpdateAtMs >= kLightingUpdateIntervalMs) {
+        lastLightingUpdateAtMs = nowMs;
+        lightingController.update(nowMs);
+    }
+
+    // Keep runtime services responsive on every loop iteration.
     serviceQuickActionRuntime(nowMs);
+
+    // Diagnostic output remains rate-limited independently.
     reportLightingPreview(nowMs);
 }
 
@@ -278,8 +334,7 @@ void update() {
 void setup() {
     smart_heart::initialize();
 }
-
 void loop() {
     smart_heart::update();
-    yield();
+    delay(1);
 }

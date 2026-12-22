@@ -1,0 +1,14 @@
+{
+	"backtraceGraph" : 
+	{
+		"commands" : [],
+		"files" : [],
+		"nodes" : []
+	},
+	"installers" : [],
+	"paths" : 
+	{
+		"build" : "esp-idf/wpa_supplicant",
+		"source" : "D:/PlatformIO/packages/framework-espidf/components/wpa_supplicant"
+	}
+}

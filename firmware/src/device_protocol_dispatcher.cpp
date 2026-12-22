@@ -331,8 +331,12 @@ bool parseDeviceConfiguration(
     const std::vector<JsonNode>& nodes,
     std::size_t configIndex,
     DeviceConfiguration& output) {
-    const char* const rootKeys[] = {"lighting", "ambient", "privacy"};
-    if (!hasExactMembers(nodes, configIndex, rootKeys, 3)) return false;
+    const char* const rootKeys[] = {"schemaVersion", "lighting", "ambient", "privacy"};
+    if (!hasExactMembers(nodes, configIndex, rootKeys, 4)) return false;
+
+    std::uint32_t configSchemaVersion = 0;
+    if (!integerMember(nodes, configIndex, "schemaVersion", configSchemaVersion) ||
+        configSchemaVersion != 1) return false;
 
     const JsonNode* lightingNode = member(nodes, configIndex, "lighting");
     const JsonNode* ambientNode = member(nodes, configIndex, "ambient");

@@ -1,0 +1,18 @@
+[
+  {
+    "path": "D:\\SMART-HEART\\connected-memory\\firmware\\managed_components\\espressif__esp_insights\\server_certs\\https_server.crt",
+    "type": "TEXT"
+  },
+  {
+    "path": "D:\\SMART-HEART\\connected-memory\\firmware\\managed_components\\espressif__esp_rainmaker\\server_certs\\rmaker_mqtt_server.crt",
+    "type": "TEXT"
+  },
+  {
+    "path": "D:\\SMART-HEART\\connected-memory\\firmware\\managed_components\\espressif__esp_rainmaker\\server_certs\\rmaker_claim_service_server.crt",
+    "type": "TEXT"
+  },
+  {
+    "path": "D:\\SMART-HEART\\connected-memory\\firmware\\managed_components\\espressif__esp_rainmaker\\server_certs\\rmaker_ota_server.crt",
+    "type": "TEXT"
+  }
+]

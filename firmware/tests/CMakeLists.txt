@@ -268,3 +268,12 @@ target_include_directories(quick_action_runtime_coordinator_test PRIVATE ../incl
 target_compile_features(quick_action_runtime_coordinator_test PRIVATE cxx_std_11)
 target_compile_options(quick_action_runtime_coordinator_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
 add_test(NAME quick_action_runtime_coordinator COMMAND quick_action_runtime_coordinator_test)
+
+add_executable(dual_slot_archive_storage_test
+    dual_slot_archive_storage_test.cpp
+    ../src/dual_slot_archive_storage.cpp
+)
+target_include_directories(dual_slot_archive_storage_test PRIVATE ../include)
+target_compile_features(dual_slot_archive_storage_test PRIVATE cxx_std_11)
+target_compile_options(dual_slot_archive_storage_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+add_test(NAME dual_slot_archive_storage COMMAND dual_slot_archive_storage_test)

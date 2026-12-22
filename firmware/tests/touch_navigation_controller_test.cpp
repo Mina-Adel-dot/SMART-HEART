@@ -39,13 +39,13 @@ int main() {
     assert(!touch.isPressed());
 
     // A second distinct press can navigate to another screen.
-    assert(!touch.update(true, {250, 210}, 250, navigation));
-    assert(touch.update(true, {250, 210}, 280, navigation));
+    assert(!touch.update(true, {288, 210}, 250, navigation));
+    assert(touch.update(true, {288, 210}, 280, navigation));
     assert(navigation.currentScreen() == Screen::More);
 
     // Presses outside navigation do not change screens.
-    assert(!touch.update(false, {250, 210}, 281, navigation));
-    assert(!touch.update(false, {250, 210}, 311, navigation));
+    assert(!touch.update(false, {288, 210}, 281, navigation));
+    assert(!touch.update(false, {288, 210}, 311, navigation));
     assert(!touch.update(true, {120, 100}, 320, navigation));
     assert(!touch.update(true, {120, 100}, 350, navigation));
     assert(navigation.currentScreen() == Screen::More);
@@ -55,16 +55,16 @@ int main() {
     TouchNavigationController rolloverTouch(30);
     const std::uint32_t nearWrap =
         std::numeric_limits<std::uint32_t>::max() - 10U;
-    assert(!rolloverTouch.update(true, {90, 210}, nearWrap,
+    assert(!rolloverTouch.update(true, {160, 210}, nearWrap,
                                  rolloverNavigation));
-    assert(rolloverTouch.update(true, {90, 210}, 19U,
+    assert(rolloverTouch.update(true, {160, 210}, 19U,
                                 rolloverNavigation));
     assert(rolloverNavigation.currentScreen() == Screen::QuickActions);
 
     // A zero debounce interval is deterministic and accepts the first sample.
     NavigationState immediateNavigation;
     TouchNavigationController immediateTouch(0);
-    assert(immediateTouch.update(true, {170, 210}, 0, immediateNavigation));
+    assert(immediateTouch.update(true, {220, 210}, 0, immediateNavigation));
     assert(immediateNavigation.currentScreen() == Screen::Lighting);
 
     return 0;

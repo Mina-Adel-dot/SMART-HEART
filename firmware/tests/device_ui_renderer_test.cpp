@@ -86,6 +86,12 @@ int main() {
     assert(populatedInbox.fills >= 10);
     assert(populatedInbox.texts >= 10);
 
+    assert(navigation.navigate(NavigationItem::Gallery));
+    FakeDisplay gallery;
+    renderer.render(navigation, snapshot, gallery);
+    assert(gallery.began && gallery.ended);
+    assert(gallery.fills >= 5);
+    assert(gallery.texts >= 11);
     assert(navigation.navigate(NavigationItem::Lighting));
     snapshot.brightnessPercent = 150;  // Renderer must clamp untrusted view data.
     FakeDisplay lighting;

@@ -92,8 +92,10 @@ bool PersistentMessageStore::commit(const MessageArchive& candidate) {
     if (!encoded.isSuccess()) return false;
 
     if (storage_.write(encoded.bytes) != StorageStatus::Ok) {
-        // The archive in RAM remains the last committed snapshot. The storage
-        // adapter contract guarantees the previous on-disk snapshot survives.
+        // The write outcome may be ambiguous: storage could have committed the
+        // candidate before reporting an error. Block further operations until
+        // initialize() reloads the authoritative on-disk snapshot.
+        state_ = PersistentMessageStoreState::StorageFailure;
         return false;
     }
 

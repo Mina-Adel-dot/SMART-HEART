@@ -150,6 +150,7 @@ int main() {
         "\"schemaVersion\":1,\"version\":1,"
         "\"updatedAt\":\"2026-12-20T10:00:00.000Z\","
         "\"config\":{"
+          "\"schemaVersion\":1,"
           "\"lighting\":{\"mode\":\"custom\",\"preset\":\"rose\","
             "\"color\":{\"red\":255,\"green\":64,\"blue\":128},"
             "\"brightness\":55,\"effect\":\"pulse\",\"periodMs\":1800},"
@@ -165,11 +166,61 @@ int main() {
     assert(transport.frames.back().find("\"status\":\"applied\"") != std::string::npos);
     assert(dispatcher.handleFrame(configCommand, kNow) == DeviceFrameStatus::DuplicateConfiguration);
 
+    const std::string configMissingSchemaVersion =
+        "{\"type\":\"command.config\",\"payload\":{"
+        "\"schemaVersion\":1,\"version\":2,"
+        "\"updatedAt\":\"2026-12-20T10:00:00.000Z\","
+        "\"config\":{"
+          "\"lighting\":{\"mode\":\"preset\",\"preset\":\"rose\","
+            "\"color\":{\"red\":255,\"green\":64,\"blue\":128},"
+            "\"brightness\":40,\"effect\":\"steady\",\"periodMs\":1800},"
+          "\"ambient\":{\"enabled\":true,"
+            "\"quietHours\":{\"enabled\":false,\"start\":\"22:00\",\"end\":\"07:00\"}},"
+          "\"privacy\":{\"pinEnabled\":false,\"hideSecretMessagePreviews\":true}"
+        "}}}";
+    assert(dispatcher.handleFrame(configMissingSchemaVersion, kNow) == DeviceFrameStatus::ConfigurationRejected);
+    assert(transport.frames.back().find("\"errorCode\":\"invalid_configuration\"") != std::string::npos);
+    assert(configurationManager.version() == 1);
+
+    const std::string configWrongSchemaVersion =
+        "{\"type\":\"command.config\",\"payload\":{"
+        "\"schemaVersion\":1,\"version\":2,"
+        "\"updatedAt\":\"2026-12-20T10:00:00.000Z\","
+        "\"config\":{"
+          "\"schemaVersion\":2,"
+          "\"lighting\":{\"mode\":\"preset\",\"preset\":\"rose\","
+            "\"color\":{\"red\":255,\"green\":64,\"blue\":128},"
+            "\"brightness\":40,\"effect\":\"steady\",\"periodMs\":1800},"
+          "\"ambient\":{\"enabled\":true,"
+            "\"quietHours\":{\"enabled\":false,\"start\":\"22:00\",\"end\":\"07:00\"}},"
+          "\"privacy\":{\"pinEnabled\":false,\"hideSecretMessagePreviews\":true}"
+        "}}}";
+    assert(dispatcher.handleFrame(configWrongSchemaVersion, kNow) == DeviceFrameStatus::ConfigurationRejected);
+    assert(transport.frames.back().find("\"errorCode\":\"invalid_configuration\"") != std::string::npos);
+    assert(configurationManager.version() == 1);
+
+    const std::string configWithUnexpectedPin =
+        "{\"type\":\"command.config\",\"payload\":{"
+        "\"schemaVersion\":1,\"version\":2,"
+        "\"updatedAt\":\"2026-12-20T10:00:00.000Z\","
+        "\"config\":{"
+          "\"schemaVersion\":1,"
+          "\"lighting\":{\"mode\":\"preset\",\"preset\":\"rose\","
+            "\"color\":{\"red\":255,\"green\":64,\"blue\":128},"
+            "\"brightness\":40,\"effect\":\"steady\",\"periodMs\":1800},"
+          "\"ambient\":{\"enabled\":true,"
+            "\"quietHours\":{\"enabled\":false,\"start\":\"22:00\",\"end\":\"07:00\"}},"
+          "\"privacy\":{\"pinEnabled\":false,\"hideSecretMessagePreviews\":true,\"pin\":\"1234\"}"
+        "}}}";
+    assert(dispatcher.handleFrame(configWithUnexpectedPin, kNow) == DeviceFrameStatus::ConfigurationRejected);
+    assert(transport.frames.back().find("\"errorCode\":\"invalid_configuration\"") != std::string::npos);
+    assert(configurationManager.version() == 1);
+
     const std::string invalidConfigCommand =
         "{\"type\":\"command.config\",\"payload\":{"
         "\"schemaVersion\":1,\"version\":2,"
         "\"updatedAt\":\"2026-12-20T10:00:00.000Z\","
-        "\"config\":{\"lighting\":{},\"ambient\":{},\"privacy\":{}}}}";
+        "\"config\":{\"schemaVersion\":1,\"lighting\":{},\"ambient\":{},\"privacy\":{}}}}";
     assert(dispatcher.handleFrame(invalidConfigCommand, kNow) == DeviceFrameStatus::ConfigurationRejected);
     assert(transport.frames.back().find("\"status\":\"rejected\"") != std::string::npos);
 

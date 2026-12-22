@@ -1,0 +1,346 @@
+{
+	"backtrace" : 4,
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"add_custom_target",
+			"__ldgen_create_target",
+			"idf_build_executable",
+			"project"
+		],
+		"files" : 
+		[
+			"D:/PlatformIO/packages/framework-espidf/tools/cmake/ldgen.cmake",
+			"D:/PlatformIO/packages/framework-espidf/tools/cmake/build.cmake",
+			"D:/PlatformIO/packages/framework-espidf/tools/cmake/project.cmake",
+			"CMakeLists.txt"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 3
+			},
+			{
+				"command" : 3,
+				"file" : 3,
+				"line" : 6,
+				"parent" : 0
+			},
+			{
+				"command" : 2,
+				"file" : 2,
+				"line" : 1102,
+				"parent" : 1
+			},
+			{
+				"command" : 1,
+				"file" : 1,
+				"line" : 862,
+				"parent" : 2
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 236,
+				"parent" : 3
+			}
+		]
+	},
+	"dependencies" : 
+	[
+		{
+			"id" : "__idf_esp_driver_gptimer::@b8628cd9d7b32710339f"
+		},
+		{
+			"id" : "__idf___pio_env::@8ed72ffb2edf9d360e6d"
+		},
+		{
+			"id" : "__idf_esp_driver_spi::@a108b58494cdd93e678c"
+		},
+		{
+			"id" : "__idf_unity::@fec746937506b5690992"
+		},
+		{
+			"id" : "__idf_cmock::@38f9eb59693b7394f54c"
+		},
+		{
+			"id" : "__idf_console::@4311ed8d271cc0ee1422"
+		},
+		{
+			"id" : "__idf_driver::@76403182dd99a02c203e"
+		},
+		{
+			"id" : "__idf_esp_hal_twai::@51ba563199ada2b3f0ba"
+		},
+		{
+			"id" : "__idf_esp_blockdev_util::@d23c2a3f92d58ca67124"
+		},
+		{
+			"id" : "__idf_esp_hal_pcnt::@ef149782a99a2bc767b6"
+		},
+		{
+			"id" : "__idf_esp_driver_pcnt::@7f5d6483ec7c43d22871"
+		},
+		{
+			"id" : "__idf_esp_driver_rmt::@0efb206e593213c2b54a"
+		},
+		{
+			"id" : "__idf_esp_hal_sd::@1ada79c52e603a3e38c7"
+		},
+		{
+			"id" : "__idf_esp_hal_rmt::@de1b8987904643f454ff"
+		},
+		{
+			"id" : "__idf_esp_driver_cam::@d005630ea6316acc7c7d"
+		},
+		{
+			"id" : "__idf_esp_driver_dac::@6bab4bf0460dba6b3d1f"
+		},
+		{
+			"id" : "__idf_esp_driver_i2c::@823c83e66a2d740aac64"
+		},
+		{
+			"id" : "__idf_esp_hal_ledc::@f7e0a64d676c21278c1e"
+		},
+		{
+			"id" : "__idf_esp_driver_mcpwm::@48ac72772582b222889a"
+		},
+		{
+			"id" : "__idf_esp_driver_ledc::@9a01f21f38f01238ca77"
+		},
+		{
+			"id" : "__idf_esp_hal_mcpwm::@c68ca8ee46f178963f61"
+		},
+		{
+			"id" : "__idf_esp_https_server::@a47490a9e49b7eabdb18"
+		},
+		{
+			"id" : "__idf_esp_lcd::@d5a84597e1633c9ab0d3"
+		},
+		{
+			"id" : "__idf_protobuf-c::@b14513c4bd859268ec22"
+		},
+		{
+			"id" : "__idf_protocomm::@d76d01c8dec06205e1fc"
+		},
+		{
+			"id" : "__idf_esp_local_ctrl::@d6aad58d2946e56208ef"
+		},
+		{
+			"id" : "__idf_sdmmc::@89ed5bca1750ffbc7db6"
+		},
+		{
+			"id" : "__idf_esp_driver_sd_intf::@9cb2f063b9dd7d282253"
+		},
+		{
+			"id" : "__idf_esp_driver_sdio::@c3c0139becf4e3b2a9c1"
+		},
+		{
+			"id" : "__idf_esp_driver_sdmmc::@6ccb6c8602dfb90db4d7"
+		},
+		{
+			"id" : "__idf_esp_driver_sdspi::@c293af58c49fe790ac32"
+		},
+		{
+			"id" : "__idf_esp_driver_sdm::@601b6ef28d63f823a7b4"
+		},
+		{
+			"id" : "__idf_esp_driver_touch_sens::@834ec88eeea238586f95"
+		},
+		{
+			"id" : "__idf_esp_driver_twai::@0c7b27fa84c4efa2b2b9"
+		},
+		{
+			"id" : "__idf_esp_hal_emac::@b386aaa16a40a532e9e9"
+		},
+		{
+			"id" : "__idf_esp_eth::@68140d310044213ed0bc"
+		},
+		{
+			"id" : "__idf_esp_hal_lcd::@f665e8e55ce613517df9"
+		},
+		{
+			"id" : "__idf_esp_hid::@15df40e16a5d8775dd9b"
+		},
+		{
+			"id" : "__idf_espressif__rmaker_common_events::@cd0b471ce4fa65919ec4"
+		},
+		{
+			"id" : "__idf_espressif__esp-dsp::@173cdc30d8d2ec42511f"
+		},
+		{
+			"id" : "__idf_espressif__rmaker_cmd_resp::@d692178cd47f17682d72"
+		},
+		{
+			"id" : "__idf_espressif__rmaker_time_sync::@d98c73a05fc8fae6cedb"
+		},
+		{
+			"id" : "__idf_espressif__rmaker_console::@aaea961de06d52ed33e8"
+		},
+		{
+			"id" : "__idf_espressif__rmaker_system_ctrl::@f1fe9d5a2d938f820cf8"
+		},
+		{
+			"id" : "__idf_espressif__rmaker_work_queue::@42215a2c9c40dac6acab"
+		},
+		{
+			"id" : "__idf_espressif__mqtt::@0cdc64574025b5bbd689"
+		},
+		{
+			"id" : "mqtt_utils_lib::@e3cb5efbbb133075f889"
+		},
+		{
+			"id" : "__idf_wear_levelling::@cb21b0d7c0815cff11c6"
+		},
+		{
+			"id" : "__idf_fatfs::@75ac1d9b25dacc8cc9e7"
+		},
+		{
+			"id" : "__idf_rt::@c044be52929cb104e3c1"
+		},
+		{
+			"id" : "__idf_perfmon::@aac0f647c32bb8f54a67"
+		},
+		{
+			"id" : "__idf_spiffs::@df881b71474064c86689"
+		},
+		{
+			"id" : "__idf_espressif__esp-modbus::@24a1f82e072a23c2d1e0"
+		},
+		{
+			"id" : "__idf_chmorgan__esp-libhelix-mp3::@2001e510bbb61b374403"
+		},
+		{
+			"id" : "__idf_espressif__cjson::@e349802f2ba01203fe3e"
+		},
+		{
+			"id" : "__idf_espressif__dm9051::@a7455275618328f33095"
+		},
+		{
+			"id" : "__idf_espressif__mdns::@d92204a997f34ad8e688"
+		},
+		{
+			"id" : "__idf_espressif__libsodium::@3ebc301d3644656e186f"
+		},
+		{
+			"id" : "mqtt_outbox_lib::@1a04e062aebd9b00e36e"
+		},
+		{
+			"id" : "__idf_espressif__rmaker_common::@c6b174d45560089ccfa0"
+		},
+		{
+			"id" : "mqtt_msg_lib::@5e79dc80e312295203ea"
+		},
+		{
+			"id" : "__idf_espressif__esp_diag_data_store::@0812b0e2ee947b61146b"
+		},
+		{
+			"id" : "__idf_espressif__esp_diagnostics::@4d5ef9c3b0350e2a0d42"
+		},
+		{
+			"id" : "__idf_espressif__cbor::@b48c68098eeb87457809"
+		},
+		{
+			"id" : "__idf_espressif__esp_insights::@68befea4f4c4b7b3584b"
+		},
+		{
+			"id" : "__idf_espressif__esp_modem::@e71879e93e1b868b600d"
+		},
+		{
+			"id" : "__idf_espressif__json_parser::@78f6609d3363a7198fb3"
+		},
+		{
+			"id" : "__idf_espressif__json_generator::@c2fc9a05de0a69fdf4a9"
+		},
+		{
+			"id" : "__idf_espressif__esp_daylight::@a01601cc9b4ce65f0988"
+		},
+		{
+			"id" : "__idf_espressif__esp_secure_cert_mgr::@2137c484516755352d0e"
+		},
+		{
+			"id" : "__idf_espressif__network_provisioning::@9d30ffbf270e53102124"
+		},
+		{
+			"id" : "__idf_espressif__esp_schedule::@03011afa94e84ebee675"
+		},
+		{
+			"id" : "__idf_espressif__lan86xx_common::@ce585c0ad1893615b3a7"
+		},
+		{
+			"id" : "__idf_espressif__esp_rainmaker::@3d1b956c754767bf2550"
+		},
+		{
+			"id" : "__idf_espressif__ksz8851snl::@3cc301c1e0200659bb9b"
+		},
+		{
+			"id" : "__idf_espressif__w5500::@a80acddfd3b2efdf37ba"
+		},
+		{
+			"id" : "__idf_espressif__lan867x::@7ce616e09c270c186048"
+		},
+		{
+			"id" : "__idf_espressif__qrcode::@a73cb04e6af3b825f532"
+		},
+		{
+			"id" : "__idf_joltwallet__littlefs::@76002c3da0fd4d8a082e"
+		},
+		{
+			"id" : "__idf_framework-arduinoespressif32::@bebaffb9e8b6c01100ee"
+		},
+		{
+			"id" : "__idf_src::@2478b13de56d3028f688"
+		},
+		{
+			"id" : "__idf_xtensa::@1daaaad7abe597e030f9"
+		}
+	],
+	"id" : "__ldgen_output_sections.ld::@6890427a1f51a3e7e1df",
+	"name" : "__ldgen_output_sections.ld",
+	"paths" : 
+	{
+		"build" : ".",
+		"source" : "."
+	},
+	"sourceGroups" : 
+	[
+		{
+			"name" : "",
+			"sourceIndexes" : 
+			[
+				0
+			]
+		},
+		{
+			"name" : "CMake Rules",
+			"sourceIndexes" : 
+			[
+				1,
+				2
+			]
+		}
+	],
+	"sources" : 
+	[
+		{
+			"backtrace" : 4,
+			"isGenerated" : true,
+			"path" : ".pio/build/esp32dev-idf/CMakeFiles/__ldgen_output_sections.ld",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 0,
+			"isGenerated" : true,
+			"path" : ".pio/build/esp32dev-idf/CMakeFiles/__ldgen_output_sections.ld.rule",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 0,
+			"isGenerated" : true,
+			"path" : ".pio/build/esp32dev-idf/esp-idf/esp_system/ld/sections.ld.rule",
+			"sourceGroupIndex" : 1
+		}
+	],
+	"type" : "UTILITY"
+}

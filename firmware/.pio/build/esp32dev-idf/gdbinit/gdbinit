@@ -1,0 +1,2 @@
+source D:/SMART-HEART/connected-memory/firmware/.pio/build/esp32dev-idf/gdbinit/symbols
+source D:/SMART-HEART/connected-memory/firmware/.pio/build/esp32dev-idf/gdbinit/connect

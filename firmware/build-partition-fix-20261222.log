@@ -1,0 +1,2217 @@
+Processing esp32dev-idf (platform: espressif32 @ 9.0.0; board: esp32dev; framework: arduino, espidf)
+--------------------------------------------------------------------------------
+Verbose mode can be enabled via `-v, --verbose` option
+CONFIGURATION: https://docs.platformio.org/page/boards/espressif32/esp32dev.html
+PLATFORM: Espressif 32 (9.0.0) > Espressif ESP32 Dev Module
+HARDWARE: ESP32 240MHz, 320KB RAM, 1.25MB Flash
+DEBUG: Current (cmsis-dap) External (cmsis-dap, esp-bridge, esp-prog, iot-bus-jtag, jlink, minimodule, olimex-arm-usb-ocd, olimex-arm-usb-ocd-h, olimex-arm-usb-tiny-h, olimex-jtag-tiny, tumpa)
+PACKAGES: 
+ - framework-arduinoespressif32 @ 4.40000.0 (4.0.0) 
+ - framework-espidf @ 4.60101.0 (6.1.1) 
+ - tool-cmake @ 3.30.2 
+ - tool-esp-rom-elfs @ 0.0.1+20241011 
+ - tool-esptool @ 2.50400.0 (5.4.0) 
+ - tool-idf @ 1.0.1 
+ - tool-mconf @ 1.4060000.20190628 (406.0.0) 
+ - tool-ninja @ 1.9.0 
+ - tool-riscv32-esp-elf-gdb @ 11.2.0+20220823 
+ - tool-xtensa-esp-elf-gdb @ 11.2.0+20230208 
+ - toolchain-esp32ulp @ 1.23800.240113 (2.38.0) 
+ - toolchain-riscv32-esp @ 15.2.0+20251204 
+ - toolchain-xtensa-esp-elf @ 15.2.0+20251204
+Reading CMake configuration...
+LDF: Library Dependency Finder -> https://bit.ly/configure-pio-ldf
+LDF Modes: Finder ~ chain, Compatibility ~ soft
+Found 47 compatible libraries
+Scanning dependencies...
+Dependency Graph
+|-- WebSockets @ 2.4.1
+|-- WiFiManager @ 2.0.17
+|-- Preferences @ 4.0.0
+|-- WiFi @ 4.0.0
+|-- LittleFS @ 4.0.0
+Building in release mode
+Generating assembly for .pio\build\esp32dev-idf\https_server.crt.S
+Generating assembly for .pio\build\esp32dev-idf\rmaker_mqtt_server.crt.S
+Generating assembly for .pio\build\esp32dev-idf\rmaker_claim_service_server.crt.S
+Generating assembly for .pio\build\esp32dev-idf\rmaker_ota_server.crt.S
+Compiling .pio\build\esp32dev-idf\src\archive_codec.cpp.o
+Compiling .pio\build\esp32dev-idf\src\device_configuration.cpp.o
+Compiling .pio\build\esp32dev-idf\src\device_connection_config.cpp.o
+Compiling .pio\build\esp32dev-idf\src\device_protocol_dispatcher.cpp.o
+Compiling .pio\build\esp32dev-idf\src\device_ui.cpp.o
+Compiling .pio\build\esp32dev-idf\src\device_ui_renderer.cpp.o
+Compiling .pio\build\esp32dev-idf\src\device_ui_session.cpp.o
+Compiling .pio\build\esp32dev-idf\src\esp32_preferences_configuration_storage.cpp.o
+Compiling .pio\build\esp32dev-idf\src\esp32_preferences_outbox_storage.cpp.o
+Compiling .pio\build\esp32dev-idf\src\esp32_quick_action_metadata_provider.cpp.o
+Compiling .pio\build\esp32dev-idf\src\esp32_websocket_transport.cpp.o
+Compiling .pio\build\esp32dev-idf\src\incoming_message_handler.cpp.o
+Compiling .pio\build\esp32dev-idf\src\lighting.cpp.o
+Compiling .pio\build\esp32dev-idf\src\lighting_controller.cpp.o
+Compiling .pio\build\esp32dev-idf\src\littlefs_archive_storage.cpp.o
+Compiling .pio\build\esp32dev-idf\src\main.cpp.o
+Compiling .pio\build\esp32dev-idf\.pio\libdeps\esp32dev-idf\WebSockets\src\WebSockets.cpp.o
+Compiling .pio\build\esp32dev-idf\.pio\libdeps\esp32dev-idf\WebSockets\src\WebSocketsClient.cpp.o
+Compiling .pio\build\esp32dev-idf\src\message.cpp.o
+Compiling .pio\build\esp32dev-idf\src\message_archive.cpp.o
+Compiling .pio\build\esp32dev-idf\src\message_codec.cpp.o
+Compiling .pio\build\esp32dev-idf\src\persistent_message_store.cpp.o
+Compiling .pio\build\esp32dev-idf\src\quick_action_outbox.cpp.o
+Compiling .pio\build\esp32dev-idf\src\quick_action_queue.cpp.o
+Compiling .pio\build\esp32dev-idf\src\quick_action_runtime_coordinator.cpp.o
+Compiling .pio\build\esp32dev-idf\src\quick_action_ui_bridge.cpp.o
+Compiling .pio\build\esp32dev-idf\src\touch_coordinate_mapper.cpp.o
+Compiling .pio\build\esp32dev-idf\src\touch_navigation_controller.cpp.o
+Compiling .pio\build\esp32dev-idf\src\ui_view_model.cpp.o
+Preprocessing linker script .pio\build\esp32dev-idf\memory.ld
+Preprocessing linker script .pio\build\esp32dev-idf\esp-idf\esp_system\ld\sections.ld.in
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\core\psa_crypto.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\core\psa_crypto_client.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\core\psa_crypto_random.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\core\psa_crypto_slot_management.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\core\psa_crypto_storage.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\core\psa_its_file.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\core\psa_util.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\core\tf_psa_crypto_config.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\core\tf_psa_crypto_version.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\core\psa_crypto_driver_wrappers_no_static.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\port\psa_crypto_storage\esp_psa_its.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\port\esp_hardware.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\port\aes\esp_aes_xts.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\port\aes\esp_aes_common.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\port\aes\esp_aes.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\port\aes\esp_aes_gcm.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\port\psa_driver\esp_sha\psa_crypto_driver_esp_sha.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\port\psa_driver\esp_sha\parallel_engine\psa_crypto_driver_esp_sha256.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\port\psa_driver\esp_sha\parallel_engine\psa_crypto_driver_esp_sha512.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\port\sha\esp_sha.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\port\psa_driver\esp_mac\psa_crypto_driver_esp_hmac_transparent.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\port\psa_driver\esp_sha\parallel_engine\psa_crypto_driver_esp_sha1.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\port\sha\parallel_engine\sha.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\port\psa_driver\esp_md\psa_crypto_driver_esp_md5.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\port\bignum\esp_bignum.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\port\bignum\bignum_alt.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\port\psa_driver\esp_aes\psa_crypto_driver_esp_aes.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\port\psa_driver\esp_aes\psa_crypto_driver_esp_aes_gcm.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\port\psa_driver\esp_mac\psa_crypto_driver_esp_cmac.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\everest\library\x25519.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\everest\library\Hacl_Curve25519_joined.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\p256-m\p256-m_driver_entrypoints.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\p256-m\p256-m\p256-m.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\pqcp\src\psa_crypto_mldsa.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\pqcp\src\wrap_mldsa_native.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\extras\lmots.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\extras\lms.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\extras\md.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\extras\nist_kw.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\extras\pk.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\extras\pk_ecc.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\extras\pk_rsa.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\extras\pk_wrap.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\extras\pkparse.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\extras\pkwrite.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\aes.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\aesce.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\aesni.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\aria.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\bignum.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\bignum_core.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\bignum_mod.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\bignum_mod_raw.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\block_cipher.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\camellia.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\ccm.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\chacha20.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\chacha20_neon.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\chachapoly.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\cipher.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\cipher_wrap.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\cmac.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\ctr_drbg.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\ecdsa.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\ecjpake.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\ecp.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\ecp_curves.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\ecp_curves_new.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\entropy.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\entropy_poll.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\gcm.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\hmac_drbg.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\md5.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\poly1305.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\psa_crypto_aead.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\psa_crypto_cipher.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\psa_crypto_ecp.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\psa_crypto_ffdh.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\psa_crypto_hash.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\psa_crypto_mac.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\psa_crypto_pake.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\psa_crypto_rsa.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\psa_crypto_xof.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\psa_util_internal.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\ripemd160.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\rsa.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\rsa_alt_helpers.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\sha1.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\sha256.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\sha3.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\src\sha512.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\platform\memory_buffer_alloc.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\platform\platform.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\platform\platform_util.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\platform\threading.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\utilities\asn1parse.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\utilities\asn1write.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\utilities\base64.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\utilities\constant_time.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\utilities\oid.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\utilities\pem.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\tf-psa-crypto\utilities\pkcs5.c.o
+Compiling .pio\build\esp32dev-idf\__pio_env\__dummy.S.o
+Compiling .pio\build\esp32dev-idf\__pio_env\__dummy.c.o
+Compiling .pio\build\esp32dev-idf\__pio_env\__dummy.cpp.o
+Compiling .pio\build\esp32dev-idf\app_update\esp_ota_ops.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\__pio_env\lib__pio_env.a
+Compiling .pio\build\esp32dev-idf\bootloader_support\src\bootloader_common.c.o
+Compiling .pio\build\esp32dev-idf\bootloader_support\src\bootloader_common_loader.c.o
+Compiling .pio\build\esp32dev-idf\bootloader_support\src\bootloader_clock_init.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\mbedtls\mbedtls\tf-psa-crypto\core\libtfpsacrypto.a
+Compiling .pio\build\esp32dev-idf\bootloader_support\src\bootloader_mem.c.o
+Compiling .pio\build\esp32dev-idf\bootloader_support\src\bootloader_random.c.o
+Compiling .pio\build\esp32dev-idf\bootloader_support\src\bootloader_efuse.c.o
+Compiling .pio\build\esp32dev-idf\bootloader_support\src\flash_encrypt.c.o
+Compiling .pio\build\esp32dev-idf\bootloader_support\src\secure_boot.c.o
+Compiling .pio\build\esp32dev-idf\bootloader_support\src\bootloader_random_esp32.c.o
+Compiling .pio\build\esp32dev-idf\bootloader_support\bootloader_flash\src\bootloader_flash.c.o
+Compiling .pio\build\esp32dev-idf\bootloader_support\bootloader_flash\src\flash_qio_mode.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\app_update\libapp_update.a
+Compiling .pio\build\esp32dev-idf\bootloader_support\bootloader_flash\src\bootloader_flash_config_esp32.c.o
+Compiling .pio\build\esp32dev-idf\bootloader_support\src\bootloader_utility.c.o
+Compiling .pio\build\esp32dev-idf\bootloader_support\src\flash_partitions.c.o
+Compiling .pio\build\esp32dev-idf\bootloader_support\src\esp_image_format.c.o
+Compiling .pio\build\esp32dev-idf\bootloader_support\src\bootloader_sha.c.o
+Compiling .pio\build\esp32dev-idf\bootloader_support\src\esp32\secure_boot_secure_features.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\chmorgan__esp-libhelix-mp3\libhelix-mp3\mp3dec.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\chmorgan__esp-libhelix-mp3\libhelix-mp3\mp3tabs.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\chmorgan__esp-libhelix-mp3\libhelix-mp3\real\bitstream.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\chmorgan__esp-libhelix-mp3\libhelix-mp3\real\buffers.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\chmorgan__esp-libhelix-mp3\libhelix-mp3\real\dct32.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\chmorgan__esp-libhelix-mp3\libhelix-mp3\real\dequant.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\chmorgan__esp-libhelix-mp3\libhelix-mp3\real\dqchan.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\chmorgan__esp-libhelix-mp3\libhelix-mp3\real\huffman.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\chmorgan__esp-libhelix-mp3\libhelix-mp3\real\hufftabs.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\chmorgan__esp-libhelix-mp3\libhelix-mp3\real\imdct.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\chmorgan__esp-libhelix-mp3\libhelix-mp3\real\polyphase.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\chmorgan__esp-libhelix-mp3\libhelix-mp3\real\scalfact.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\chmorgan__esp-libhelix-mp3\libhelix-mp3\real\stproc.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\chmorgan__esp-libhelix-mp3\libhelix-mp3\real\subband.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\chmorgan__esp-libhelix-mp3\libhelix-mp3\real\trigtabs.c.o
+Compiling .pio\build\esp32dev-idf\cmock\CMock\src\cmock.c.o
+Compiling .pio\build\esp32dev-idf\console\commands.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\bootloader_support\libbootloader_support.a
+Compiling .pio\build\esp32dev-idf\console\esp_console_common.c.o
+Compiling .pio\build\esp32dev-idf\console\split_argv.c.o
+Compiling .pio\build\esp32dev-idf\console\linenoise\linenoise.c.o
+Compiling .pio\build\esp32dev-idf\console\esp_console_repl_chip.c.o
+Compiling .pio\build\esp32dev-idf\console\esp_console_repl_internal.c.o
+Compiling .pio\build\esp32dev-idf\console\argtable3\arg_cmd.c.o
+Compiling .pio\build\esp32dev-idf\console\argtable3\arg_date.c.o
+Compiling .pio\build\esp32dev-idf\console\argtable3\arg_dbl.c.o
+Compiling .pio\build\esp32dev-idf\console\argtable3\arg_dstr.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\cmock\libcmock.a
+Archiving .pio\build\esp32dev-idf\esp-idf\chmorgan__esp-libhelix-mp3\libchmorgan__esp-libhelix-mp3.a
+Compiling .pio\build\esp32dev-idf\console\argtable3\arg_end.c.o
+Compiling .pio\build\esp32dev-idf\console\argtable3\arg_file.c.o
+Compiling .pio\build\esp32dev-idf\console\argtable3\arg_hashtable.c.o
+Compiling .pio\build\esp32dev-idf\console\argtable3\arg_int.c.o
+Compiling .pio\build\esp32dev-idf\console\argtable3\arg_lit.c.o
+Compiling .pio\build\esp32dev-idf\console\argtable3\arg_rem.c.o
+Compiling .pio\build\esp32dev-idf\console\argtable3\arg_rex.c.o
+Compiling .pio\build\esp32dev-idf\console\argtable3\arg_str.c.o
+Compiling .pio\build\esp32dev-idf\console\argtable3\arg_utils.c.o
+Compiling .pio\build\esp32dev-idf\console\argtable3\argtable3.c.o
+Compiling .pio\build\esp32dev-idf\cxx\cxx_exception_stubs.cpp.o
+Compiling .pio\build\esp32dev-idf\cxx\cxx_guards.cpp.o
+Compiling .pio\build\esp32dev-idf\cxx\cxx_init.cpp.o
+Compiling .pio\build\esp32dev-idf\driver\i2c\i2c.c.o
+Compiling .pio\build\esp32dev-idf\driver\touch_sensor\touch_sensor_common.c.o
+Compiling .pio\build\esp32dev-idf\driver\touch_sensor\esp32\touch_sensor.c.o
+Compiling .pio\build\esp32dev-idf\driver\twai\twai.c.o
+Compiling .pio\build\esp32dev-idf\efuse\esp32\esp_efuse_table.c.o
+Compiling .pio\build\esp32dev-idf\efuse\esp32\esp_efuse_fields.c.o
+Compiling .pio\build\esp32dev-idf\efuse\esp32\esp_efuse_utility.c.o
+Compiling .pio\build\esp32dev-idf\efuse\src\esp_efuse_api.c.o
+Compiling .pio\build\esp32dev-idf\efuse\src\esp_efuse_fields.c.o
+Compiling .pio\build\esp32dev-idf\efuse\src\esp_efuse_utility.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\console\libconsole.a
+Compiling .pio\build\esp32dev-idf\efuse\src\efuse_controller\keys\without_key_purposes\three_key_blocks\esp_efuse_api_key.c.o
+Compiling .pio\build\esp32dev-idf\efuse\src\esp_efuse_startup.c.o
+Compiling .pio\build\esp32dev-idf\esp-tls\esp_tls.c.o
+Compiling .pio\build\esp32dev-idf\esp-tls\esp-tls-crypto\esp_tls_crypto.c.o
+Compiling .pio\build\esp32dev-idf\esp-tls\esp_tls_error_capture.c.o
+Compiling .pio\build\esp32dev-idf\esp-tls\esp_tls_platform_port.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\cxx\libcxx.a
+Compiling .pio\build\esp32dev-idf\esp-tls\esp_tls_mbedtls.c.o
+Compiling .pio\build\esp32dev-idf\esp_adc\adc_oneshot.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\efuse\libefuse.a
+Archiving .pio\build\esp32dev-idf\esp-idf\driver\libdriver.a
+Compiling .pio\build\esp32dev-idf\esp_adc\adc_common.c.o
+Compiling .pio\build\esp32dev-idf\esp_adc\adc_cali.c.o
+Compiling .pio\build\esp32dev-idf\esp_adc\adc_cali_curve_fitting.c.o
+Compiling .pio\build\esp32dev-idf\esp_adc\adc_continuous.c.o
+Compiling .pio\build\esp32dev-idf\esp_adc\esp32\adc_dma.c.o
+Compiling .pio\build\esp32dev-idf\esp_adc\esp32\adc_cali_line_fitting.c.o
+Compiling .pio\build\esp32dev-idf\esp_app_format\esp_app_desc.c.o
+Compiling .pio\build\esp32dev-idf\esp_blockdev_util\generic_partition.c.o
+Compiling .pio\build\esp32dev-idf\esp_blockdev_util\memory.c.o
+Compiling .pio\build\esp32dev-idf\esp_bootloader_format\esp_bootloader_desc.c.o
+Compiling .pio\build\esp32dev-idf\esp_coex\esp32\esp_coex_adapter.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_app_format\libesp_app_format.a
+Compiling .pio\build\esp32dev-idf\esp_coex\src\coexist_debug_diagram.c.o
+Compiling .pio\build\esp32dev-idf\esp_coex\src\coexist_debug.c.o
+Compiling .pio\build\esp32dev-idf\esp_common\src\esp_err_to_name.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp-tls\libesp-tls.a
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_blockdev_util\libesp_blockdev_util.a
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_adc\libesp_adc.a
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_bootloader_format\libesp_bootloader_format.a
+Compiling .pio\build\esp32dev-idf\esp_driver_cam\esp_cam_ctlr.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_cam\dvp_share_ctrl.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_coex\libesp_coex.a
+Compiling .pio\build\esp32dev-idf\esp_driver_dac\dac_oneshot.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_dac\dac_cosine.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_dac\dac_continuous.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_dac\dac_common.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_dac\esp32\dac_dma.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_dma\src\esp_dma_utils.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_dma\src\gdma_link.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_gpio\src\gpio.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_gpio\src\gpio_glitch_filter_ops.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_gpio\src\rtc_io.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_driver_cam\libesp_driver_cam.a
+Compiling .pio\build\esp32dev-idf\esp_driver_gptimer\src\gptimer.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_gptimer\src\gptimer_common.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_i2c\i2c_master.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_driver_dma\libesp_driver_dma.a
+Compiling .pio\build\esp32dev-idf\esp_driver_i2c\i2c_common.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_i2c\i2c_slave.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_i2s\i2s_common.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_driver_dac\libesp_driver_dac.a
+Compiling .pio\build\esp32dev-idf\esp_driver_i2s\i2s_std.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_i2s\i2s_pdm.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_i2s\i2s_platform.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_ledc\src\ledc.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_driver_gpio\libesp_driver_gpio.a
+Compiling .pio\build\esp32dev-idf\esp_driver_mcpwm\src\mcpwm_cap.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_driver_gptimer\libesp_driver_gptimer.a
+Compiling .pio\build\esp32dev-idf\esp_driver_mcpwm\src\mcpwm_cmpr.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_mcpwm\src\mcpwm_com.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_common\libesp_common.a
+Compiling .pio\build\esp32dev-idf\esp_driver_mcpwm\src\mcpwm_fault.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_mcpwm\src\mcpwm_gen.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_mcpwm\src\mcpwm_oper.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_mcpwm\src\mcpwm_sync.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_mcpwm\src\mcpwm_timer.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_driver_i2c\libesp_driver_i2c.a
+Compiling .pio\build\esp32dev-idf\esp_driver_pcnt\src\pulse_cnt.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_rmt\src\rmt_common.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_driver_i2s\libesp_driver_i2s.a
+Compiling .pio\build\esp32dev-idf\esp_driver_rmt\src\rmt_encoder.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_rmt\src\rmt_encoder_bytes.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_rmt\src\rmt_encoder_copy.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_rmt\src\rmt_encoder_simple.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_rmt\src\rmt_rx.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_driver_ledc\libesp_driver_ledc.a
+Compiling .pio\build\esp32dev-idf\esp_driver_rmt\src\rmt_tx.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_sd_intf\sd_host.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_sdio\src\sdio_slave.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_driver_mcpwm\libesp_driver_mcpwm.a
+Compiling .pio\build\esp32dev-idf\esp_driver_sdm\src\sdm.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_driver_pcnt\libesp_driver_pcnt.a
+Compiling .pio\build\esp32dev-idf\esp_driver_sdmmc\legacy\src\sdmmc_transaction.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_sdmmc\legacy\src\sdmmc_host.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_sdmmc\src\sd_host_sdmmc.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_sdmmc\src\sd_trans_sdmmc.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_sdspi\src\sdspi_crc.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_sdspi\src\sdspi_host.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_sdspi\src\sdspi_transaction.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_spi\src\gpspi\spi_common.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_driver_sd_intf\libesp_driver_sd_intf.a
+Compiling .pio\build\esp32dev-idf\esp_driver_spi\src\gpspi\spi_master.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_driver_rmt\libesp_driver_rmt.a
+Compiling .pio\build\esp32dev-idf\esp_driver_spi\src\gpspi\spi_slave.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_driver_sdm\libesp_driver_sdm.a
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_driver_sdio\libesp_driver_sdio.a
+Compiling .pio\build\esp32dev-idf\esp_driver_spi\src\gpspi\spi_dma.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_touch_sens\common\touch_sens_common.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_touch_sens\hw_ver1\touch_version_specific.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_twai\esp_twai.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_twai\esp_twai_onchip.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_twai\twai_frame_queue.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_uart\src\uart.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_driver_sdspi\libesp_driver_sdspi.a
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_driver_sdmmc\libesp_driver_sdmmc.a
+Compiling .pio\build\esp32dev-idf\esp_driver_uart\src\uart_wakeup.c.o
+Compiling .pio\build\esp32dev-idf\esp_driver_uart\src\uart_vfs.c.o
+Compiling .pio\build\esp32dev-idf\esp_eth\src\esp_eth.c.o
+Compiling .pio\build\esp32dev-idf\esp_eth\src\phy\esp_eth_phy_802_3.c.o
+Compiling .pio\build\esp32dev-idf\esp_eth\src\esp_eth_netif_glue.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_driver_spi\libesp_driver_spi.a
+Compiling .pio\build\esp32dev-idf\esp_eth\src\mac\esp_eth_mac_esp.c.o
+Compiling .pio\build\esp32dev-idf\esp_eth\src\mac\esp_eth_mac_esp_dma.c.o
+Compiling .pio\build\esp32dev-idf\esp_eth\src\mac\esp_eth_mac_esp_gpio.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_driver_touch_sens\libesp_driver_touch_sens.a
+Compiling .pio\build\esp32dev-idf\esp_eth\src\phy\esp_eth_phy_generic.c.o
+Compiling .pio\build\esp32dev-idf\esp_event\default_event_loop.c.o
+Compiling .pio\build\esp32dev-idf\esp_event\esp_event.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_driver_twai\libesp_driver_twai.a
+Compiling .pio\build\esp32dev-idf\esp_event\esp_event_private.c.o
+Compiling .pio\build\esp32dev-idf\esp_gdbstub\src\gdbstub.c.o
+Compiling .pio\build\esp32dev-idf\esp_gdbstub\src\gdbstub_transport.c.o
+Compiling .pio\build\esp32dev-idf\esp_gdbstub\src\packet.c.o
+Compiling .pio\build\esp32dev-idf\esp_gdbstub\src\port\xtensa\gdbstub_xtensa.c.o
+Compiling .pio\build\esp32dev-idf\esp_gdbstub\src\port\xtensa\gdbstub-entry.S.o
+Compiling .pio\build\esp32dev-idf\esp_gdbstub\src\port\xtensa\xt_debugexception.S.o
+Compiling .pio\build\esp32dev-idf\esp_hal_ana_conv\esp32\adc_periph.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_ana_conv\adc_hal_common.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_driver_uart\libesp_driver_uart.a
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_eth\libesp_eth.a
+Compiling .pio\build\esp32dev-idf\esp_hal_ana_conv\adc_oneshot_hal.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_ana_conv\adc_hal.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_event\libesp_event.a
+Compiling .pio\build\esp32dev-idf\esp_hal_ana_conv\esp32\dac_periph.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_clock\esp32\clk_tree_hal.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_emac\emac_hal.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_emac\esp32\emac_periph.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_emac\esp32\emac_clk.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_gpio\gpio_hal.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_gpio\rtc_io_hal.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_gpio\esp32\rtc_io_periph.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_gpio\sdm_hal.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_gpio\esp32\sdm_periph.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_gdbstub\libesp_gdbstub.a
+Compiling .pio\build\esp32dev-idf\esp_hal_gpspi\esp32\spi_periph.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_gpspi\spi_hal.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_gpspi\spi_hal_iram.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_hal_ana_conv\libesp_hal_ana_conv.a
+Compiling .pio\build\esp32dev-idf\esp_hal_gpspi\spi_slave_hal.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_hal_clock\libesp_hal_clock.a
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_hal_emac\libesp_hal_emac.a
+Compiling .pio\build\esp32dev-idf\esp_hal_gpspi\spi_slave_hal_iram.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_i2c\i2c_hal.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_i2c\i2c_hal_iram.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_i2c\esp32\i2c_periph.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_i2s\i2s_hal.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_hal_gpio\libesp_hal_gpio.a
+Compiling .pio\build\esp32dev-idf\esp_hal_i2s\esp32\i2s_periph.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_lcd\esp32\lcd_periph.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_ledc\ledc_hal.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_ledc\ledc_hal_iram.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_ledc\esp32\ledc_periph.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_mcpwm\mcpwm_hal.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_mcpwm\esp32\mcpwm_periph.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_mspi\spi_flash_hal.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_mspi\spi_flash_hal_iram.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_hal_gpspi\libesp_hal_gpspi.a
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_hal_i2c\libesp_hal_i2c.a
+Compiling .pio\build\esp32dev-idf\esp_hal_mspi\spi_flash_encrypt_hal_iram.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_hal_lcd\libesp_hal_lcd.a
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_hal_i2s\libesp_hal_i2s.a
+Compiling .pio\build\esp32dev-idf\esp_hal_mspi\esp32\mspi_periph.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_pcnt\pcnt_hal.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_pcnt\esp32\pcnt_periph.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_hal_ledc\libesp_hal_ledc.a
+Compiling .pio\build\esp32dev-idf\esp_hal_pmu\brownout_hal.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_rmt\rmt_hal.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_rmt\esp32\rmt_periph.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_sd\sdmmc_hal.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_sd\esp32\sdmmc_periph.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_hal_mcpwm\libesp_hal_mcpwm.a
+Compiling .pio\build\esp32dev-idf\esp_hal_sd\sdio_slave_hal.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_sd\esp32\sdio_slave_periph.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_security\mpi_hal.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_security\sha_hal.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_hal_pmu\libesp_hal_pmu.a
+Compiling .pio\build\esp32dev-idf\esp_hal_security\aes_hal.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_hal_mspi\libesp_hal_mspi.a
+Compiling .pio\build\esp32dev-idf\esp_hal_security\mpu_hal.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_hal_pcnt\libesp_hal_pcnt.a
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_hal_rmt\libesp_hal_rmt.a
+Compiling .pio\build\esp32dev-idf\esp_hal_timg\timer_hal.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_timg\esp32\timer_periph.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_touch_sens\esp32\touch_sensor_legacy_hal.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_touch_sens\touch_sensor_legacy_hal.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_touch_sens\touch_sens_hal.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_touch_sens\esp32\touch_sensor_periph.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_twai\esp32\twai_periph.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_twai\twai_hal_v1.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_uart\uart_hal.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_uart\uart_hal_iram.c.o
+Compiling .pio\build\esp32dev-idf\esp_hal_uart\esp32\uart_periph.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_hal_security\libesp_hal_security.a
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_hal_sd\libesp_hal_sd.a
+Compiling .pio\build\esp32dev-idf\esp_hal_wdt\esp32\mwdt_periph.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_hal_timg\libesp_hal_timg.a
+Compiling .pio\build\esp32dev-idf\esp_hal_wdt\wdt_hal_iram.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_hal_touch_sens\libesp_hal_touch_sens.a
+Compiling .pio\build\esp32dev-idf\esp_hid\src\esp_hidd.c.o
+Compiling .pio\build\esp32dev-idf\esp_hid\src\esp_hidh.c.o
+Compiling .pio\build\esp32dev-idf\esp_hid\src\esp_hid_common.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_hal_uart\libesp_hal_uart.a
+Compiling .pio\build\esp32dev-idf\esp_http_client\esp_http_client.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_hal_twai\libesp_hal_twai.a
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_hal_wdt\libesp_hal_wdt.a
+Compiling .pio\build\esp32dev-idf\esp_http_client\lib\http_auth.c.o
+Compiling .pio\build\esp32dev-idf\esp_http_client\lib\http_header.c.o
+Compiling .pio\build\esp32dev-idf\esp_http_client\lib\http_utils.c.o
+Compiling .pio\build\esp32dev-idf\esp_http_server\src\httpd_main.c.o
+Compiling .pio\build\esp32dev-idf\esp_http_server\src\httpd_parse.c.o
+Compiling .pio\build\esp32dev-idf\esp_http_server\src\httpd_sess.c.o
+Compiling .pio\build\esp32dev-idf\esp_http_server\src\httpd_txrx.c.o
+Compiling .pio\build\esp32dev-idf\esp_http_server\src\httpd_uri.c.o
+Compiling .pio\build\esp32dev-idf\esp_http_server\src\httpd_ws.c.o
+Compiling .pio\build\esp32dev-idf\esp_http_server\src\util\ctrl_sock.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_hid\libesp_hid.a
+Compiling .pio\build\esp32dev-idf\esp_https_ota\src\esp_https_ota.c.o
+Compiling .pio\build\esp32dev-idf\esp_https_server\src\https_server.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\cpu.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\port\esp32\esp_cpu_intr.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\esp_memory_utils.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\port\esp32\cpu_region_protect.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\mspi\esp_mspi_align\esp_mspi_align.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\esp_clk.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\clk_ctrl_os.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\hw_random.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\intr_alloc.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_http_server\libesp_http_server.a
+Compiling .pio\build\esp32dev-idf\esp_hw_support\mac_addr.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_http_client\libesp_http_client.a
+Compiling .pio\build\esp32dev-idf\esp_hw_support\periph_ctrl.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_https_ota\libesp_https_ota.a
+Compiling .pio\build\esp32dev-idf\esp_hw_support\revision.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\rtc_module.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\regi2c_ctrl.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\esp_gpio_reserve.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\sar_tsens_ctrl.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\sar_periph_ctrl_common.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_https_server\libesp_https_server.a
+Compiling .pio\build\esp32dev-idf\esp_hw_support\io_mux.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\port\esp32\io_mux.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\port\esp32\esp_clk_tree.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\spi_bus_lock.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\heap_align_hw.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\clk_utils.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\port\esp_clk_tree_common.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\spi_share_hw_ctrl.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\adc_share_hw_ctrl.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\sleep_modem.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\sleep_cache.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\sleep_modes.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\sleep_uart.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\sleep_console.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\sleep_mspi.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\sleep_usb.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\sleep_gpio.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\sleep_event.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\rtc_wdt.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\mspi\mspi_timing_tuning\mspi_timing_tuning.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\mspi\mspi_intr\mspi_intr.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\sleep_wake_stub.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\esp_clock_output.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\power_supply\brownout.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\port\esp32\rtc_clk.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\port\esp32\rtc_clk_init.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\port\esp32\rtc_init.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\port\esp32\rtc_sleep.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\port\esp32\rtc_time.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\port\esp32\chip_info.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\port\esp32\cache_sram_mmu.c.o
+Compiling .pio\build\esp32dev-idf\esp_hw_support\port\esp32\sar_periph_ctrl.c.o
+Compiling .pio\build\esp32dev-idf\esp_lcd\src\esp_lcd_panel_ops.c.o
+Compiling .pio\build\esp32dev-idf\esp_lcd\src\esp_lcd_common.c.o
+Compiling .pio\build\esp32dev-idf\esp_lcd\src\esp_lcd_panel_io.c.o
+Compiling .pio\build\esp32dev-idf\esp_lcd\src\esp_lcd_panel_ssd1306.c.o
+Compiling .pio\build\esp32dev-idf\esp_lcd\src\esp_lcd_panel_st7789.c.o
+Compiling .pio\build\esp32dev-idf\esp_lcd\i2c\esp_lcd_panel_io_i2c.c.o
+Compiling .pio\build\esp32dev-idf\esp_lcd\spi\esp_lcd_panel_io_spi.c.o
+Compiling .pio\build\esp32dev-idf\esp_lcd\i80\esp_lcd_panel_io_i2s.c.o
+Compiling .pio\build\esp32dev-idf\esp_libc\src\init.c.o
+Compiling .pio\build\esp32dev-idf\esp_libc\src\abort.c.o
+Compiling .pio\build\esp32dev-idf\esp_libc\src\assert.c.o
+Compiling .pio\build\esp32dev-idf\esp_libc\src\heap.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_hw_support\libesp_hw_support.a
+Compiling .pio\build\esp32dev-idf\esp_libc\src\locks.c.o
+Compiling .pio\build\esp32dev-idf\esp_libc\src\poll.c.o
+Compiling .pio\build\esp32dev-idf\esp_libc\src\pthread.c.o
+Compiling .pio\build\esp32dev-idf\esp_libc\src\random.c.o
+Compiling .pio\build\esp32dev-idf\esp_libc\src\getentropy.c.o
+Compiling .pio\build\esp32dev-idf\esp_libc\src\termios.c.o
+Compiling .pio\build\esp32dev-idf\esp_libc\src\stdatomic.c.o
+Compiling .pio\build\esp32dev-idf\esp_libc\src\time.c.o
+Compiling .pio\build\esp32dev-idf\esp_libc\src\timekeeping.c.o
+Compiling .pio\build\esp32dev-idf\esp_libc\src\sysconf.c.o
+Compiling .pio\build\esp32dev-idf\esp_libc\src\realpath.c.o
+Compiling .pio\build\esp32dev-idf\esp_libc\src\scandir.c.o
+Compiling .pio\build\esp32dev-idf\esp_libc\src\syscalls.c.o
+Compiling .pio\build\esp32dev-idf\esp_libc\src\reent_syscalls.c.o
+Compiling .pio\build\esp32dev-idf\esp_libc\src\port\esp_time_impl.c.o
+Compiling .pio\build\esp32dev-idf\esp_libc\src\picolibc\picolibc_init.c.o
+Compiling .pio\build\esp32dev-idf\esp_libc\src\picolibc\rand.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_lcd\libesp_lcd.a
+Compiling .pio\build\esp32dev-idf\esp_libc\src\picolibc\timespec_get.c.o
+Compiling .pio\build\esp32dev-idf\esp_libc\src\picolibc\open_memstream.c.o
+Compiling .pio\build\esp32dev-idf\esp_libc\src\picolibc\errno.c.o
+Compiling .pio\build\esp32dev-idf\esp_libc\src\picolibc\bufio_setvbuf.c.o
+Compiling .pio\build\esp32dev-idf\esp_libc\src\picolibc\getreent.c.o
+Compiling .pio\build\esp32dev-idf\esp_libc\src\picolibc\fopencookie.c.o
+Compiling .pio\build\esp32dev-idf\esp_local_ctrl\src\esp_local_ctrl.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_libc\libesp_libc.a
+Compiling .pio\build\esp32dev-idf\esp_local_ctrl\src\esp_local_ctrl_handler.c.o
+Compiling .pio\build\esp32dev-idf\esp_local_ctrl\proto-c\esp_local_ctrl.pb-c.c.o
+Compiling .pio\build\esp32dev-idf\esp_local_ctrl\src\esp_local_ctrl_transport_httpd.c.o
+Compiling .pio\build\esp32dev-idf\esp_mm\esp_mmu_map.c.o
+Compiling .pio\build\esp32dev-idf\esp_mm\port\esp32\ext_mem_layout.c.o
+Compiling .pio\build\esp32dev-idf\esp_mm\esp_cache_msync.c.o
+Compiling .pio\build\esp32dev-idf\esp_mm\esp_cache_utils.c.o
+Compiling .pio\build\esp32dev-idf\esp_mm\cache_esp32.c.o
+Compiling .pio\build\esp32dev-idf\esp_netif\esp_netif_handlers.c.o
+Compiling .pio\build\esp32dev-idf\esp_netif\esp_netif_objects.c.o
+Compiling .pio\build\esp32dev-idf\esp_netif\esp_netif_defaults.c.o
+Compiling .pio\build\esp32dev-idf\esp_netif\lwip\esp_netif_lwip.c.o
+Compiling .pio\build\esp32dev-idf\esp_netif\lwip\esp_netif_sntp.c.o
+Compiling .pio\build\esp32dev-idf\esp_netif\lwip\esp_netif_lwip_defaults.c.o
+Compiling .pio\build\esp32dev-idf\esp_netif\lwip\netif\wlanif.c.o
+Compiling .pio\build\esp32dev-idf\esp_netif\lwip\netif\ethernetif.c.o
+Compiling .pio\build\esp32dev-idf\esp_netif\lwip\netif\esp_pbuf_ref.c.o
+Compiling .pio\build\esp32dev-idf\esp_netif\lwip\esp_netif_lwip_ppp.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_mm\libesp_mm.a
+Compiling .pio\build\esp32dev-idf\esp_netif\lwip\netif\ppp.c.o
+Compiling .pio\build\esp32dev-idf\esp_partition\partition.c.o
+Compiling .pio\build\esp32dev-idf\esp_partition\partition_target.c.o
+Compiling .pio\build\esp32dev-idf\esp_phy\src\phy_override.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_local_ctrl\libesp_local_ctrl.a
+Compiling .pio\build\esp32dev-idf\esp_phy\src\lib_printf.c.o
+Compiling .pio\build\esp32dev-idf\esp_phy\src\phy_common.c.o
+Compiling .pio\build\esp32dev-idf\esp_phy\src\phy_debug.c.o
+Compiling .pio\build\esp32dev-idf\esp_phy\src\phy_init.c.o
+Compiling .pio\build\esp32dev-idf\esp_phy\esp32\phy_init_data.c.o
+Compiling .pio\build\esp32dev-idf\esp_phy\src\btbb_init.c.o
+Compiling .pio\build\esp32dev-idf\esp_pm\pm_locks.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_partition\libesp_partition.a
+Compiling .pio\build\esp32dev-idf\esp_pm\pm_trace.c.o
+Compiling .pio\build\esp32dev-idf\esp_pm\pm_impl.c.o
+Compiling .pio\build\esp32dev-idf\esp_psram\system_layer\esp_psram_mspi.c.o
+Compiling .pio\build\esp32dev-idf\esp_ringbuf\ringbuf.c.o
+Compiling .pio\build\esp32dev-idf\esp_rom\patches\esp_rom_sys.c.o
+Compiling .pio\build\esp32dev-idf\esp_rom\patches\esp_rom_print.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_netif\libesp_netif.a
+Compiling .pio\build\esp32dev-idf\esp_rom\patches\esp_rom_crc.c.o
+Compiling .pio\build\esp32dev-idf\esp_rom\patches\esp_rom_serial_output.c.o
+Compiling .pio\build\esp32dev-idf\esp_rom\patches\esp_rom_spiflash.c.o
+Compiling .pio\build\esp32dev-idf\esp_rom\patches\esp_rom_efuse.c.o
+Compiling .pio\build\esp32dev-idf\esp_rom\patches\esp_rom_gpio.c.o
+Compiling .pio\build\esp32dev-idf\esp_rom\patches\esp_rom_longjmp.S.o
+Compiling .pio\build\esp32dev-idf\esp_security\src\init.c.o
+Compiling .pio\build\esp32dev-idf\esp_security\src\esp_crypto_lock.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_psram\libesp_psram.a
+Compiling .pio\build\esp32dev-idf\esp_security\src\esp_crypto_periph_clk.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_phy\libesp_phy.a
+Compiling .pio\build\esp32dev-idf\esp_security\src\esp32\esp_crypto_clk.c.o
+Compiling .pio\build\esp32dev-idf\esp_stdio\stdio_port.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_ringbuf\libesp_ringbuf.a
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_rom\libesp_rom.a
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_pm\libesp_pm.a
+Compiling .pio\build\esp32dev-idf\esp_stdio\stdio_simple.c.o
+Compiling .pio\build\esp32dev-idf\esp_stdio\stdio_syscalls_simple.c.o
+Compiling .pio\build\esp32dev-idf\esp_stdio\stdio_vfs.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\esp_err.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\crosscore_int.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\esp_ipc.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\freertos_hooks.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\panic.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_security\libesp_security.a
+Compiling .pio\build\esp32dev-idf\esp_system\esp_system.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\startup.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\startup_funcs.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\system_time.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\stack_check.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\ubsan.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\int_wdt.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\task_wdt\task_wdt.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\task_wdt\task_wdt_impl_timergroup.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\port\cpu_start.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_stdio\libesp_stdio.a
+Compiling .pio\build\esp32dev-idf\esp_system\port\panic_handler.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\port\esp_system_chip.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\port\image_process.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\port\esp_ipc_isr.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\port\arch\xtensa\esp_ipc_isr_port.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\port\arch\xtensa\esp_ipc_isr_handler.S.o
+Compiling .pio\build\esp32dev-idf\esp_system\port\arch\xtensa\esp_ipc_isr_routines.S.o
+Compiling .pio\build\esp32dev-idf\esp_system\port\arch\xtensa\panic_arch.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\port\arch\xtensa\panic_handler_asm.S.o
+Compiling .pio\build\esp32dev-idf\esp_system\port\arch\xtensa\expression_with_stack.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\port\arch\xtensa\expression_with_stack_asm.S.o
+Compiling .pio\build\esp32dev-idf\esp_system\port\arch\xtensa\debug_helpers.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\port\arch\xtensa\debug_helpers_asm.S.o
+Compiling .pio\build\esp32dev-idf\esp_system\port\arch\xtensa\debug_stubs.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\port\arch\xtensa\trax.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\port\soc\esp32\highint_hdl.S.o
+Compiling .pio\build\esp32dev-idf\esp_system\port\soc\esp32\clk.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\port\soc\esp32\reset_reason.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\port\soc\esp32\system_internal.c.o
+Compiling .pio\build\esp32dev-idf\esp_system\port\soc\esp32\cache_err_int.c.o
+Compiling .pio\build\esp32dev-idf\esp_timer\src\esp_timer.c.o
+Compiling .pio\build\esp32dev-idf\esp_timer\src\esp_timer_init.c.o
+Compiling .pio\build\esp32dev-idf\esp_timer\src\ets_timer_legacy.c.o
+Compiling .pio\build\esp32dev-idf\esp_timer\src\system_time.c.o
+Compiling .pio\build\esp32dev-idf\esp_timer\src\esp_timer_impl_common.c.o
+Compiling .pio\build\esp32dev-idf\esp_timer\src\esp_timer_impl_lac.c.o
+Compiling .pio\build\esp32dev-idf\esp_wifi\src\lib_printf.c.o
+Compiling .pio\build\esp32dev-idf\esp_wifi\src\mesh_event.c.o
+Compiling .pio\build\esp32dev-idf\esp_wifi\src\smartconfig.c.o
+Compiling .pio\build\esp32dev-idf\esp_wifi\src\wifi_init.c.o
+Compiling .pio\build\esp32dev-idf\esp_wifi\src\wifi_default.c.o
+Compiling .pio\build\esp32dev-idf\esp_wifi\src\wifi_netif.c.o
+Compiling .pio\build\esp32dev-idf\esp_wifi\src\wifi_default_ap.c.o
+Compiling .pio\build\esp32dev-idf\esp_wifi\src\ftm_load_calibration.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_system\libesp_system.a
+Compiling .pio\build\esp32dev-idf\esp_wifi\esp32\esp_adapter.c.o
+Compiling .pio\build\esp32dev-idf\esp_wifi\regulatory\esp_wifi_regulatory.c.o
+Compiling .pio\build\esp32dev-idf\esp_wifi\src\smartconfig_ack.c.o
+Compiling .pio\build\esp32dev-idf\esp_wifi\remote\esp_wifi_remote_weak.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_timer\libesp_timer.a
+Compiling .pio\build\esp32dev-idf\esp_wifi\remote\esp_eap_client_remote_weak.c.o
+Compiling .pio\build\esp32dev-idf\esp_wifi\remote\esp_wifi_remote_net2.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__cbor\tinycbor\src\cborencoder_close_container_checked.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__cbor\tinycbor\src\cborencoder.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__cbor\tinycbor\src\cborencoder_float.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__cbor\tinycbor\src\cborerrorstrings.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__cbor\tinycbor\src\cborparser_dup_string.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__cbor\tinycbor\src\cborparser.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__cbor\tinycbor\src\cborparser_float.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__cbor\tinycbor\src\cborpretty_stdio.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__cbor\tinycbor\src\cborpretty.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__cbor\tinycbor\src\cbortojson.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__cbor\tinycbor\src\cborvalidation.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__cbor\tinycbor\src\open_memstream.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__cjson\cJSON\cJSON.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__cjson\cJSON\cJSON_Utils.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__dm9051\src\esp_eth_mac_dm9051.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\esp_wifi\libesp_wifi.a
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__dm9051\src\esp_eth_phy_dm9051.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\common\misc\dsps_pwroftwo.cpp.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\common\misc\aes3_tie_log.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\float\dsps_dotprod_f32_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\float\dsps_dotprod_f32_m_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\float\dsps_dotprode_f32_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\float\dsps_dotprode_f32_m_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\float\dsps_dotprod_f32_ansi.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__cbor\libespressif__cbor.a
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\float\dsps_dotprode_f32_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\float\dsps_dotprod_f32_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\float\dsps_dotprod_f32_arp4.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\float\dsps_dotprode_f32_arp4.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dsps_dotprod_s16_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dsps_dotprod_s16_m_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dsps_dotprod_s16_ansi.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__cjson\libespressif__cjson.a
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dsps_dotprod_s16_arp4.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dsps_dp_s8_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dsps_dp_s8_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\float\dspi_dotprod_f32_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\float\dspi_dotprod_off_f32_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dspi_dotprod_s16_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dspi_dotprod_u16_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dspi_dotprod_s8_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dspi_dotprod_u8_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dspi_dotprod_off_s16_ansi.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__dm9051\libespressif__dm9051.a
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dspi_dotprod_off_u16_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dspi_dotprod_off_s8_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dspi_dotprod_off_u8_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dspi_dotprod_s16_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dspi_dotprod_u16_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dspi_dotprod_off_s16_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dspi_dotprod_off_u16_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dspi_dotprod_s8_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dspi_dotprod_u8_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dspi_dotprod_off_u8_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dspi_dotprod_off_s8_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dspi_dotprod_s16_arp4.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dspi_dotprod_s8_arp4.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dspi_dotprod_u16_arp4.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dspi_dotprod_u8_arp4.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dspi_dotprod_off_s16_arp4.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dspi_dotprod_off_u16_arp4.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dspi_dotprod_off_s8_arp4.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dotprod\fixed\dspi_dotprod_off_u8_arp4.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\mul\float\dspm_mult_3x3x1_f32_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\mul\float\dspm_mult_3x3x3_f32_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\mul\float\dspm_mult_4x4x1_f32_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\mul\float\dspm_mult_4x4x4_f32_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\mul\float\dspm_mult_f32_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\mul\float\dspm_mult_f32_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\mul\float\dspm_mult_f32_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\mul\float\dspm_mult_f32_arp4.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\mul\float\dspm_mult_ex_f32_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\mul\float\dspm_mult_ex_f32_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\mul\float\dspm_mult_ex_f32_arp4.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\mul\float\dspm_mult_ex_f32_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\mul\fixed\dspm_mult_s16_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\mul\fixed\dspm_mult_s16_m_ae32_vector.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\mul\fixed\dspm_mult_s16_m_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\mul\fixed\dspm_mult_s16_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\mul\fixed\dspm_mult_s16_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\mul\fixed\dspm_mult_s16_arp4.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\add\float\dspm_add_f32_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\add\float\dspm_add_f32_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\addc\float\dspm_addc_f32_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\addc\float\dspm_addc_f32_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\mulc\float\dspm_mulc_f32_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\mulc\float\dspm_mulc_f32_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\sub\float\dspm_sub_f32_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\sub\float\dspm_sub_f32_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\mat\mat.cpp.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\mulc\float\dsps_mulc_f32_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\addc\float\dsps_addc_f32_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\mulc\fixed\dsps_mulc_s16_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\mulc\fixed\dsps_mulc_s16_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\add\float\dsps_add_f32_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\add\fixed\dsps_add_s16_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\add\fixed\dsps_add_s16_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\add\fixed\dsps_add_s16_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\add\fixed\dsps_add_s8_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\add\fixed\dsps_add_s8_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\sub\float\dsps_sub_f32_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\sub\fixed\dsps_sub_s16_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\sub\fixed\dsps_sub_s16_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\sub\fixed\dsps_sub_s16_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\sub\fixed\dsps_sub_s8_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\sub\fixed\dsps_sub_s8_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\mul\float\dsps_mul_f32_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\mul\fixed\dsps_mul_s16_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\mul\fixed\dsps_mul_s16_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\mul\fixed\dsps_mul_s16_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\mul\fixed\dsps_mul_s8_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\mul\fixed\dsps_mul_s8_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\matrix\mul\fixed\dspm_mult_mxn_1xm_int8_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\mulc\float\dsps_mulc_f32_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\addc\float\dsps_addc_f32_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\add\float\dsps_add_f32_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\sub\float\dsps_sub_f32_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\mul\float\dsps_mul_f32_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\math\sqrt\float\dsps_sqrt_f32_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fft\float\dsps_fft2r_fc32_ae32_.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fft\float\dsps_fft2r_fc32_aes3_.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fft\float\dsps_fft2r_fc32_arp4.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fft\float\dsps_fft2r_fc32_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fft\float\dsps_fft2r_fc32_ae32.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fft\float\dsps_bit_rev_lookup_fc32_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fft\float\dsps_fft4r_fc32_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fft\float\dsps_fft4r_fc32_ae32.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fft\float\dsps_fft4r_fc32_ae32_.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fft\float\dsps_fft4r_fc32_aes3_.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fft\float\dsps_fft4r_fc32_arp4.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fft\float\dsps_fft2r_bitrev_tables_fc32.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fft\float\dsps_fft4r_bitrev_tables_fc32.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fft\fixed\dsps_fft2r_sc16_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fft\fixed\dsps_fft2r_sc16_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fft\fixed\dsps_fft2r_sc16_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fft\fixed\dsps_fft2r_sc16_arp4.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dct\float\dsps_dct_f32.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dct\float\dsps_dctiv_f32.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\dct\float\dsps_dstiv_f32.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\support\snr\float\dsps_snr_f32.cpp.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\support\sfdr\float\dsps_sfdr_f32.cpp.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\support\misc\dsps_d_gen.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\support\misc\dsps_h_gen.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\support\misc\dsps_tone_gen.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\support\cplx_gen\dsps_cplx_gen.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\support\cplx_gen\dsps_cplx_gen.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\support\cplx_gen\dsps_cplx_gen_init.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\support\mem\esp32s3\dsps_memset_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\support\mem\esp32s3\dsps_memcpy_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\support\view\dsps_view.cpp.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\windows\hann\float\dsps_wind_hann_f32.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\windows\blackman\float\dsps_wind_blackman_f32.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\windows\blackman_harris\float\dsps_wind_blackman_harris_f32.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\windows\blackman_nuttall\float\dsps_wind_blackman_nuttall_f32.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\windows\nuttall\float\dsps_wind_nuttall_f32.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\windows\flat_top\float\dsps_wind_flat_top_f32.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\conv\float\dsps_conv_f32_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\conv\float\dspi_conv_f32_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\conv\float\dsps_conv_f32_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\conv\float\dsps_corr_f32_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\conv\float\dsps_corr_f32_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\conv\float\dsps_ccorr_f32_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\conv\float\dsps_ccorr_f32_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\iir\biquad\dsps_biquad_f32_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\iir\biquad\dsps_biquad_sf32_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\iir\biquad\dsps_biquad_f32_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\iir\biquad\dsps_biquad_f32_arp4.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\iir\biquad\dsps_biquad_sf32_arp4.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\iir\biquad\dsps_biquad_f32_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\iir\biquad\dsps_biquad_sf32_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\iir\biquad\dsps_biquad_gen_f32.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fir\float\dsps_fir_f32_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fir\float\dsps_fir_f32_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fir\float\dsps_fird_f32_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fir\float\dsps_fird_f32_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fir\float\dsps_fird_f32_arp4.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fir\float\dsps_fir_f32_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fir\float\dsps_fir_init_f32.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fir\float\dsps_fird_f32_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fir\float\dsps_fird_init_f32.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fir\fixed\dsps_fird_init_s16.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fir\fixed\dsps_fird_s16_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fir\fixed\dsps_fird_s16_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fir\fixed\dsps_fir_s16_m_ae32.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fir\fixed\dsps_fird_s16_aes3.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fir\fixed\dsps_fird_s16_arp4.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fir\float\dsps_firmr_init_f32.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fir\float\dsps_firmr_f32_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fir\fixed\dsps_firmr_init_s16.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fir\fixed\dsps_firmr_s16_ansi.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fir\resampler\dsps_resampler_mr.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\fir\resampler\dsps_resampler_ph.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\kalman\ekf\common\ekf.cpp.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-dsp\modules\kalman\ekf_imu13states\ekf_imu13states.cpp.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_controller\common\esp_modbus_common.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_controller\common\esp_modbus_master.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_controller\common\esp_modbus_slave.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_controller\common\esp_modbus_master_serial.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_controller\common\esp_modbus_slave_serial.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_controller\common\esp_modbus_master_tcp.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_controller\common\esp_modbus_slave_tcp.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_controller\serial\mbc_serial_master.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_controller\serial\mbc_serial_slave.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_controller\tcp\mbc_tcp_master.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_controller\tcp\mbc_tcp_slave.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_objects\mb_master.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_objects\mb_slave.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_objects\functions\mbfunc_handling.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_objects\functions\mbfunccoils_master.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_objects\functions\mbfunccoils.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_objects\functions\mbfuncdiag.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_objects\functions\mbfuncdisc_master.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_objects\functions\mbfuncdisc.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_objects\functions\mbfuncholding_master.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_objects\functions\mbfuncholding.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_objects\functions\mbfuncinput_master.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_objects\functions\mbfuncinput.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_objects\functions\mbfuncother.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_objects\functions\mbutils.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_ports\common\port_event.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_ports\common\port_other.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_ports\common\port_timer.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_ports\common\mb_transaction.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_ports\serial\port_serial.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_ports\tcp\port_tcp_master.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_ports\tcp\port_tcp_slave.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_ports\tcp\port_tcp_driver.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_ports\tcp\port_tcp_utils.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_transports\rtu\rtu_master.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_transports\rtu\rtu_slave.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_transports\rtu\mbcrc.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_transports\ascii\ascii_master.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_transports\ascii\ascii_slave.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_transports\ascii\ascii_lrc.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__esp-dsp\libespressif__esp-dsp.a
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_transports\tcp\tcp_master.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp-modbus\modbus\mb_transports\tcp\tcp_slave.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_daylight\src\esp_daylight.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_diag_data_store\src\esp_diag_data_store.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_diag_data_store\src\rtc_store\rtc_store.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_diagnostics\src\esp_diagnostics_log_hook.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__esp_daylight\libespressif__esp_daylight.a
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_diagnostics\src\esp_diagnostics_utils.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_diagnostics\src\esp_diagnostics_metrics.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_diagnostics\src\esp_diagnostics_heap_metrics.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_diagnostics\src\esp_diagnostics_wifi_metrics.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_diagnostics\src\esp_diagnostics_variables.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_diagnostics\src\esp_diagnostics_network_variables.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_insights\src\esp_insights.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__esp-modbus\libespressif__esp-modbus.a
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_insights\src\esp_insights_transport.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_insights\src\esp_insights_client_data.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_insights\src\esp_insights_encoder.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__esp_diag_data_store\libespressif__esp_diag_data_store.a
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_insights\src\esp_insights_cmd_resp.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_insights\src\esp_insights_cbor_decoder.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_insights\src\esp_insights_cbor_encoder.c.o
+Compiling .pio\build\esp32dev-idf\.pio\build\esp32dev-idf\https_server.crt.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_insights\src\transport\esp_insights_https.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_modem\src\esp_modem_primitives_freertos.cpp.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__esp_diagnostics\libespressif__esp_diagnostics.a
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_modem\src\esp_modem_api_target.cpp.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_modem\src\esp_modem_uart.cpp.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_modem\src\esp_modem_term_uart.cpp.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_modem\src\esp_modem_netif.cpp.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_modem\src\esp_modem_dte.cpp.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_modem\src\esp_modem_dce.cpp.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_modem\src\esp_modem_api.cpp.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_modem\src\esp_modem_c_api.cpp.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_modem\src\esp_modem_factory.cpp.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_modem\src\esp_modem_cmux.cpp.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__esp_insights\libespressif__esp_insights.a
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_modem\src\esp_modem_command_library.cpp.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_modem\src\esp_modem_term_fs.cpp.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_modem\src\esp_modem_vfs_uart_creator.cpp.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_modem\src\esp_modem_vfs_socket_creator.cpp.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_modem\command\src\esp_modem_modules.cpp.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\core\esp_rmaker_core.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\core\esp_rmaker_node.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\core\esp_rmaker_device.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\core\esp_rmaker_param.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\core\esp_rmaker_node_config.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\core\esp_rmaker_client_data.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\core\esp_rmaker_time_service.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\core\esp_rmaker_system_service.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\core\esp_rmaker_user_mapping.pb-c.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\core\esp_rmaker_user_mapping.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\core\esp_rmaker_node_auth.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\core\esp_rmaker_schedule.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\core\esp_rmaker_scenes.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\core\esp_rmaker_groups.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\core\esp_rmaker_auth_service.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\core\esp_rmaker_connectivity.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\core\esp_rmaker_secure_boot_digest.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\core\esp_rmaker_aws_credentials.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\core\esp_rmaker_cmd_resp_manager.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\core\esp_rmaker_param_cmd_resp.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__esp_modem\libespressif__esp_modem.a
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\core\esp_rmaker_chal_resp.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\core\esp_rmaker_chal_resp.pb-c.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\mqtt\esp_rmaker_mqtt.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\mqtt\esp_rmaker_mqtt_budget.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\ota\esp_rmaker_ota.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\ota\esp_rmaker_ota_using_params.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\ota\esp_rmaker_ota_using_topics.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\ota\esp_rmaker_https_ota.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\standard_types\esp_rmaker_standard_params.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\standard_types\esp_rmaker_standard_devices.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\standard_types\esp_rmaker_standard_services.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\console\esp_rmaker_console.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\console\esp_rmaker_commands.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_rainmaker\src\rainmaker_controller\esp_rmaker_controller.c.o
+Compiling .pio\build\esp32dev-idf\.pio\build\esp32dev-idf\rmaker_mqtt_server.crt.S.o
+Compiling .pio\build\esp32dev-idf\.pio\build\esp32dev-idf\rmaker_claim_service_server.crt.S.o
+Compiling .pio\build\esp32dev-idf\.pio\build\esp32dev-idf\rmaker_ota_server.crt.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_schedule\src\esp_schedule.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_schedule\src\esp_schedule_nvs.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_secure_cert_mgr\srcs\esp_secure_cert_tlv_read.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_secure_cert_mgr\srcs\esp_secure_cert_crypto.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__esp_secure_cert_mgr\srcs\esp_secure_cert_tlv_write.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__json_generator\src\json_generator.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__json_parser\src\json_parser.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__ksz8851snl\src\esp_eth_mac_ksz8851snl.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__ksz8851snl\src\esp_eth_phy_ksz8851snl.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__json_generator\libespressif__json_generator.a
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__lan867x\src\esp_eth_phy_lan867x.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__json_parser\libespressif__json_parser.a
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__lan86xx_common\src\esp_eth_phy_lan86xx.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__esp_schedule\libespressif__esp_schedule.a
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_aead\chacha20poly1305\aead_chacha20poly1305.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_aead\xchacha20poly1305\aead_xchacha20poly1305.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_aead\aegis256\aead_aegis256.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_aead\aegis256\aegis256_soft.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_aead\aegis128l\aead_aegis128l.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__lan867x\libespressif__lan867x.a
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__esp_rainmaker\libespressif__esp_rainmaker.a
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_aead\aegis128l\aegis128l_soft.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__esp_secure_cert_mgr\libespressif__esp_secure_cert_mgr.a
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_auth\crypto_auth.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_auth\hmacsha256\auth_hmacsha256.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_auth\hmacsha512\auth_hmacsha512.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_auth\hmacsha512256\auth_hmacsha512256.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__ksz8851snl\libespressif__ksz8851snl.a
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_box\crypto_box.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_box\crypto_box_easy.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_box\crypto_box_seal.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_box\curve25519xchacha20poly1305\box_curve25519xchacha20poly1305.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_box\curve25519xchacha20poly1305\box_seal_curve25519xchacha20poly1305.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_box\curve25519xsalsa20poly1305\box_curve25519xsalsa20poly1305.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_core\ed25519\core_ed25519.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__lan86xx_common\libespressif__lan86xx_common.a
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_core\ed25519\core_ristretto255.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_core\ed25519\ref10\ed25519_ref10.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_core\hchacha20\core_hchacha20.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_core\hsalsa20\core_hsalsa20.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_core\hsalsa20\ref2\core_hsalsa20_ref2.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_core\keccak1600\keccak1600.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_core\keccak1600\ref\keccak1600_ref.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_core\salsa\ref\core_salsa_ref.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_core\softaes\softaes.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_generichash\blake2b\generichash_blake2.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_generichash\blake2b\ref\blake2b-compress-avx2.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_generichash\blake2b\ref\blake2b-compress-ref.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_generichash\blake2b\ref\blake2b-compress-ssse3.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_generichash\blake2b\ref\blake2b-ref.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_generichash\blake2b\ref\generichash_blake2b.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_generichash\crypto_generichash.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_ipcrypt\crypto_ipcrypt.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_ipcrypt\ipcrypt_soft.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_hash\crypto_hash.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_hash\sha256\hash_sha256.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_hash\sha512\hash_sha512.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_hash\sha3\hash_sha3.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_kdf\blake2b\kdf_blake2b.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_kdf\crypto_kdf.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_kdf\hkdf\kdf_hkdf_sha256.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_kdf\hkdf\kdf_hkdf_sha512.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_kem\crypto_kem.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_kem\mlkem768\kem_mlkem768.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_kem\mlkem768\ref\kem_mlkem768_ref.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_kem\xwing\kem_xwing.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_kx\crypto_kx.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_onetimeauth\crypto_onetimeauth.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_onetimeauth\poly1305\donna\poly1305_donna.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_onetimeauth\poly1305\onetimeauth_poly1305.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_pwhash\argon2\argon2-core.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_pwhash\argon2\argon2-encoding.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_pwhash\argon2\argon2-fill-block-avx2.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_pwhash\argon2\argon2-fill-block-avx512f.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_pwhash\argon2\argon2-fill-block-ref.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_pwhash\argon2\argon2-fill-block-ssse3.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_pwhash\argon2\argon2.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_pwhash\argon2\blake2b-long.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_pwhash\argon2\pwhash_argon2i.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_pwhash\argon2\pwhash_argon2id.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_pwhash\crypto_pwhash.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_pwhash\scryptsalsa208sha256\crypto_scrypt-common.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_pwhash\scryptsalsa208sha256\nosse\pwhash_scryptsalsa208sha256_nosse.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_pwhash\scryptsalsa208sha256\pbkdf2-sha256.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_pwhash\scryptsalsa208sha256\pwhash_scryptsalsa208sha256.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_pwhash\scryptsalsa208sha256\scrypt_platform.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_scalarmult\crypto_scalarmult.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_scalarmult\curve25519\ref10\x25519_ref10.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_scalarmult\curve25519\sandy2x\consts.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_scalarmult\curve25519\sandy2x\curve25519_sandy2x.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_scalarmult\curve25519\sandy2x\fe51_invert.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_scalarmult\curve25519\sandy2x\fe51_mul.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_scalarmult\curve25519\sandy2x\fe51_nsquare.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_scalarmult\curve25519\sandy2x\fe51_pack.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_scalarmult\curve25519\sandy2x\fe_frombytes_sandy2x.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_scalarmult\curve25519\sandy2x\ladder.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_scalarmult\curve25519\sandy2x\sandy2x.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_scalarmult\curve25519\scalarmult_curve25519.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_scalarmult\ed25519\ref10\scalarmult_ed25519_ref10.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_scalarmult\ristretto255\ref10\scalarmult_ristretto255_ref10.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_secretbox\crypto_secretbox.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_secretbox\crypto_secretbox_easy.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_secretbox\xchacha20poly1305\secretbox_xchacha20poly1305.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_secretbox\xsalsa20poly1305\secretbox_xsalsa20poly1305.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_secretstream\xchacha20poly1305\secretstream_xchacha20poly1305.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_shorthash\crypto_shorthash.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_shorthash\siphash24\ref\shorthash_siphash24_ref.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_shorthash\siphash24\ref\shorthash_siphashx24_ref.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_shorthash\siphash24\shorthash_siphash24.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_shorthash\siphash24\shorthash_siphashx24.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_sign\crypto_sign.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_sign\ed25519\ref10\keypair.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_sign\ed25519\ref10\obsolete.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_sign\ed25519\ref10\open.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_sign\ed25519\ref10\sign.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_sign\ed25519\sign_ed25519.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_stream\chacha20\dolbeau\chacha20_dolbeau-avx2.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_stream\chacha20\dolbeau\chacha20_dolbeau-ssse3.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_stream\chacha20\ref\chacha20_ref.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_stream\chacha20\stream_chacha20.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_stream\crypto_stream.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_stream\salsa20\ref\salsa20_ref.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_stream\salsa20\stream_salsa20.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_stream\salsa20\xmm6\salsa20_xmm6-asm.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_stream\salsa20\xmm6\salsa20_xmm6.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_stream\salsa20\xmm6int\salsa20_xmm6int-avx2.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_stream\salsa20\xmm6int\salsa20_xmm6int-sse2.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_stream\salsa2012\ref\stream_salsa2012_ref.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_stream\salsa2012\stream_salsa2012.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_stream\salsa208\ref\stream_salsa208_ref.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_stream\salsa208\stream_salsa208.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_stream\xchacha20\stream_xchacha20.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_stream\xsalsa20\stream_xsalsa20.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_verify\verify.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_xof\shake128\xof_shake128.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_xof\shake128\ref\shake128_ref.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_xof\shake256\xof_shake256.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_xof\shake256\ref\shake256_ref.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_xof\turboshake128\xof_turboshake128.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_xof\turboshake128\ref\turboshake128_ref.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_xof\turboshake256\xof_turboshake256.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\crypto_xof\turboshake256\ref\turboshake256_ref.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\randombytes\randombytes.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\sodium\codecs.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\sodium\core.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\sodium\runtime.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\sodium\utils.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\libsodium\src\libsodium\sodium\version.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\port\randombytes_esp32.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\port\crypto_hash_mbedtls\crypto_hash_sha256_mbedtls.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__libsodium\port\crypto_hash_mbedtls\crypto_hash_sha512_mbedtls.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__mdns\mdns_responder.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__mdns\mdns_receive.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__mdns\mdns_utils.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__mdns\mdns_debug.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__mdns\mdns_send.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__mdns\mdns_netif.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__mdns\mdns_querier.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__mdns\mdns_pcb.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__mdns\mdns_service.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__mdns\mdns_browser.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__mdns\mdns_cache.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__libsodium\libespressif__libsodium.a
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__mdns\mdns_mem_caps.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__mdns\mdns_networking_lwip.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__mdns\mdns_console.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__mqtt\mqtt_client.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__mqtt\lib\platform.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__network_provisioning\src\manager.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__network_provisioning\src\scheme_console.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__network_provisioning\src\network_config.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__network_provisioning\src\network_scan.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__network_provisioning\src\network_ctrl.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__network_provisioning\src\handlers.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__network_provisioning\proto-c\network_config.pb-c.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__network_provisioning\proto-c\network_scan.pb-c.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__network_provisioning\proto-c\network_ctrl.pb-c.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__network_provisioning\proto-c\network_constants.pb-c.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__network_provisioning\src\scheme_softap.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__qrcode\esp_qrcode_main.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__qrcode\esp_qrcode_wrapper.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__qrcode\qrcodegen.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__mdns\libespressif__mdns.a
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__rmaker_cmd_resp\src\cmd_resp.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__rmaker_common\src\factory.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__rmaker_common\src\esp-mqtt\esp-mqtt-glue.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__rmaker_common\src\create_APN3_PPI_string.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__rmaker_common_events\src\common_events.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__rmaker_console\src\rmaker_console.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__rmaker_console\src\rmaker_common_cmds.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__rmaker_system_ctrl\src\system_ctrl.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__network_provisioning\libespressif__network_provisioning.a
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__qrcode\libespressif__qrcode.a
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__rmaker_time_sync\src\time_sync.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__rmaker_cmd_resp\libespressif__rmaker_cmd_resp.a
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__rmaker_time_sync\src\timezone.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__rmaker_work_queue\src\work_queue.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__mqtt\libespressif__mqtt.a
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__w5500\src\esp_eth_mac_w5500.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__rmaker_common_events\libespressif__rmaker_common_events.a
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__w5500\src\esp_eth_phy_w5500.c.o
+Compiling .pio\build\esp32dev-idf\fatfs\diskio\diskio.c.o
+Compiling .pio\build\esp32dev-idf\fatfs\diskio\diskio_rawflash.c.o
+Compiling .pio\build\esp32dev-idf\fatfs\diskio\diskio_wl.c.o
+Compiling .pio\build\esp32dev-idf\fatfs\diskio\diskio_bdl.c.o
+Compiling .pio\build\esp32dev-idf\fatfs\src\ff.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__rmaker_system_ctrl\libespressif__rmaker_system_ctrl.a
+Compiling .pio\build\esp32dev-idf\fatfs\src\ffunicode.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__rmaker_console\libespressif__rmaker_console.a
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__rmaker_work_queue\libespressif__rmaker_work_queue.a
+Compiling .pio\build\esp32dev-idf\fatfs\port\freertos\ffsystem.c.o
+Compiling .pio\build\esp32dev-idf\fatfs\diskio\diskio_sdmmc.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__rmaker_time_sync\libespressif__rmaker_time_sync.a
+Compiling .pio\build\esp32dev-idf\fatfs\vfs\vfs_fat.c.o
+Compiling .pio\build\esp32dev-idf\fatfs\vfs\vfs_fat_sdmmc.c.o
+Compiling .pio\build\esp32dev-idf\fatfs\vfs\vfs_fat_spiflash.c.o
+Compiling .pio\build\esp32dev-idf\fatfs\vfs\vfs_fat_bdl.c.o
+Compiling .pio\build\esp32dev-idf\base64.cpp.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__w5500\libespressif__w5500.a
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__rmaker_common\libespressif__rmaker_common.a
+Compiling .pio\build\esp32dev-idf\BTAddress.cpp.o
+Compiling .pio\build\esp32dev-idf\BTStatus.cpp.o
+Compiling .pio\build\esp32dev-idf\cbuf.cpp.o
+Compiling .pio\build\esp32dev-idf\ColorFormat.c.o
+Compiling .pio\build\esp32dev-idf\chip-debug-report.cpp.o
+Compiling .pio\build\esp32dev-idf\esp32-hal-adc.c.o
+Compiling .pio\build\esp32dev-idf\esp32-hal-bt.c.o
+Compiling .pio\build\esp32dev-idf\esp32-hal-cpu.c.o
+Compiling .pio\build\esp32dev-idf\esp32-hal-dac.c.o
+Compiling .pio\build\esp32dev-idf\esp32-hal-gpio.c.o
+Compiling .pio\build\esp32dev-idf\esp32-hal-hosted.c.o
+Compiling .pio\build\esp32dev-idf\esp32-hal-i2c.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\fatfs\libfatfs.a
+Compiling .pio\build\esp32dev-idf\esp32-hal-i2c-ng.c.o
+Compiling .pio\build\esp32dev-idf\esp32-hal-i2c-slave.c.o
+Compiling .pio\build\esp32dev-idf\esp32-hal-ledc.c.o
+Compiling .pio\build\esp32dev-idf\esp32-hal-log-wrapper.c.o
+Compiling .pio\build\esp32dev-idf\esp32-hal-matrix.c.o
+Compiling .pio\build\esp32dev-idf\esp32-hal-misc.c.o
+Compiling .pio\build\esp32dev-idf\esp32-hal-periman.c.o
+Compiling .pio\build\esp32dev-idf\esp32-hal-ldo.c.o
+Compiling .pio\build\esp32dev-idf\esp32-hal-psram.c.o
+Compiling .pio\build\esp32dev-idf\esp32-hal-rgb-led.c.o
+Compiling .pio\build\esp32dev-idf\esp32-hal-sigmadelta.c.o
+Compiling .pio\build\esp32dev-idf\esp32-hal-spi.c.o
+Compiling .pio\build\esp32dev-idf\esp32-hal-time.c.o
+Compiling .pio\build\esp32dev-idf\esp32-hal-timer.c.o
+Compiling .pio\build\esp32dev-idf\esp32-hal-tinyusb.c.o
+Compiling .pio\build\esp32dev-idf\esp32-hal-touch.c.o
+Compiling .pio\build\esp32dev-idf\esp32-hal-touch-ng.c.o
+Compiling .pio\build\esp32dev-idf\esp32-hal-uart.c.o
+Compiling .pio\build\esp32dev-idf\esp32-hal-rmt.c.o
+Compiling .pio\build\esp32dev-idf\Esp.cpp.o
+Compiling .pio\build\esp32dev-idf\freertos_stats.cpp.o
+Compiling .pio\build\esp32dev-idf\FunctionalInterrupt.cpp.o
+Compiling .pio\build\esp32dev-idf\HardwareSerial.cpp.o
+Compiling .pio\build\esp32dev-idf\HashBuilder.cpp.o
+Compiling .pio\build\esp32dev-idf\HEXBuilder.cpp.o
+Compiling .pio\build\esp32dev-idf\idf_openthread_mpool_wrapper.c.o
+Compiling .pio\build\esp32dev-idf\IPAddress.cpp.o
+Compiling .pio\build\esp32dev-idf\cdecode.c.o
+Compiling .pio\build\esp32dev-idf\cencode.c.o
+Compiling .pio\build\esp32dev-idf\MacAddress.cpp.o
+Compiling .pio\build\esp32dev-idf\main.cpp.o
+Compiling .pio\build\esp32dev-idf\MD5Builder.cpp.o
+Compiling .pio\build\esp32dev-idf\Print.cpp.o
+Compiling .pio\build\esp32dev-idf\stdlib_noniso.c.o
+Compiling .pio\build\esp32dev-idf\Stream.cpp.o
+Compiling .pio\build\esp32dev-idf\StreamString.cpp.o
+Compiling .pio\build\esp32dev-idf\StringUtils.cpp.o
+Compiling .pio\build\esp32dev-idf\Tone.cpp.o
+Compiling .pio\build\esp32dev-idf\HWCDC.cpp.o
+Compiling .pio\build\esp32dev-idf\USB.cpp.o
+Compiling .pio\build\esp32dev-idf\USBHost.cpp.o
+Compiling .pio\build\esp32dev-idf\USBCDC.cpp.o
+Compiling .pio\build\esp32dev-idf\USBMSC.cpp.o
+Compiling .pio\build\esp32dev-idf\FirmwareMSC.cpp.o
+Compiling .pio\build\esp32dev-idf\firmware_msc_fat.c.o
+Compiling .pio\build\esp32dev-idf\wiring_pulse.c.o
+Compiling .pio\build\esp32dev-idf\wiring_shift.c.o
+Compiling .pio\build\esp32dev-idf\WMath.cpp.o
+Compiling .pio\build\esp32dev-idf\WString.cpp.o
+Compiling .pio\build\esp32dev-idf\FS.cpp.o
+Compiling .pio\build\esp32dev-idf\vfs_api.cpp.o
+Compiling .pio\build\esp32dev-idf\SHA1Builder.cpp.o
+Compiling .pio\build\esp32dev-idf\SHA2Builder.cpp.o
+Compiling .pio\build\esp32dev-idf\SHA3Builder.cpp.o
+Compiling .pio\build\esp32dev-idf\HMACBuilder.cpp.o
+Compiling .pio\build\esp32dev-idf\PBKDF2_HMACBuilder.cpp.o
+Compiling .pio\build\esp32dev-idf\LittleFS.cpp.o
+Compiling .pio\build\esp32dev-idf\NetworkInterface.cpp.o
+Compiling .pio\build\esp32dev-idf\NetworkEvents.cpp.o
+Compiling .pio\build\esp32dev-idf\NetworkManager.cpp.o
+Compiling .pio\build\esp32dev-idf\NetworkClient.cpp.o
+Compiling .pio\build\esp32dev-idf\NetworkServer.cpp.o
+Compiling .pio\build\esp32dev-idf\NetworkUdp.cpp.o
+Compiling .pio\build\esp32dev-idf\Preferences.cpp.o
+Compiling .pio\build\esp32dev-idf\SD.cpp.o
+Compiling .pio\build\esp32dev-idf\sd_diskio.cpp.o
+Compiling .pio\build\esp32dev-idf\sd_diskio_crc.c.o
+Compiling .pio\build\esp32dev-idf\SPI.cpp.o
+Compiling .pio\build\esp32dev-idf\ssl_client.cpp.o
+Compiling .pio\build\esp32dev-idf\NetworkClientSecure.cpp.o
+Compiling .pio\build\esp32dev-idf\WiFiAP.cpp.o
+Compiling .pio\build\esp32dev-idf\WiFi.cpp.o
+Compiling .pio\build\esp32dev-idf\WiFiGeneric.cpp.o
+Compiling .pio\build\esp32dev-idf\WiFiMulti.cpp.o
+Compiling .pio\build\esp32dev-idf\WiFiScan.cpp.o
+Compiling .pio\build\esp32dev-idf\WiFiSTA.cpp.o
+Compiling .pio\build\esp32dev-idf\STA.cpp.o
+Compiling .pio\build\esp32dev-idf\AP.cpp.o
+Compiling .pio\build\esp32dev-idf\freertos\heap_idf.c.o
+Compiling .pio\build\esp32dev-idf\freertos\app_startup.c.o
+Compiling .pio\build\esp32dev-idf\freertos\port_common.c.o
+Compiling .pio\build\esp32dev-idf\freertos\port_systick.c.o
+Compiling .pio\build\esp32dev-idf\freertos\FreeRTOS-Kernel\list.c.o
+Compiling .pio\build\esp32dev-idf\freertos\FreeRTOS-Kernel\queue.c.o
+Compiling .pio\build\esp32dev-idf\freertos\FreeRTOS-Kernel\tasks.c.o
+Compiling .pio\build\esp32dev-idf\freertos\FreeRTOS-Kernel\timers.c.o
+Compiling .pio\build\esp32dev-idf\freertos\FreeRTOS-Kernel\event_groups.c.o
+Compiling .pio\build\esp32dev-idf\freertos\FreeRTOS-Kernel\stream_buffer.c.o
+Compiling .pio\build\esp32dev-idf\freertos\FreeRTOS-Kernel\portable\xtensa\port.c.o
+Compiling .pio\build\esp32dev-idf\freertos\FreeRTOS-Kernel\portable\xtensa\portasm.S.o
+Compiling .pio\build\esp32dev-idf\freertos\FreeRTOS-Kernel\portable\xtensa\xtensa_init.c.o
+Compiling .pio\build\esp32dev-idf\freertos\FreeRTOS-Kernel\portable\xtensa\xtensa_overlay_os_hook.c.o
+Compiling .pio\build\esp32dev-idf\freertos\esp_additions\idf_additions_event_groups.c.o
+Compiling .pio\build\esp32dev-idf\freertos\esp_additions\idf_additions.c.o
+Compiling .pio\build\esp32dev-idf\hal\hal_utils.c.o
+Compiling .pio\build\esp32dev-idf\hal\efuse_hal.c.o
+Compiling .pio\build\esp32dev-idf\hal\esp32\efuse_hal.c.o
+Compiling .pio\build\esp32dev-idf\hal\mmu_hal.c.o
+Compiling .pio\build\esp32dev-idf\hal\esp32\cache_hal_esp32.c.o
+Compiling .pio\build\esp32dev-idf\hal\color_hal.c.o
+Compiling .pio\build\esp32dev-idf\heap\heap_caps_base.c.o
+Compiling .pio\build\esp32dev-idf\heap\heap_caps.c.o
+Compiling .pio\build\esp32dev-idf\heap\heap_caps_init.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\freertos\libfreertos.a
+Compiling .pio\build\esp32dev-idf\heap\multi_heap.c.o
+Compiling .pio\build\esp32dev-idf\heap\tlsf\tlsf.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\hal\libhal.a
+Compiling .pio\build\esp32dev-idf\heap\port\memory_layout_utils.c.o
+Compiling .pio\build\esp32dev-idf\heap\port\esp32\memory_layout.c.o
+Compiling .pio\build\esp32dev-idf\http_parser\http_parser.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\joltwallet__littlefs\src\littlefs\lfs.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\joltwallet__littlefs\src\littlefs\lfs_util.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\joltwallet__littlefs\src\esp_littlefs.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\joltwallet__littlefs\src\littlefs_esp_part.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\joltwallet__littlefs\src\lfs_config.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\joltwallet__littlefs\src\littlefs_bdl.c.o
+Compiling .pio\build\esp32dev-idf\log\src\os\log_timestamp.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\heap\libheap.a
+Compiling .pio\build\esp32dev-idf\log\src\log_timestamp_common.c.o
+Compiling .pio\build\esp32dev-idf\log\src\os\log_lock.c.o
+Compiling .pio\build\esp32dev-idf\log\src\buffer\log_buffers.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\http_parser\libhttp_parser.a
+Compiling .pio\build\esp32dev-idf\log\src\os\util.c.o
+Compiling .pio\build\esp32dev-idf\log\src\util.c.o
+Compiling .pio\build\esp32dev-idf\log\src\log_format_text.c.o
+Compiling .pio\build\esp32dev-idf\log\src\log_print.c.o
+Compiling .pio\build\esp32dev-idf\log\src\log.c.o
+Compiling .pio\build\esp32dev-idf\log\src\os\log_write.c.o
+Compiling .pio\build\esp32dev-idf\log\src\log_level\log_level.c.o
+Compiling .pio\build\esp32dev-idf\log\src\log_level\tag_log_level\tag_log_level.c.o
+Compiling .pio\build\esp32dev-idf\log\src\log_level\tag_log_level\linked_list\log_linked_list.c.o
+Compiling .pio\build\esp32dev-idf\log\src\log_level\tag_log_level\cache\log_binary_heap.c.o
+Compiling .pio\build\esp32dev-idf\lwip\apps\sntp\sntp.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\framework-arduinoespressif32\libframework-arduinoespressif32.a
+Archiving .pio\build\esp32dev-idf\esp-idf\joltwallet__littlefs\libjoltwallet__littlefs.a
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\api\api_lib.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\api\api_msg.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\api\err.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\api\if_api.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\api\netbuf.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\api\netdb.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\api\netifapi.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\api\sockets.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\log\liblog.a
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\api\tcpip.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\apps\sntp\sntp.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\apps\netbiosns\netbiosns.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\def.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\dns.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\inet_chksum.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\init.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\ip.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\mem.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\memp.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\netif.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\pbuf.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\raw.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\stats.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\sys.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\tcp.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\tcp_in.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\tcp_out.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\timeouts.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\udp.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\ipv4\autoip.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\ipv4\dhcp.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\ipv4\etharp.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\ipv4\icmp.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\ipv4\igmp.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\ipv4\ip4.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\ipv4\ip4_napt.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\ipv4\ip4_addr.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\ipv4\ip4_frag.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\ipv6\dhcp6.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\ipv6\ethip6.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\ipv6\icmp6.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\ipv6\inet6.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\ipv6\ip6.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\ipv6\ip6_addr.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\ipv6\ip6_frag.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\ipv6\mld6.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\core\ipv6\nd6.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ethernet.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\bridgeif.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\bridgeif_fdb.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\slipif.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\auth.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\ccp.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\chap-md5.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\chap-new.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\chap_ms.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\demand.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\eap.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\ecp.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\eui64.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\fsm.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\ipcp.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\ipv6cp.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\lcp.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\magic.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\mppe.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\multilink.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\ppp.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\pppapi.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\pppcrypt.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\pppoe.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\pppol2tp.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\pppos.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\upap.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\utils.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\vj.c.o
+Compiling .pio\build\esp32dev-idf\lwip\port\hooks\tcp_isn_default.c.o
+Compiling .pio\build\esp32dev-idf\lwip\port\hooks\lwip_default_hooks.c.o
+Compiling .pio\build\esp32dev-idf\lwip\port\debug\lwip_debug.c.o
+Compiling .pio\build\esp32dev-idf\lwip\port\sockets_ext.c.o
+Compiling .pio\build\esp32dev-idf\lwip\port\freertos\sys_arch.c.o
+Compiling .pio\build\esp32dev-idf\lwip\port\if_index.c.o
+Compiling .pio\build\esp32dev-idf\lwip\port\acd_dhcp_check.c.o
+Compiling .pio\build\esp32dev-idf\lwip\port\esp32xx\vfs_lwip.c.o
+Compiling .pio\build\esp32dev-idf\lwip\apps\ping\ping_sock.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\polarssl\arc4.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\polarssl\des.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\polarssl\md4.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\polarssl\md5.c.o
+Compiling .pio\build\esp32dev-idf\lwip\lwip\src\netif\ppp\polarssl\sha1.c.o
+Compiling .pio\build\esp32dev-idf\lwip\apps\dhcpserver\dhcpserver.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\port\esp_mem.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\port\psa_crypto_storage\esp_psa_key_file.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\esp_crt_bundle\esp_crt_bundle.c.o
+Compiling .pio\build\esp32dev-idf\.pio\build\esp32dev-idf\x509_crt_bundle.S.o
+Compiling .pio\build\esp32dev-idf\nvs_flash\src\nvs_api.cpp.o
+Compiling .pio\build\esp32dev-idf\nvs_flash\src\nvs_cxx_api.cpp.o
+Compiling .pio\build\esp32dev-idf\nvs_flash\src\nvs_item_hash_list.cpp.o
+Compiling .pio\build\esp32dev-idf\nvs_flash\src\nvs_page.cpp.o
+Compiling .pio\build\esp32dev-idf\nvs_flash\src\nvs_pagemanager.cpp.o
+Compiling .pio\build\esp32dev-idf\nvs_flash\src\nvs_storage.cpp.o
+Compiling .pio\build\esp32dev-idf\nvs_flash\src\nvs_handle_simple.cpp.o
+Compiling .pio\build\esp32dev-idf\nvs_flash\src\nvs_handle_locked.cpp.o
+Compiling .pio\build\esp32dev-idf\nvs_flash\src\nvs_partition.cpp.o
+Compiling .pio\build\esp32dev-idf\nvs_flash\src\nvs_partition_lookup.cpp.o
+Archiving .pio\build\esp32dev-idf\esp-idf\lwip\liblwip.a
+Archiving .pio\build\esp32dev-idf\esp-idf\mbedtls\libmbedtls.a
+Compiling .pio\build\esp32dev-idf\nvs_flash\src\nvs_partition_manager.cpp.o
+Compiling .pio\build\esp32dev-idf\nvs_flash\src\nvs_types.cpp.o
+Compiling .pio\build\esp32dev-idf\nvs_flash\src\nvs_platform.cpp.o
+Compiling .pio\build\esp32dev-idf\nvs_flash\src\nvs_bootloader.c.o
+Compiling .pio\build\esp32dev-idf\nvs_flash\src\nvs_encrypted_partition.cpp.o
+Compiling .pio\build\esp32dev-idf\nvs_flash\src\nvs_bootloader_aes.c.o
+Compiling .pio\build\esp32dev-idf\nvs_flash\src\nvs_bootloader_xts_aes.c.o
+Compiling .pio\build\esp32dev-idf\nvs_sec_provider\nvs_sec_provider.c.o
+Compiling .pio\build\esp32dev-idf\perfmon\xtensa_perfmon_access.c.o
+Compiling .pio\build\esp32dev-idf\perfmon\xtensa_perfmon_apis.c.o
+Compiling .pio\build\esp32dev-idf\perfmon\xtensa_perfmon_masks.c.o
+Compiling .pio\build\esp32dev-idf\protobuf-c\protobuf-c\protobuf-c\protobuf-c.c.o
+Compiling .pio\build\esp32dev-idf\protocomm\src\common\protocomm.c.o
+Compiling .pio\build\esp32dev-idf\protocomm\proto-c\constants.pb-c.c.o
+Compiling .pio\build\esp32dev-idf\protocomm\proto-c\sec0.pb-c.c.o
+Compiling .pio\build\esp32dev-idf\protocomm\proto-c\sec1.pb-c.c.o
+Compiling .pio\build\esp32dev-idf\protocomm\proto-c\sec2.pb-c.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\perfmon\libperfmon.a
+Archiving .pio\build\esp32dev-idf\esp-idf\nvs_sec_provider\libnvs_sec_provider.a
+Compiling .pio\build\esp32dev-idf\protocomm\proto-c\session.pb-c.c.o
+Compiling .pio\build\esp32dev-idf\protocomm\src\transports\protocomm_console.c.o
+Compiling .pio\build\esp32dev-idf\protocomm\src\transports\protocomm_httpd.c.o
+Compiling .pio\build\esp32dev-idf\protocomm\src\security\security2.c.o
+Compiling .pio\build\esp32dev-idf\protocomm\src\crypto\srp6a\esp_srp.c.o
+Compiling .pio\build\esp32dev-idf\protocomm\src\crypto\srp6a\esp_srp_mpi.c.o
+Compiling .pio\build\esp32dev-idf\pthread\pthread.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\protobuf-c\libprotobuf-c.a
+Compiling .pio\build\esp32dev-idf\pthread\pthread_cond_var.c.o
+Compiling .pio\build\esp32dev-idf\pthread\pthread_local_storage.c.o
+Compiling .pio\build\esp32dev-idf\pthread\pthread_rwlock.c.o
+Compiling .pio\build\esp32dev-idf\pthread\pthread_semaphore.c.o
+Compiling .pio\build\esp32dev-idf\rt\FreeRTOS_POSIX_mqueue.c.o
+Compiling .pio\build\esp32dev-idf\rt\FreeRTOS_POSIX_utils.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\nvs_flash\libnvs_flash.a
+Compiling .pio\build\esp32dev-idf\sdmmc\sdmmc_cmd.c.o
+Compiling .pio\build\esp32dev-idf\sdmmc\sdmmc_common.c.o
+Compiling .pio\build\esp32dev-idf\sdmmc\sdmmc_init.c.o
+Compiling .pio\build\esp32dev-idf\sdmmc\sdmmc_mmc.c.o
+Compiling .pio\build\esp32dev-idf\sdmmc\sdmmc_sd.c.o
+Compiling .pio\build\esp32dev-idf\sdmmc\sdmmc_blockdev.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\pthread\libpthread.a
+Compiling .pio\build\esp32dev-idf\sdmmc\sd_pwr_ctrl\sd_pwr_ctrl.c.o
+Compiling .pio\build\esp32dev-idf\sdmmc\sdmmc_io.c.o
+Compiling .pio\build\esp32dev-idf\soc\lldesc.c.o
+Compiling .pio\build\esp32dev-idf\soc\dport_access_common.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\protocomm\libprotocomm.a
+Archiving .pio\build\esp32dev-idf\esp-idf\rt\librt.a
+Compiling .pio\build\esp32dev-idf\soc\esp32\interrupts.c.o
+Compiling .pio\build\esp32dev-idf\soc\esp32\gpio_periph.c.o
+Compiling .pio\build\esp32dev-idf\soc\esp32\dport_access.c.o
+Compiling .pio\build\esp32dev-idf\soc\esp32\mpi_periph.c.o
+Compiling .pio\build\esp32dev-idf\soc\esp32\power_supply_periph.c.o
+Compiling .pio\build\esp32dev-idf\spi_flash\flash_brownout_hook.c.o
+Compiling .pio\build\esp32dev-idf\spi_flash\spi_flash_chip_drivers.c.o
+Compiling .pio\build\esp32dev-idf\spi_flash\spi_flash_chip_generic.c.o
+Compiling .pio\build\esp32dev-idf\spi_flash\spi_flash_chip_issi.c.o
+Compiling .pio\build\esp32dev-idf\spi_flash\spi_flash_chip_mxic.c.o
+Compiling .pio\build\esp32dev-idf\spi_flash\spi_flash_chip_gd.c.o
+Compiling .pio\build\esp32dev-idf\spi_flash\spi_flash_chip_winbond.c.o
+Compiling .pio\build\esp32dev-idf\spi_flash\spi_flash_chip_boya.c.o
+Compiling .pio\build\esp32dev-idf\spi_flash\spi_flash_chip_mxic_opi.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\soc\libsoc.a
+Compiling .pio\build\esp32dev-idf\spi_flash\spi_flash_chip_th.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\sdmmc\libsdmmc.a
+Compiling .pio\build\esp32dev-idf\spi_flash\memspi_host_driver.c.o
+Compiling .pio\build\esp32dev-idf\spi_flash\spi_flash_blockdev.c.o
+Compiling .pio\build\esp32dev-idf\spi_flash\cache_utils.c.o
+Compiling .pio\build\esp32dev-idf\spi_flash\flash_mmap.c.o
+Compiling .pio\build\esp32dev-idf\spi_flash\flash_ops.c.o
+Compiling .pio\build\esp32dev-idf\spi_flash\spi_flash_wrap.c.o
+Compiling .pio\build\esp32dev-idf\spi_flash\esp_flash_api.c.o
+Compiling .pio\build\esp32dev-idf\spi_flash\esp_flash_spi_init.c.o
+Compiling .pio\build\esp32dev-idf\spi_flash\spi_flash_os_func_app.c.o
+Compiling .pio\build\esp32dev-idf\spi_flash\spi_flash_os_func_noos.c.o
+Compiling .pio\build\esp32dev-idf\spiffs\spiffs_api.c.o
+Compiling .pio\build\esp32dev-idf\spiffs\spiffs\src\spiffs_cache.c.o
+Compiling .pio\build\esp32dev-idf\spiffs\spiffs\src\spiffs_check.c.o
+Compiling .pio\build\esp32dev-idf\spiffs\spiffs\src\spiffs_gc.c.o
+Compiling .pio\build\esp32dev-idf\spiffs\spiffs\src\spiffs_hydrogen.c.o
+Compiling .pio\build\esp32dev-idf\spiffs\spiffs\src\spiffs_nucleus.c.o
+Compiling .pio\build\esp32dev-idf\spiffs\esp_spiffs.c.o
+Compiling .pio\build\esp32dev-idf\tcp_transport\transport.c.o
+Compiling .pio\build\esp32dev-idf\tcp_transport\transport_ssl.c.o
+Compiling .pio\build\esp32dev-idf\tcp_transport\transport_internal.c.o
+Compiling .pio\build\esp32dev-idf\tcp_transport\transport_socks_proxy.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\spi_flash\libspi_flash.a
+Compiling .pio\build\esp32dev-idf\tcp_transport\transport_ws.c.o
+Compiling .pio\build\esp32dev-idf\unity\unity\src\unity.c.o
+Compiling .pio\build\esp32dev-idf\unity\unity_compat.c.o
+Compiling .pio\build\esp32dev-idf\unity\unity_runner.c.o
+Compiling .pio\build\esp32dev-idf\unity\unity_utils_freertos.c.o
+Compiling .pio\build\esp32dev-idf\unity\unity_utils_cache.c.o
+Compiling .pio\build\esp32dev-idf\unity\unity_utils_memory.c.o
+Compiling .pio\build\esp32dev-idf\unity\unity_port_esp32.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\spiffs\libspiffs.a
+Compiling .pio\build\esp32dev-idf\unity\port\esp\unity_utils_memory_esp.c.o
+Compiling .pio\build\esp32dev-idf\vfs\vfs.c.o
+Compiling .pio\build\esp32dev-idf\vfs\vfs_calls.c.o
+Compiling .pio\build\esp32dev-idf\vfs\vfs_eventfd.c.o
+Compiling .pio\build\esp32dev-idf\vfs\vfs_semihost.c.o
+Compiling .pio\build\esp32dev-idf\vfs\nullfs.c.o
+Compiling .pio\build\esp32dev-idf\wear_levelling\Partition.cpp.o
+Compiling .pio\build\esp32dev-idf\wear_levelling\BDL_Access.cpp.o
+Compiling .pio\build\esp32dev-idf\wear_levelling\SPI_Flash.cpp.o
+Compiling .pio\build\esp32dev-idf\wear_levelling\WL_Ext_Perf.cpp.o
+Archiving .pio\build\esp32dev-idf\esp-idf\unity\libunity.a
+Compiling .pio\build\esp32dev-idf\wear_levelling\WL_Ext_Safe.cpp.o
+Compiling .pio\build\esp32dev-idf\wear_levelling\WL_Flash.cpp.o
+Archiving .pio\build\esp32dev-idf\esp-idf\tcp_transport\libtcp_transport.a
+Compiling .pio\build\esp32dev-idf\wear_levelling\crc32.cpp.o
+Compiling .pio\build\esp32dev-idf\wear_levelling\wear_levelling.cpp.o
+Compiling .pio\build\esp32dev-idf\wear_levelling\wl_blockdev.cpp.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\port\os_xtensa.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\vfs\libvfs.a
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\port\eloop.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\ap\ap_config.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\ap\ieee802_1x.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\ap\wpa_auth.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\ap\wpa_auth_ie.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\ap\pmksa_cache_auth.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\ap\sta_info.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\ap\ieee802_11.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\ap\comeback_token.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\common\sae.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\wear_levelling\libwear_levelling.a
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\common\dragonfly.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\common\wpa_common.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\utils\bitfield.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\crypto\aes-siv.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\crypto\sha256-kdf.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\crypto\ccmp.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\crypto\aes-gcm.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\crypto\crypto_ops.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\crypto\dh_group5.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\crypto\dh_groups.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\crypto\ms_funcs.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\crypto\sha1-tlsprf.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\crypto\sha256-tlsprf.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\crypto\sha384-tlsprf.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\crypto\sha256-prf.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\crypto\sha1-prf.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\crypto\sha384-prf.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\crypto\md4-internal.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\crypto\sha1-tprf.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\eap_common\eap_wsc_common.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\common\ieee802_11_common.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\eap_peer\chap.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\eap_peer\eap.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\eap_peer\eap_common.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\eap_peer\eap_mschapv2.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\eap_peer\eap_peap.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\eap_peer\eap_peap_common.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\eap_peer\eap_tls.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\eap_peer\eap_tls_common.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\eap_peer\eap_ttls.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\eap_peer\mschapv2.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\eap_peer\eap_fast.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\eap_peer\eap_fast_common.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\eap_peer\eap_fast_pac.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\rsn_supp\pmksa_cache.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\rsn_supp\wpa.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\rsn_supp\wpa_ie.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\utils\base64.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\utils\common.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\utils\ext_password.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\utils\uuid.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\utils\wpabuf.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\utils\wpa_debug.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\utils\json.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\wps\wps.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\wps\wps_attr_build.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\wps\wps_attr_parse.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\wps\wps_attr_process.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\wps\wps_common.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\wps\wps_dev_attr.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\wps\wps_enrollee.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\common\sae_pk.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\esp_supplicant\src\esp_eap_client.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\esp_supplicant\src\esp_wpa2_api_port.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\esp_supplicant\src\esp_wpa_main.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\esp_supplicant\src\esp_wpas_glue.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\esp_supplicant\src\esp_common.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\esp_supplicant\src\esp_wps.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\esp_supplicant\src\esp_wpa3.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\esp_supplicant\src\esp_owe.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\esp_supplicant\src\esp_nan_supplicant.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\esp_supplicant\src\esp_hostap.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\esp_supplicant\src\crypto\tls_mbedtls.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\esp_supplicant\src\crypto\crypto_mbedtls.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\esp_supplicant\src\crypto\crypto_mbedtls-bignum.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\esp_supplicant\src\crypto\crypto_mbedtls-rsa.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\esp_supplicant\src\crypto\crypto_mbedtls-ec.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\esp_supplicant\src\crypto\fastpbkdf2.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\crypto\rc4.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\crypto\des-internal.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\crypto\aes-wrap.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\crypto\aes-unwrap.c.o
+Compiling .pio\build\esp32dev-idf\wpa_supplicant\src\crypto\aes-ccm.c.o
+Compiling .pio\build\esp32dev-idf\xtensa\eri.c.o
+Compiling .pio\build\esp32dev-idf\xtensa\xt_trax.c.o
+Compiling .pio\build\esp32dev-idf\xtensa\xtensa_context.S.o
+Compiling .pio\build\esp32dev-idf\xtensa\xtensa_intr_asm.S.o
+Compiling .pio\build\esp32dev-idf\xtensa\xtensa_intr.c.o
+Compiling .pio\build\esp32dev-idf\xtensa\xtensa_vectors.S.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__mqtt\lib\mqtt_msg\mqtt_msg.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__mqtt\lib\mqtt_outbox.c.o
+Compiling .pio\build\esp32dev-idf\managed_components\espressif__mqtt\lib\mqtt_utils\mqtt_utils.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\debug.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\mps_reader.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\mps_trace.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\ssl_cache.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\ssl_ciphersuites.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\ssl_client.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\ssl_cookie.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__mqtt\lib\mqtt_utils\libmqtt_utils_lib.a
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__mqtt\lib\mqtt_outbox\libmqtt_outbox_lib.a
+Archiving .pio\build\esp32dev-idf\esp-idf\xtensa\libxtensa.a
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\ssl_debug_helpers_generated.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\espressif__mqtt\lib\mqtt_msg\libmqtt_msg_lib.a
+Archiving .pio\build\esp32dev-idf\esp-idf\wpa_supplicant\libwpa_supplicant.a
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\ssl_msg.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\ssl_ticket.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\ssl_tls.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\ssl_tls12_client.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\ssl_tls12_server.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\ssl_tls13_keys.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\ssl_tls13_server.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\ssl_tls13_client.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\ssl_tls13_generic.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\timing.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\version.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\version_features.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\port\mbedtls_debug.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\port\esp_platform_time.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\port\esp_timing.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\port\esp_psa_crypto_init.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\port\net_sockets.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\error.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\mbedtls_config.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\pkcs7.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\x509.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\x509_create.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\x509_crl.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\x509_crt.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\x509_csr.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\x509_oid.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\x509write.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\x509write_crt.c.o
+Compiling .pio\build\esp32dev-idf\mbedtls\mbedtls\library\x509write_csr.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\builtin\libmbed-builtin.a
+Archiving .pio\build\esp32dev-idf\esp-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\everest\libeverest.a
+Archiving .pio\build\esp32dev-idf\esp-idf\mbedtls\mbedtls\tf-psa-crypto\extras\libextras.a
+Archiving .pio\build\esp32dev-idf\esp-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\p256-m\libp256-m.a
+Archiving .pio\build\esp32dev-idf\esp-idf\mbedtls\mbedtls\tf-psa-crypto\platform\libplatform.a
+Archiving .pio\build\esp32dev-idf\esp-idf\mbedtls\mbedtls\tf-psa-crypto\drivers\pqcp\libpqcp.a
+Archiving .pio\build\esp32dev-idf\esp-idf\mbedtls\mbedtls\tf-psa-crypto\utilities\libutilities.a
+Compiling .pio\build\esp32dev-idf\bootloader\xtensa\eri.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\xtensa\xt_trax.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\bootloader\subproject\main\bootloader_start.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\mbedtls\mbedtls\library\libmbedtls.a
+Compiling .pio\build\esp32dev-idf\bootloader\bootloader_support\src\bootloader_common.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\bootloader_support\src\bootloader_common_loader.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\bootloader_support\src\bootloader_clock_init.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\bootloader_support\src\bootloader_mem.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\bootloader_support\src\bootloader_random.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\bootloader_support\src\bootloader_efuse.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\bootloader_support\src\flash_encrypt.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\bootloader_support\src\secure_boot.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\bootloader_support\src\bootloader_random_esp32.c.o
+Archiving .pio\build\esp32dev-idf\bootloader\esp-idf\xtensa\libxtensa.a
+Archiving .pio\build\esp32dev-idf\bootloader\esp-idf\main\libmain.a
+Compiling .pio\build\esp32dev-idf\bootloader\bootloader_support\bootloader_flash\src\bootloader_flash.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\bootloader_support\bootloader_flash\src\flash_qio_mode.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\bootloader_support\bootloader_flash\src\bootloader_flash_config_esp32.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\bootloader_support\src\bootloader_utility.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\bootloader_support\src\flash_partitions.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\bootloader_support\src\esp_image_format.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\bootloader_support\src\bootloader_sha.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\bootloader_support\src\bootloader_reset_common.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\bootloader_support\src\bootloader_init.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\bootloader_support\src\bootloader_clock_loader.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\bootloader_support\src\bootloader_console.c.o
+Archiving .pio\build\esp32dev-idf\esp-idf\mbedtls\mbedtls\library\libmbedx509.a
+Compiling .pio\build\esp32dev-idf\bootloader\bootloader_support\src\bootloader_console_loader.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\bootloader_support\src\esp32\bootloader_soc.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\bootloader_support\src\esp32\bootloader_esp32.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\bootloader_support\src\bootloader_panic.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\efuse\esp32\esp_efuse_table.c.o
+Generating project linker script .pio\build\esp32dev-idf\sections.ld
+Compiling .pio\build\esp32dev-idf\bootloader\efuse\esp32\esp_efuse_fields.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\efuse\esp32\esp_efuse_utility.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\efuse\src\esp_efuse_api.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\efuse\src\esp_efuse_fields.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\efuse\src\esp_efuse_utility.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\efuse\src\efuse_controller\keys\without_key_purposes\three_key_blocks\esp_efuse_api_key.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_bootloader_format\esp_bootloader_desc.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_common\src\esp_err_to_name.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_ana_conv\esp32\adc_periph.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_ana_conv\adc_hal_common.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_ana_conv\adc_oneshot_hal.c.o
+Archiving .pio\build\esp32dev-idf\bootloader\esp-idf\esp_bootloader_format\libesp_bootloader_format.a
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_ana_conv\adc_hal.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_ana_conv\esp32\dac_periph.c.o
+Archiving .pio\build\esp32dev-idf\bootloader\esp-idf\bootloader_support\libbootloader_support.a
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_clock\esp32\clk_tree_hal.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_gpio\gpio_hal.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_gpio\rtc_io_hal.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_gpio\esp32\rtc_io_periph.c.o
+Archiving .pio\build\esp32dev-idf\bootloader\esp-idf\efuse\libefuse.a
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_gpio\sdm_hal.c.o
+Archiving .pio\build\esp32dev-idf\bootloader\esp-idf\esp_common\libesp_common.a
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_gpio\esp32\sdm_periph.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_gpspi\esp32\spi_periph.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_gpspi\spi_hal.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_gpspi\spi_hal_iram.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_gpspi\spi_slave_hal.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_gpspi\spi_slave_hal_iram.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_i2s\i2s_hal.c.o
+Archiving .pio\build\esp32dev-idf\bootloader\esp-idf\esp_hal_ana_conv\libesp_hal_ana_conv.a
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_i2s\esp32\i2s_periph.c.o
+Archiving .pio\build\esp32dev-idf\bootloader\esp-idf\esp_hal_clock\libesp_hal_clock.a
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_mspi\esp32\mspi_periph.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_pmu\brownout_hal.c.o
+Archiving .pio\build\esp32dev-idf\bootloader\esp-idf\esp_hal_gpio\libesp_hal_gpio.a
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_security\mpu_hal.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_timg\timer_hal.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_timg\esp32\timer_periph.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_uart\uart_hal.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_uart\uart_hal_iram.c.o
+Archiving .pio\build\esp32dev-idf\bootloader\esp-idf\esp_hal_mspi\libesp_hal_mspi.a
+Archiving .pio\build\esp32dev-idf\bootloader\esp-idf\esp_hal_pmu\libesp_hal_pmu.a
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_uart\esp32\uart_periph.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_wdt\esp32\mwdt_periph.c.o
+Archiving .pio\build\esp32dev-idf\bootloader\esp-idf\esp_hal_i2s\libesp_hal_i2s.a
+Archiving .pio\build\esp32dev-idf\bootloader\esp-idf\esp_hal_security\libesp_hal_security.a
+Archiving .pio\build\esp32dev-idf\bootloader\esp-idf\esp_hal_gpspi\libesp_hal_gpspi.a
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hal_wdt\wdt_hal_iram.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hw_support\cpu.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hw_support\port\esp32\esp_cpu_intr.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hw_support\esp_memory_utils.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hw_support\port\esp32\cpu_region_protect.c.o
+Archiving .pio\build\esp32dev-idf\bootloader\esp-idf\esp_hal_timg\libesp_hal_timg.a
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hw_support\mspi\esp_mspi_align\esp_mspi_align.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hw_support\port\esp32\rtc_clk.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hw_support\port\esp32\rtc_clk_init.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hw_support\port\esp32\rtc_init.c.o
+Archiving .pio\build\esp32dev-idf\bootloader\esp-idf\esp_hal_uart\libesp_hal_uart.a
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hw_support\port\esp32\rtc_sleep.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hw_support\port\esp32\rtc_time.c.o
+Archiving .pio\build\esp32dev-idf\bootloader\esp-idf\esp_hal_wdt\libesp_hal_wdt.a
+Compiling .pio\build\esp32dev-idf\bootloader\esp_hw_support\port\esp32\chip_info.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_rom\patches\esp_rom_sys.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_rom\patches\esp_rom_print.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_rom\patches\esp_rom_crc.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_rom\patches\esp_rom_serial_output.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_rom\patches\esp_rom_spiflash.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_rom\patches\esp_rom_efuse.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_rom\patches\esp_rom_gpio.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_rom\patches\esp_rom_longjmp.S.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_security\src\esp_crypto_lock.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_security\src\esp_crypto_periph_clk.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_security\src\esp32\esp_crypto_clk.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\esp_system\esp_err.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\hal\hal_utils.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\hal\efuse_hal.c.o
+Archiving .pio\build\esp32dev-idf\bootloader\esp-idf\esp_hw_support\libesp_hw_support.a
+Compiling .pio\build\esp32dev-idf\bootloader\hal\esp32\efuse_hal.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\hal\mmu_hal.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\hal\esp32\cache_hal_esp32.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\log\src\noos\log_timestamp.c.o
+Archiving .pio\build\esp32dev-idf\bootloader\esp-idf\esp_rom\libesp_rom.a
+Compiling .pio\build\esp32dev-idf\bootloader\log\src\log_timestamp_common.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\log\src\noos\log_lock.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\log\src\buffer\log_buffers.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\log\src\noos\util.c.o
+Archiving .pio\build\esp32dev-idf\bootloader\esp-idf\esp_security\libesp_security.a
+Archiving .pio\build\esp32dev-idf\bootloader\esp-idf\esp_system\libesp_system.a
+Compiling .pio\build\esp32dev-idf\bootloader\log\src\util.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\log\src\log_format_text.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\log\src\log_print.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\log\src\log.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\bootloader\subproject\components\micro-ecc\uECC_verify_antifault.c.o
+Archiving .pio\build\esp32dev-idf\bootloader\esp-idf\hal\libhal.a
+Compiling .pio\build\esp32dev-idf\bootloader\soc\lldesc.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\soc\dport_access_common.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\soc\esp32\interrupts.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\soc\esp32\gpio_periph.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\soc\esp32\dport_access.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\soc\esp32\mpi_periph.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\soc\esp32\power_supply_periph.c.o
+Compiling .pio\build\esp32dev-idf\bootloader\spi_flash\spi_flash_wrap.c.o
+Archiving .pio\build\esp32dev-idf\bootloader\esp-idf\log\liblog.a
+Preprocessing linker script .pio\build\esp32dev-idf\bootloader\ld\bootloader.memory.ld
+Preprocessing linker script .pio\build\esp32dev-idf\bootloader\ld\bootloader.sections.ld
+Generating partitions .pio\build\esp32dev-idf\partitions.bin
+Generating an empty partition .pio\build\esp32dev-idf\ota_data_initial.bin
+Compiling .pio\build\esp32dev-idf\liba3f\Network\NetworkClient.cpp.o
+Archiving .pio\build\esp32dev-idf\bootloader\esp-idf\spi_flash\libspi_flash.a
+Archiving .pio\build\esp32dev-idf\bootloader\esp-idf\soc\libsoc.a
+Compiling .pio\build\esp32dev-idf\liba3f\Network\NetworkEvents.cpp.o
+Compiling .pio\build\esp32dev-idf\liba3f\Network\NetworkInterface.cpp.o
+Compiling .pio\build\esp32dev-idf\liba3f\Network\NetworkManager.cpp.o
+Compiling .pio\build\esp32dev-idf\liba3f\Network\NetworkServer.cpp.o
+Archiving .pio\build\esp32dev-idf\bootloader\esp-idf\micro-ecc\libmicro-ecc.a
+Compiling .pio\build\esp32dev-idf\liba3f\Network\NetworkUdp.cpp.o
+Compiling .pio\build\esp32dev-idf\lib0ba\SPI\SPI.cpp.o
+Linking .pio\build\esp32dev-idf\bootloader.elf
+Compiling .pio\build\esp32dev-idf\lib072\Ethernet\ETH.cpp.o
+Building .pio\build\esp32dev-idf\bootloader.bin
+Compiling .pio\build\esp32dev-idf\liba9a\WiFi\AP.cpp.o
+Compiling .pio\build\esp32dev-idf\liba9a\WiFi\STA.cpp.o
+esptool v5.4.0
+Creating ESP32 image...
+Merged 2 ELF sections.
+Successfully created ESP32 image.
+Compiling .pio\build\esp32dev-idf\liba9a\WiFi\WiFi.cpp.o
+Compiling .pio\build\esp32dev-idf\liba9a\WiFi\WiFiAP.cpp.o
+Compiling .pio\build\esp32dev-idf\liba9a\WiFi\WiFiGeneric.cpp.o
+Compiling .pio\build\esp32dev-idf\liba9a\WiFi\WiFiMulti.cpp.o
+Archiving .pio\build\esp32dev-idf\lib0ba\libSPI.a
+Compiling .pio\build\esp32dev-idf\liba9a\WiFi\WiFiSTA.cpp.o
+Compiling .pio\build\esp32dev-idf\liba9a\WiFi\WiFiScan.cpp.o
+Compiling .pio\build\esp32dev-idf\lib35a\NetworkClientSecure\NetworkClientSecure.cpp.o
+Archiving .pio\build\esp32dev-idf\liba3f\libNetwork.a
+Compiling .pio\build\esp32dev-idf\lib35a\NetworkClientSecure\ssl_client.cpp.o
+Compiling .pio\build\esp32dev-idf\lib671\WebSockets\SocketIOclient.cpp.o
+Archiving .pio\build\esp32dev-idf\lib072\libEthernet.a
+Compiling .pio\build\esp32dev-idf\lib671\WebSockets\WebSockets.cpp.o
+Compiling .pio\build\esp32dev-idf\lib671\WebSockets\WebSocketsClient.cpp.o
+Compiling .pio\build\esp32dev-idf\lib671\WebSockets\WebSocketsServer.cpp.o
+Compiling .pio\build\esp32dev-idf\lib671\WebSockets\libb64\cdecode.c.o
+Compiling .pio\build\esp32dev-idf\lib671\WebSockets\libb64\cencode.c.o
+Compiling .pio\build\esp32dev-idf\lib671\WebSockets\libsha1\libsha1.c.o
+NOTE: D:/SMART-HEART/connected-memory/firmware/managed_components/espressif__esp_diag_data_store/Kconfig:25: DIAG_DATA_STORE_DBG_PRINTS: 'default false' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 'n'.
+NOTE: D:/SMART-HEART/connected-memory/firmware/managed_components/espressif__rmaker_common/Kconfig:169: ESP_RMAKER_ENCRYPT_FACTORY_PARTITION: 'default false' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 'n'.
+Compiling .pio\build\esp32dev-idf\libeed\AsyncUDP\AsyncUDP.cpp.o
+Archiving .pio\build\esp32dev-idf\liba9a\libWiFi.a
+NOTE: D:/PlatformIO/packages/framework-espidf/components/bt/host/bluedroid/Kconfig.in:75: Choice symbol BT_ENC_KEY_SIZE_CTRL_STD (member of BT_ENC_KEY_SIZE_CTRL_ENABLED choice) is defined with a warning, which has no effect for choice symbols.
+NOTE: D:/PlatformIO/packages/framework-espidf/components/bt/host/bluedroid/Kconfig.in:81: Choice symbol BT_ENC_KEY_SIZE_CTRL_VSC (member of BT_ENC_KEY_SIZE_CTRL_ENABLED choice) is defined with a warning, which has no effect for choice symbols.
+NOTE: D:/PlatformIO/packages/framework-espidf/components/bt/host/bluedroid/Kconfig.in:88: Choice symbol BT_ENC_KEY_SIZE_CTRL_NONE (member of BT_ENC_KEY_SIZE_CTRL_ENABLED choice) is defined with a warning, which has no effect for choice symbols.
+Default value for AUTOSTART_ARDUINO in sdkconfig is y but it is n according to Kconfig.
+Using default value from sdkconfig (y).
+Compiling .pio\build\esp32dev-idf\liba9e\DNSServer\DNSServer.cpp.o
+Compiling .pio\build\esp32dev-idf\libb39\ESPmDNS\ESPmDNS.cpp.o
+Compiling .pio\build\esp32dev-idf\libc05\Hash\HMACBuilder.cpp.o
+Compiling .pio\build\esp32dev-idf\libc05\Hash\PBKDF2_HMACBuilder.cpp.o
+Compiling .pio\build\esp32dev-idf\libc05\Hash\SHA1Builder.cpp.o
+Archiving .pio\build\esp32dev-idf\lib35a\libNetworkClientSecure.a
+Compiling .pio\build\esp32dev-idf\libc05\Hash\SHA2Builder.cpp.o
+Compiling .pio\build\esp32dev-idf\libc05\Hash\SHA3Builder.cpp.o
+.pio/libdeps/esp32dev-idf/WebSockets/src/WebSocketsServer.cpp: In member function 'void WebSocketsServer::handleNewClients()':
+.pio/libdeps/esp32dev-idf/WebSockets/src/WebSocketsServer.cpp:649:95: warning: 'NetworkClient NetworkServer::available()' is deprecated: Renamed to accept(). [-Wdeprecated-declarations]
+  649 |         WEBSOCKETS_NETWORK_CLASS * tcpClient = new WEBSOCKETS_NETWORK_CLASS(_server->available());
+      |                                                                             ~~~~~~~~~~~~~~~~~~^~
+In file included from D:/PlatformIO/packages/framework-arduinoespressif32/libraries/Network/src/Network.h:13,
+                 from D:/PlatformIO/packages/framework-arduinoespressif32/libraries/WiFi/src/WiFiGeneric.h:44,
+                 from D:/PlatformIO/packages/framework-arduinoespressif32/libraries/WiFi/src/WiFiSTA.h:30,
+                 from D:/PlatformIO/packages/framework-arduinoespressif32/libraries/WiFi/src/WiFi.h:34,
+                 from .pio/libdeps/esp32dev-idf/WebSockets/src/WebSockets.h:205,
+                 from .pio/libdeps/esp32dev-idf/WebSockets/src/WebSocketsServer.cpp:25:
+D:/PlatformIO/packages/framework-arduinoespressif32/libraries/Network/src/NetworkServer.h:53:17: note: declared here
+   53 |   NetworkClient available() __attribute__((deprecated("Renamed to accept().")));
+      |                 ^~~~~~~~~
+Compiling .pio\build\esp32dev-idf\lib101\Update\HttpsOTAUpdate.cpp.o
+Archiving .pio\build\esp32dev-idf\lib671\libWebSockets.a
+Compiling .pio\build\esp32dev-idf\lib101\Update\Updater.cpp.o
+Compiling .pio\build\esp32dev-idf\lib101\Update\UpdaterSHA256.cpp.o
+Compiling .pio\build\esp32dev-idf\lib101\Update\UpdaterSHA512.cpp.o
+Archiving .pio\build\esp32dev-idf\libeed\libAsyncUDP.a
+Compiling .pio\build\esp32dev-idf\lib101\Update\Updater_Signing.cpp.o
+Archiving .pio\build\esp32dev-idf\libb39\libESPmDNS.a
+Compiling .pio\build\esp32dev-idf\libebe\FS\FS.cpp.o
+Archiving .pio\build\esp32dev-idf\libc05\libHash.a
+Compiling .pio\build\esp32dev-idf\libebe\FS\vfs_api.cpp.o
+Compiling .pio\build\esp32dev-idf\libf37\WebServer\Parsing.cpp.o
+Compiling .pio\build\esp32dev-idf\libf37\WebServer\WebServer.cpp.o
+Compiling .pio\build\esp32dev-idf\libf37\WebServer\detail\mimetable.cpp.o
+Compiling .pio\build\esp32dev-idf\libf37\WebServer\middleware\AuthenticationMiddleware.cpp.o
+Compiling .pio\build\esp32dev-idf\libf37\WebServer\middleware\CorsMiddleware.cpp.o
+Compiling .pio\build\esp32dev-idf\libf37\WebServer\middleware\LoggingMiddleware.cpp.o
+Archiving .pio\build\esp32dev-idf\liba9e\libDNSServer.a
+Compiling .pio\build\esp32dev-idf\libf37\WebServer\middleware\MiddlewareChain.cpp.o
+Compiling .pio\build\esp32dev-idf\lib727\WiFiManager\WiFiManager.cpp.o
+Compiling .pio\build\esp32dev-idf\libdc3\Preferences\Preferences.cpp.o
+Compiling .pio\build\esp32dev-idf\lib5f0\LittleFS\LittleFS.cpp.o
+Archiving .pio\build\esp32dev-idf\lib101\libUpdate.a
+Archiving .pio\build\esp32dev-idf\libebe\libFS.a
+Archiving .pio\build\esp32dev-idf\libdc3\libPreferences.a
+Archiving .pio\build\esp32dev-idf\libf37\libWebServer.a
+Archiving .pio\build\esp32dev-idf\lib5f0\libLittleFS.a
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp: In instantiation of 'void WiFiManager::DEBUG_WM(wm_debuglevel_t, Generic, Genericb) [with Generic = const __FlashStringHelper*; Genericb = unsigned int]':
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:150:13:   required from here
+  150 |     DEBUG_WM(WM_DEBUG_DEV,F("allocating params bytes:"),_max_params * sizeof(WiFiManagerParameter*));
+      |     ~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3368:38: warning: format '%d' expects argument of type 'int', but argument 3 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+ 3368 |     _debugPort.printf("[MEM] free: %5d | max: %5d | frag: %3d%% \n", free, max, frag);
+      |                                    ~~^                               ~~~~
+      |                                      |                               |
+      |                                      int                             uint32_t {aka long unsigned int}
+      |                                    %5ld
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp: In instantiation of 'void WiFiManager::DEBUG_WM(wm_debuglevel_t, Generic, Genericb) [with Generic = const __FlashStringHelper*; Genericb = int]':
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:159:13:   required from here
+  159 |     DEBUG_WM(WM_DEBUG_DEV,F("Updated _max_params:"),_max_params);
+      |     ~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3368:38: warning: format '%d' expects argument of type 'int', but argument 3 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+ 3368 |     _debugPort.printf("[MEM] free: %5d | max: %5d | frag: %3d%% \n", free, max, frag);
+      |                                    ~~^                               ~~~~
+      |                                      |                               |
+      |                                      int                             uint32_t {aka long unsigned int}
+      |                                    %5ld
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp: In instantiation of 'void WiFiManager::DEBUG_WM(wm_debuglevel_t, Generic, Genericb) [with Generic = const __FlashStringHelper*; Genericb = const char*]':
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:182:11:   required from here
+  182 |   DEBUG_WM(WM_DEBUG_VERBOSE,F("Added Parameter:"),p->getID());
+      |   ~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3368:38: warning: format '%d' expects argument of type 'int', but argument 3 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+ 3368 |     _debugPort.printf("[MEM] free: %5d | max: %5d | frag: %3d%% \n", free, max, frag);
+      |                                    ~~^                               ~~~~
+      |                                      |                               |
+      |                                      int                             uint32_t {aka long unsigned int}
+      |                                    %5ld
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp: In instantiation of 'void WiFiManager::DEBUG_WM(wm_debuglevel_t, Generic, Genericb) [with Generic = const __FlashStringHelper*; Genericb = StringSumHelper]':
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:354:15:   required from here
+  354 |       DEBUG_WM(WM_DEBUG_VERBOSE,F("Connected in"),(String)((millis()-_startconn)) + " ms");
+      |       ~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3368:38: warning: format '%d' expects argument of type 'int', but argument 3 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+ 3368 |     _debugPort.printf("[MEM] free: %5d | max: %5d | frag: %3d%% \n", free, max, frag);
+      |                                    ~~^                               ~~~~
+      |                                      |                               |
+      |                                      int                             uint32_t {aka long unsigned int}
+      |                                    %5ld
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp: In instantiation of 'void WiFiManager::DEBUG_WM(wm_debuglevel_t, Generic, Genericb) [with Generic = const __FlashStringHelper*; Genericb = String]':
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:362:19:   required from here
+  362 |           DEBUG_WM(WM_DEBUG_DEV,F("hostname: STA: "),getWiFiHostname());
+      |           ~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3368:38: warning: format '%d' expects argument of type 'int', but argument 3 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+ 3368 |     _debugPort.printf("[MEM] free: %5d | max: %5d | frag: %3d%% \n", free, max, frag);
+      |                                    ~~^                               ~~~~
+      |                                      |                               |
+      |                                      int                             uint32_t {aka long unsigned int}
+      |                                    %5ld
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp: In instantiation of 'void WiFiManager::DEBUG_WM(wm_debuglevel_t, Generic, Genericb) [with Generic = const __FlashStringHelper*; Genericb = long int]':
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:502:13:   required from here
+  502 |     DEBUG_WM(WM_DEBUG_VERBOSE,F("Starting AP on channel:"),channel);
+      |     ~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3368:38: warning: format '%d' expects argument of type 'int', but argument 3 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+ 3368 |     _debugPort.printf("[MEM] free: %5d | max: %5d | frag: %3d%% \n", free, max, frag);
+      |                                    ~~^                               ~~~~
+      |                                      |                               |
+      |                                      int                             uint32_t {aka long unsigned int}
+      |                                    %5ld
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp: In instantiation of 'void WiFiManager::DEBUG_WM(wm_debuglevel_t, Generic, Genericb) [with Generic = const __FlashStringHelper*; Genericb = short unsigned int]':
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:626:13:   required from here
+  626 |     DEBUG_WM(WM_DEBUG_VERBOSE,F("http server started with custom port: "),_httpPort); // @todo not showing ip
+      |     ~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3368:38: warning: format '%d' expects argument of type 'int', but argument 3 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+ 3368 |     _debugPort.printf("[MEM] free: %5d | max: %5d | frag: %3d%% \n", free, max, frag);
+      |                                    ~~^                               ~~~~
+      |                                      |                               |
+      |                                      int                             uint32_t {aka long unsigned int}
+      |                                    %5ld
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp: In instantiation of 'void WiFiManager::DEBUG_WM(wm_debuglevel_t, Generic, Genericb) [with Generic = const __FlashStringHelper*; Genericb = IPAddress]':
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:674:11:   required from here
+  674 |   DEBUG_WM(WM_DEBUG_DEV,F("dns server started with ip: "),WiFi.softAPIP()); // @todo not showing ip
+      |   ~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3368:38: warning: format '%d' expects argument of type 'int', but argument 3 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+ 3368 |     _debugPort.printf("[MEM] free: %5d | max: %5d | frag: %3d%% \n", free, max, frag);
+      |                                    ~~^                               ~~~~
+      |                                      |                               |
+      |                                      int                             uint32_t {aka long unsigned int}
+      |                                    %5ld
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp: In instantiation of 'void WiFiManager::DEBUG_WM(wm_debuglevel_t, Generic, Genericb) [with Generic = long unsigned int; Genericb = const __FlashStringHelper*]':
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:1220:35:   required from here
+ 1220 |   if(_connectTimeout > 0) DEBUG_WM(WM_DEBUG_DEV,_connectTimeout,F("ms connectTimeout set"));
+      |                           ~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3368:38: warning: format '%d' expects argument of type 'int', but argument 3 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+ 3368 |     _debugPort.printf("[MEM] free: %5d | max: %5d | frag: %3d%% \n", free, max, frag);
+      |                                    ~~^                               ~~~~
+      |                                      |                               |
+      |                                      int                             uint32_t {aka long unsigned int}
+      |                                    %5ld
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp: In instantiation of 'void WiFiManager::DEBUG_WM(wm_debuglevel_t, Generic, Genericb) [with Generic = StringSumHelper; Genericb = String]':
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:1958:15:   required from here
+ 1958 |       DEBUG_WM(WM_DEBUG_VERBOSE,(String)_params[i]->getID() + ":",value);
+      |       ~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3368:38: warning: format '%d' expects argument of type 'int', but argument 3 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+ 3368 |     _debugPort.printf("[MEM] free: %5d | max: %5d | frag: %3d%% \n", free, max, frag);
+      |                                    ~~^                               ~~~~
+      |                                      |                               |
+      |                                      int                             uint32_t {aka long unsigned int}
+      |                                    %5ld
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp: In instantiation of 'void WiFiManager::DEBUG_WM(wm_debuglevel_t, Generic, Genericb) [with Generic = const char*; Genericb = String]':
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3502:13:   required from here
+ 3502 |     DEBUG_WM(WM_DEBUG_DEV,"ap pass",_apPassword);
+      |     ~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3368:38: warning: format '%d' expects argument of type 'int', but argument 3 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+ 3368 |     _debugPort.printf("[MEM] free: %5d | max: %5d | frag: %3d%% \n", free, max, frag);
+      |                                    ~~^                               ~~~~
+      |                                      |                               |
+      |                                      int                             uint32_t {aka long unsigned int}
+      |                                    %5ld
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp: In instantiation of 'void WiFiManager::DEBUG_WM(wm_debuglevel_t, Generic, Genericb) [with Generic = const __FlashStringHelper*; Genericb = unsigned char]':
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3830:15:   required from here
+ 3830 |       DEBUG_WM(WM_DEBUG_VERBOSE,F("[EVENT] WIFI_REASON: "),info.wifi_sta_disconnected.reason);
+      |       ~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3368:38: warning: format '%d' expects argument of type 'int', but argument 3 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+ 3368 |     _debugPort.printf("[MEM] free: %5d | max: %5d | frag: %3d%% \n", free, max, frag);
+      |                                    ~~^                               ~~~~
+      |                                      |                               |
+      |                                      int                             uint32_t {aka long unsigned int}
+      |                                    %5ld
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp: In instantiation of 'void WiFiManager::DEBUG_WM(wm_debuglevel_t, Generic, Genericb) [with Generic = const char*; Genericb = const char*]':
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3932:13:   required from here
+ 3932 |     DEBUG_WM(WM_DEBUG_VERBOSE,"[OTA] Update file: ", upload.filename.c_str());
+      |     ~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3368:38: warning: format '%d' expects argument of type 'int', but argument 3 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+ 3368 |     _debugPort.printf("[MEM] free: %5d | max: %5d | frag: %3d%% \n", free, max, frag);
+      |                                    ~~^                               ~~~~
+      |                                      |                               |
+      |                                      int                             uint32_t {aka long unsigned int}
+      |                                    %5ld
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp: In instantiation of 'void WiFiManager::DEBUG_WM(wm_debuglevel_t, Generic, Genericb) [with Generic = IPAddress; Genericb = const char*]':
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3331:11:   required from 'void WiFiManager::DEBUG_WM(Generic) [with Generic = IPAddress]'
+ 3331 |   DEBUG_WM(WM_DEBUG_NOTIFY,text,"");
+      |   ~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:898:21:   required from here
+  898 |             DEBUG_WM(WiFi.localIP());
+      |             ~~~~~~~~^~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3368:38: warning: format '%d' expects argument of type 'int', but argument 3 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+ 3368 |     _debugPort.printf("[MEM] free: %5d | max: %5d | frag: %3d%% \n", free, max, frag);
+      |                                    ~~^                               ~~~~
+      |                                      |                               |
+      |                                      int                             uint32_t {aka long unsigned int}
+      |                                    %5ld
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp: In instantiation of 'void WiFiManager::DEBUG_WM(wm_debuglevel_t, Generic, Genericb) [with Generic = int; Genericb = const __FlashStringHelper*]':
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3341:11:   required from 'void WiFiManager::DEBUG_WM(Generic, Genericb) [with Generic = int; Genericb = const __FlashStringHelper*]'
+ 3341 |   DEBUG_WM(WM_DEBUG_NOTIFY,text,textb);
+      |   ~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:1571:15:   required from here
+ 1571 |       DEBUG_WM(n,F("networks found"));
+      |       ~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3368:38: warning: format '%d' expects argument of type 'int', but argument 3 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+ 3368 |     _debugPort.printf("[MEM] free: %5d | max: %5d | frag: %3d%% \n", free, max, frag);
+      |                                    ~~^                               ~~~~
+      |                                      |                               |
+      |                                      int                             uint32_t {aka long unsigned int}
+      |                                    %5ld
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp: In instantiation of 'void WiFiManager::DEBUG_WM(wm_debuglevel_t, Generic, Genericb) [with Generic = String; Genericb = const char*]':
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3336:36:   required from 'void WiFiManager::DEBUG_WM(wm_debuglevel_t, Generic) [with Generic = String]'
+ 3336 |   if(_debugLevel >= level) DEBUG_WM(level,text,"");
+      |                            ~~~~~~~~^~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:1659:19:   required from here
+ 1659 |           DEBUG_WM(WM_DEBUG_DEV,item);
+      |           ~~~~~~~~^~~~~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3368:38: warning: format '%d' expects argument of type 'int', but argument 3 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+ 3368 |     _debugPort.printf("[MEM] free: %5d | max: %5d | frag: %3d%% \n", free, max, frag);
+      |                                    ~~^                               ~~~~
+      |                                      |                               |
+      |                                      int                             uint32_t {aka long unsigned int}
+      |                                    %5ld
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp: In instantiation of 'void WiFiManager::DEBUG_WM(wm_debuglevel_t, Generic, Genericb) [with Generic = StringSumHelper; Genericb = const char*]':
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3336:36:   required from 'void WiFiManager::DEBUG_WM(wm_debuglevel_t, Generic) [with Generic = StringSumHelper]'
+ 3336 |   if(_debugLevel >= level) DEBUG_WM(level,text,"");
+      |                            ~~~~~~~~^~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:2431:11:   required from here
+ 2431 |   DEBUG_WM(WM_DEBUG_DEV,"-> " + server->hostHeader());
+      |   ~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3368:38: warning: format '%d' expects argument of type 'int', but argument 3 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+ 3368 |     _debugPort.printf("[MEM] free: %5d | max: %5d | frag: %3d%% \n", free, max, frag);
+      |                                    ~~^                               ~~~~
+      |                                      |                               |
+      |                                      int                             uint32_t {aka long unsigned int}
+      |                                    %5ld
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp: In instantiation of 'void WiFiManager::DEBUG_WM(wm_debuglevel_t, Generic, Genericb) [with Generic = __FlashStringHelper*; Genericb = StringSumHelper]':
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3341:11:   required from 'void WiFiManager::DEBUG_WM(Generic, Genericb) [with Generic = __FlashStringHelper*; Genericb = StringSumHelper]'
+ 3341 |   DEBUG_WM(WM_DEBUG_NOTIFY,text,textb);
+      |   ~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:2731:55:   required from here
+ 2731 |   if(_debug && _debugLevel >= WM_DEBUG_NOTIFY)DEBUG_WM((__FlashStringHelper *)WM_VERSION_STR," D:"+String(_debugLevel));
+      |                                               ~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3368:38: warning: format '%d' expects argument of type 'int', but argument 3 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+ 3368 |     _debugPort.printf("[MEM] free: %5d | max: %5d | frag: %3d%% \n", free, max, frag);
+      |                                    ~~^                               ~~~~
+      |                                      |                               |
+      |                                      int                             uint32_t {aka long unsigned int}
+      |                                    %5ld
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp: In instantiation of 'void WiFiManager::DEBUG_WM(wm_debuglevel_t, Generic, Genericb) [with Generic = const __FlashStringHelper*; Genericb = char*]':
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3341:11:   required from 'void WiFiManager::DEBUG_WM(Generic, Genericb) [with Generic = const __FlashStringHelper*; Genericb = char*]'
+ 3341 |   DEBUG_WM(WM_DEBUG_NOTIFY,text,textb);
+      |   ~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3407:13:   required from here
+ 3407 |     DEBUG_WM(F("ssid:            "),(char *) config.ssid);
+      |     ~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3368:38: warning: format '%d' expects argument of type 'int', but argument 3 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+ 3368 |     _debugPort.printf("[MEM] free: %5d | max: %5d | frag: %3d%% \n", free, max, frag);
+      |                                    ~~^                               ~~~~
+      |                                      |                               |
+      |                                      int                             uint32_t {aka long unsigned int}
+      |                                    %5ld
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp: In instantiation of 'void WiFiManager::DEBUG_WM(wm_debuglevel_t, Generic, Genericb) [with Generic = const __FlashStringHelper*; Genericb = wifi_auth_mode_t]':
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3341:11:   required from 'void WiFiManager::DEBUG_WM(Generic, Genericb) [with Generic = const __FlashStringHelper*; Genericb = wifi_auth_mode_t]'
+ 3341 |   DEBUG_WM(WM_DEBUG_NOTIFY,text,textb);
+      |   ~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3411:13:   required from here
+ 3411 |     DEBUG_WM(F("authmode:        "),config.authmode);
+      |     ~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3368:38: warning: format '%d' expects argument of type 'int', but argument 3 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+ 3368 |     _debugPort.printf("[MEM] free: %5d | max: %5d | frag: %3d%% \n", free, max, frag);
+      |                                    ~~^                               ~~~~
+      |                                      |                               |
+      |                                      int                             uint32_t {aka long unsigned int}
+      |                                    %5ld
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp: In instantiation of 'void WiFiManager::DEBUG_WM(wm_debuglevel_t, Generic, Genericb) [with Generic = const __FlashStringHelper*; Genericb = long unsigned int]':
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3341:11:   required from 'void WiFiManager::DEBUG_WM(Generic, Genericb) [with Generic = const __FlashStringHelper*; Genericb = long unsigned int]'
+ 3341 |   DEBUG_WM(WM_DEBUG_NOTIFY,text,textb);
+      |   ~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3443:13:   required from here
+ 3443 |     DEBUG_WM(F("[SYS] Free heap:       "), ESP.getFreeHeap());
+      |     ~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.pio/libdeps/esp32dev-idf/WiFiManager/WiFiManager.cpp:3368:38: warning: format '%d' expects argument of type 'int', but argument 3 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+ 3368 |     _debugPort.printf("[MEM] free: %5d | max: %5d | frag: %3d%% \n", free, max, frag);
+      |                                    ~~^                               ~~~~
+      |                                      |                               |
+      |                                      int                             uint32_t {aka long unsigned int}
+      |                                    %5ld
+Archiving .pio\build\esp32dev-idf\lib727\libWiFiManager.a
+Linking .pio\build\esp32dev-idf\firmware.elf
+Retrieving maximum program size .pio\build\esp32dev-idf\firmware.elf
+Checking size .pio\build\esp32dev-idf\firmware.elf
+Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
+RAM:   [=         ]  13.2% (used 43132 bytes from 327680 bytes)
+Flash: [========= ]  94.8% (used 1242393 bytes from 1310720 bytes)
+Building .pio\build\esp32dev-idf\firmware.bin
+esptool v5.4.0
+Creating ESP32 image...
+Merged 3 ELF sections.
+Successfully created ESP32 image.
+======================== [SUCCESS] Took 421.40 seconds ========================
+
+Environment    Status    Duration
+-------------  --------  ------------
+esp32dev-idf   SUCCESS   00:07:01.398
+========================= 1 succeeded in 00:07:01.398 =========================

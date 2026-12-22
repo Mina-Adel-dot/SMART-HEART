@@ -22,8 +22,9 @@ This protocol delivers owner-managed device preferences independently of firmwar
 
 ## Schema v1
 
-The configuration document has exactly three top-level sections:
+The configuration document has `schemaVersion: 1` and exactly three configuration sections (four top-level keys total):
 
+- `schemaVersion`: integer constant `1`.
 - `lighting`: mode, named preset, RGB color, brightness, effect, and effect period.
 - `ambient`: enabled state and quiet-hours enabled/start/end.
 - `privacy`: whether a local Privacy PIN is enabled and whether secret-message previews are hidden.

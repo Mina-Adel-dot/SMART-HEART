@@ -93,7 +93,7 @@ int main() {
     const ui::TouchCalibration calibration{
         100, 1100, 200, 1000, ui::DisplayRotation::Deg0
     };
-    const ui::RawTouchPoint quickActionsNavigation{413, 903};
+    const ui::RawTouchPoint quickActionsNavigation{600, 903};
     session.updateTouch(false, quickActionsNavigation, calibration, 50);
     session.updateTouch(false, quickActionsNavigation, calibration, 80);
     session.updateTouch(true, quickActionsNavigation, calibration, 90);

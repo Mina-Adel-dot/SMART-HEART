@@ -1,0 +1,79 @@
+{
+  "auditTimestamp": "2026-12-22T00:51:00+02:00",
+  "repository": "D:\\SMART-HEART\\connected-memory",
+  "branch": "main",
+  "headCommit": "5d861a1",
+  "overallStatus": "PASS WITH BLOCKERS",
+  "preExistingChangesPreserved": true,
+  "deploymentOrFlashOccurred": false,
+  "credentialRotationOccurred": false,
+  "secretsExposed": false,
+  "toolchain": {
+    "os": "Windows",
+    "shell": "PowerShell 5.1",
+    "git": "2.55.0.windows.5",
+    "node": "v24.21.0",
+    "npm": "11.19.0",
+    "python": "3.13.2",
+    "platformio": "6.2.0",
+    "wrangler": "4.171.1",
+    "msvc": "19.44.35226.0"
+  },
+  "envPresence": {
+    "DEVICE_TOKEN": "MISSING",
+    "CLOUDFLARE_API_TOKEN": "MISSING",
+    "CLOUDFLARE_ACCOUNT_ID": "MISSING",
+    "OWNER_TOKEN": "MISSING",
+    "SMART_HEART_ENV": "MISSING"
+  },
+  "counts": {
+    "checksPassed": 11,
+    "checksFailed": 0,
+    "checksBlocked": 2,
+    "cloudWorkerTestsPassed": 45,
+    "cloudWorkerTestsFailed": 0,
+    "firmwareNativeTestsPassed": 23,
+    "firmwareNativeTestsFailed": 0,
+    "protocolSchemasValidated": 5
+  },
+  "checks": [
+    { "component": "protocol", "command": "python scripts/validate_protocol.py", "status": "PASS", "exitCode": 0, "count": 5 },
+    { "component": "cloud-worker", "command": "npm.cmd run typecheck", "status": "PASS", "exitCode": 0 },
+    { "component": "cloud-worker", "command": "npm.cmd test", "status": "PASS", "exitCode": 0, "count": 45 },
+    { "component": "cloud-worker", "command": "npx.cmd wrangler deploy --dry-run", "status": "PASS", "exitCode": 0 },
+    { "component": "web-dashboard", "command": "node --check web-app/public/app.js", "status": "PASS", "exitCode": 0 },
+    { "component": "web-dashboard", "command": "static HTML/CSS/JS integrity audit", "status": "PASS", "exitCode": 0 },
+    { "component": "mock-device", "command": "npm.cmd ls --depth=0 && node --check src/device.js", "status": "PASS", "exitCode": 0 },
+    { "component": "mock-device", "command": "live Worker E2E", "status": "BLOCKED", "reason": "No local .dev.vars, placeholder D1 database_id, and missing DEVICE_TOKEN" },
+    { "component": "firmware-native", "command": "CMake VS 2022 Debug + CTest (full checkpoint)", "status": "PASS", "exitCode": 0, "count": 23 },
+    { "component": "firmware-pio", "command": "pio run -d firmware -e esp32dev", "status": "PASS", "exitCode": 0, "ramBytes": 28460, "ramLimit": 327680, "flashBytes": 668916, "flashLimit": 1310720 },
+    { "component": "firmware-pio", "command": "pio run -d firmware -e esp32dev-idf (post-fix)", "status": "PASS", "exitCode": 0, "ramBytes": 20516, "ramLimit": 327680, "flashBytes": 624709, "flashLimit": 1048576 },
+    { "component": "git", "command": "git diff --check", "status": "PASS", "exitCode": 0 },
+    { "component": "hardware", "command": "ESP32-2432S024R HW-950 CYD physical tests", "status": "BLOCKED", "reason": "Hardware not available" }
+  ],
+  "defects": [
+    { "id": "DEF-001", "severity": "Critical", "area": "firmware<->cloud command.config", "status": "FIXED" },
+    { "id": "DEF-002", "severity": "Medium", "area": "docs/protocol/DEVICE-QUICK-ACTIONS-V1.md", "status": "FIXED" },
+    { "id": "DEF-003", "severity": "Medium", "area": "docs/protocol/DEVICE-CONFIGURATION-V1.md", "status": "FIXED" },
+    { "id": "DEF-004", "severity": "Medium", "area": "firmware/src/CMakeLists.txt vs dual_slot_archive_storage.cpp", "status": "OPEN" },
+    { "id": "DEF-005", "severity": "Medium", "area": "archive_codec 180KB vs storage 64KB cap", "status": "OPEN" },
+    { "id": "DEF-006", "severity": "Medium", "area": "cloud createMessage JSON-escaped frame size vs 8192B cap", "status": "OPEN" },
+    { "id": "DEF-007", "severity": "Medium", "area": "main.cpp runtime config apply", "status": "OPEN" },
+    { "id": "DEF-008", "severity": "Low", "area": "simulator/mock-device command.config & accept validation", "status": "OPEN" },
+    { "id": "DEF-009", "severity": "Low", "area": "pulse.schema.json vs device-config.ts units", "status": "OPEN" },
+    { "id": "DEF-010", "severity": "Low", "area": "web-app selectDevice, capsule-form, last_seen_at", "status": "OPEN" },
+    { "id": "DEF-011", "severity": "Low", "area": "platformio.ini pinning, partition size report, CI parity", "status": "OPEN" },
+    { "id": "DEF-012", "severity": "Info", "area": "historical SMART_HEART_Project_Spec.md.txt conflict", "status": "RECORDED" }
+  ],
+  "filesChangedByAudit": [
+    "firmware/src/device_protocol_dispatcher.cpp",
+    "firmware/tests/device_protocol_dispatcher_test.cpp",
+    "docs/protocol/DEVICE-CONFIGURATION-V1.md",
+    "docs/protocol/DEVICE-QUICK-ACTIONS-V1.md",
+    "cloud/worker/test/contract.test.ts"
+  ],
+  "reportPaths": [
+    "reports/compatibility-audit/2026-12-22T00-51-00_compatibility-audit.md",
+    "reports/compatibility-audit/2026-12-22T00-51-00_compatibility-audit.json"
+  ]
+}

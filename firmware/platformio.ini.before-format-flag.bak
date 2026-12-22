@@ -1,0 +1,29 @@
+; SMART HEART firmware PlatformIO project
+; ESP32-2432S024R CYD uses a standard ESP32-WROOM-32 class target.
+; Keep this generic until the exact board revision and exposed pins are verified.
+
+[env:esp32dev]
+platform = espressif32
+board = esp32dev
+framework = arduino
+monitor_speed = 115200
+upload_speed = 460800
+lib_deps =
+    links2004/WebSockets@2.4.1
+    tzapu/WiFiManager@2.0.17
+
+; Hardware-specific display, touch, SD, and RGB libraries are intentionally
+; not added until the exact CYD revision and pinout are confirmed.
+
+; Native ESP-IDF build with Arduino as a component.
+[env:esp32dev-idf]
+platform = espressif32 @ 9.0.0
+board = esp32dev
+framework = arduino, espidf
+monitor_speed = 115200
+upload_speed = 460800
+lib_deps =
+    links2004/WebSockets@2.4.1
+    tzapu/WiFiManager@2.0.17
+build_flags =
+    -Wno-error=missing-field-initializers

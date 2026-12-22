@@ -1,0 +1,1 @@
+/usr/bin/c++ -g CMakeFiles/touch_navigation_controller_test.dir/touch_navigation_controller_test.cpp.o CMakeFiles/touch_navigation_controller_test.dir/mnt/d/SMART-HEART/connected-memory/firmware/src/device_ui.cpp.o CMakeFiles/touch_navigation_controller_test.dir/mnt/d/SMART-HEART/connected-memory/firmware/src/touch_navigation_controller.cpp.o -o touch_navigation_controller_test 

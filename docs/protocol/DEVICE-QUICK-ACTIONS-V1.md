@@ -111,7 +111,7 @@ Connected owner-role WebSocket clients receive:
 }
 ```
 
-The same message is persisted in the DeviceRoom message history and is recoverable through the authenticated `GET /api/devices/{deviceId}/messages` endpoint after dashboard reconnect.
+The same message is persisted in the DeviceRoom message history and is recoverable through the authenticated owner endpoint `GET /api/v1/devices/{deviceId}/messages` after dashboard reconnect.
 
 ## Error behavior
 

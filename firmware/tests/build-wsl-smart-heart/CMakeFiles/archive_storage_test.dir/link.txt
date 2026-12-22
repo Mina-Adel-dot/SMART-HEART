@@ -1,0 +1,1 @@
+/usr/bin/c++ -g CMakeFiles/archive_storage_test.dir/archive_storage_test.cpp.o -o archive_storage_test 

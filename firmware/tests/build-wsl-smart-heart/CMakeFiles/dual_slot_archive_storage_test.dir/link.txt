@@ -1,0 +1,1 @@
+/usr/bin/c++ -g CMakeFiles/dual_slot_archive_storage_test.dir/dual_slot_archive_storage_test.cpp.o CMakeFiles/dual_slot_archive_storage_test.dir/mnt/d/SMART-HEART/connected-memory/firmware/src/dual_slot_archive_storage.cpp.o -o dual_slot_archive_storage_test 

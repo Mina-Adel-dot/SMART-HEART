@@ -1,0 +1,1 @@
+/usr/bin/c++ -g CMakeFiles/device_ui_renderer_test.dir/device_ui_renderer_test.cpp.o CMakeFiles/device_ui_renderer_test.dir/mnt/d/SMART-HEART/connected-memory/firmware/src/device_ui.cpp.o CMakeFiles/device_ui_renderer_test.dir/mnt/d/SMART-HEART/connected-memory/firmware/src/device_ui_renderer.cpp.o -o device_ui_renderer_test 

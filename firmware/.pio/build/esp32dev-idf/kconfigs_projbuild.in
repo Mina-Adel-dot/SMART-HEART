@@ -1,0 +1,8 @@
+source "D:/PlatformIO/packages/framework-espidf/components/app_update/Kconfig.projbuild"
+source "D:/PlatformIO/packages/framework-espidf/components/bootloader/Kconfig.projbuild"
+source "D:/PlatformIO/packages/framework-espidf/components/esp_app_format/Kconfig.projbuild"
+source "D:/PlatformIO/packages/framework-espidf/components/esp_rom/Kconfig.projbuild"
+source "D:/PlatformIO/packages/framework-espidf/components/esptool_py/Kconfig.projbuild"
+source "D:/PlatformIO/packages/framework-espidf/components/partition_table/Kconfig.projbuild"
+source "D:/PlatformIO/packages/framework-arduinoespressif32/Kconfig.projbuild"
+source "D:/SMART-HEART/connected-memory/firmware/managed_components/espressif__esp_rainmaker/Kconfig.projbuild"

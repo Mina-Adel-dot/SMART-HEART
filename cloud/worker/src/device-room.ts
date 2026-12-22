@@ -1,3 +1,8 @@
+import {
+  validateDeviceConfiguration,
+  type DeviceConfiguration,
+} from "./device-config";
+
 interface MessageCommand {
   schemaVersion: 1;
   eventId: string;
@@ -35,6 +40,10 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3
 const QUICK_ACTION_CATALOG_VERSION = 1;
 const MAX_WEBSOCKET_FRAME_BYTES = 8_192;
 const MAX_MESSAGE_REQUEST_BYTES = 16_384;
+const MAX_MESSAGE_CONTENT_CODE_POINTS = 2_000;
+const MAX_MESSAGE_SENDER_CODE_POINTS = 80;
+const CONFIG_COMMAND_KEYS = ["schemaVersion", "version", "updatedAt", "config"];
+const TEXT_ENCODER = new TextEncoder();
 const MESSAGE_REACTIONS = new Set(["heart", "love", "hug", "kiss", "sparkles"]);
 const QUICK_ACTIONS = {
   thinking_of_you: "I'm thinking of you ❤️",
@@ -99,16 +108,86 @@ function isCanonicalIsoTimestamp(value: unknown): value is string {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString() === value;
 }
 
+type PreparedDeviceFrame =
+  | { ok: true; serialized: string; byteLength: number }
+  | { ok: false; reason: "oversized"; byteLength: number }
+  | { ok: false; reason: "serialization_failed" };
+
+function prepareDeviceFrame(frame: unknown): PreparedDeviceFrame {
+  let serialized: string;
+  try {
+    serialized = JSON.stringify(frame);
+  } catch {
+    return { ok: false, reason: "serialization_failed" };
+  }
+  if (typeof serialized !== "string") {
+    return { ok: false, reason: "serialization_failed" };
+  }
+  const byteLength = TEXT_ENCODER.encode(serialized).byteLength;
+  if (byteLength > MAX_WEBSOCKET_FRAME_BYTES) {
+    return { ok: false, reason: "oversized", byteLength };
+  }
+  return { ok: true, serialized, byteLength };
+}
+
+function hasExactKeys(value: Record<string, unknown>, expected: string[]): boolean {
+  return Object.keys(value).length === expected.length &&
+    expected.every((key) => Object.prototype.hasOwnProperty.call(value, key));
+}
+
+function hasLoneSurrogate(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = value.charCodeAt(index + 1);
+      if (next < 0xdc00 || next > 0xdfff) return true;
+      index += 1;
+    } else if (code >= 0xdc00 && code <= 0xdfff) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function countCodePoints(value: string): number {
+  let count = 0;
+  for (const _char of value) {
+    count += 1;
+  }
+  return count;
+}
+
+function toMessageCommand(row: StoredMessage, deliveryOverride?: "pending"): MessageCommand {
+  return {
+    schemaVersion: 1,
+    eventId: row.eventId,
+    deviceId: row.deviceId,
+    messageId: row.messageId,
+    createdAt: row.createdAt,
+    sender: row.sender ?? undefined,
+    content: row.content,
+    delivery: deliveryOverride ?? row.delivery,
+  };
+}
+
 function isMessageInput(value: unknown): value is { content: string; sender?: string } {
-  if (!value || typeof value !== "object") return false;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const candidate = value as Record<string, unknown>;
-  return (
-    typeof candidate.content === "string" &&
-    candidate.content.trim().length > 0 &&
-    candidate.content.length <= 2000 &&
-    (candidate.sender === undefined ||
-      (typeof candidate.sender === "string" && candidate.sender.length <= 80))
-  );
+  if (typeof candidate.content !== "string" || hasLoneSurrogate(candidate.content)) {
+    return false;
+  }
+  if (candidate.content.trim().length === 0 ||
+      countCodePoints(candidate.content) > MAX_MESSAGE_CONTENT_CODE_POINTS) {
+    return false;
+  }
+  if (candidate.sender !== undefined) {
+    if (typeof candidate.sender !== "string" ||
+        hasLoneSurrogate(candidate.sender) ||
+        countCodePoints(candidate.sender) > MAX_MESSAGE_SENDER_CODE_POINTS) {
+      return false;
+    }
+  }
+  return true;
 }
 
 export class DeviceRoom {
@@ -177,23 +256,37 @@ export class DeviceRoom {
       if (role !== "worker") return json({ error: "forbidden" }, 403);
       let payload: unknown;
       try { payload = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
-      if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
-          (payload as Record<string, unknown>).schemaVersion !== 1 ||
-          !Number.isInteger((payload as Record<string, unknown>).version) ||
-          ((payload as Record<string, unknown>).version as number) < 1 ||
-          !isCanonicalIsoTimestamp((payload as Record<string, unknown>).updatedAt) ||
-          !("config" in payload) ||
-          !(payload as Record<string, unknown>).config ||
-          typeof (payload as Record<string, unknown>).config !== "object" ||
-          Array.isArray((payload as Record<string, unknown>).config)) {
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
         return json({ error: "invalid_configuration_command" }, 400);
       }
-      const command = payload as {
-        schemaVersion: number;
-        version: number;
-        updatedAt: string;
-        config: unknown;
+      const record = payload as Record<string, unknown>;
+      if (!hasExactKeys(record, CONFIG_COMMAND_KEYS) ||
+          record.schemaVersion !== 1 ||
+          !Number.isInteger(record.version) ||
+          (record.version as number) < 1 ||
+          !isCanonicalIsoTimestamp(record.updatedAt) ||
+          !validateDeviceConfiguration(record.config)) {
+        return json({ error: "invalid_configuration_command" }, 400);
+      }
+      const command = {
+        schemaVersion: 1 as const,
+        version: record.version as number,
+        updatedAt: record.updatedAt as string,
+        config: record.config as DeviceConfiguration,
       };
+      const prepared = prepareDeviceFrame({ type: "command.config", payload: command });
+      if (!prepared.ok) {
+        return json(
+          prepared.reason === "oversized"
+            ? {
+                error: "configuration_frame_too_large",
+                maxBytes: MAX_WEBSOCKET_FRAME_BYTES,
+                actualBytes: prepared.byteLength,
+              }
+            : { error: "invalid_configuration_command" },
+          prepared.reason === "oversized" ? 413 : 400,
+        );
+      }
       const configJson = JSON.stringify(command.config);
       const existing = this.state.storage.sql
         .exec<{ version: number; updatedAt: string; configJson: string }>(
@@ -225,17 +318,7 @@ export class DeviceRoom {
         );
       }
 
-      const sockets = this.state.getWebSockets("device");
-      const frame = JSON.stringify({ type: "command.config", payload });
-      let sent = 0;
-      for (const socket of sockets) {
-        try {
-          socket.send(frame);
-          sent += 1;
-        } catch {
-          socket.close(1011, "configuration_delivery_failed");
-        }
-      }
+      const sent = this.sendToDevices(prepared, "configuration_delivery_failed");
       return json({ connectedDevices: sent });
     }
 
@@ -278,7 +361,21 @@ export class DeviceRoom {
           deviceId,
         )
         .toArray();
-      return json({ messages: rows });
+      const messages = rows.map((row) => {
+        if (row.ackStatus !== null) return row;
+        const check = prepareDeviceFrame({
+          type: "command.message",
+          payload: toMessageCommand(row, "pending"),
+        });
+        if (check.ok) return row;
+        return {
+          ...row,
+          deliveryBlocked: true,
+          deliveryError: check.reason === "oversized" ? "frame_too_large" : "serialization_failed",
+          ...(check.reason === "oversized" ? { frameBytes: check.byteLength } : {}),
+        };
+      });
+      return json({ messages });
     }
 
     return json({ error: "not_found" }, 404);
@@ -405,17 +502,26 @@ export class DeviceRoom {
         }, 409);
       }
 
+      const existingCommand = toMessageCommand(existing);
+      const replayCheck = existing.ackStatus === null
+        ? prepareDeviceFrame({
+            type: "command.message",
+            payload: toMessageCommand(existing, "pending"),
+          })
+        : null;
+      if (replayCheck && !replayCheck.ok) {
+        return json({
+          command: existingCommand,
+          queued: false,
+          deliveryBlocked: true,
+          deliveryError: replayCheck.reason === "oversized" ? "frame_too_large" : "serialization_failed",
+          ...(replayCheck.reason === "oversized" ? { frameBytes: replayCheck.byteLength } : {}),
+          duplicateRequest: true,
+        }, 200);
+      }
+
       return json({
-        command: {
-          schemaVersion: 1,
-          eventId: existing.eventId,
-          deviceId: existing.deviceId,
-          messageId: existing.messageId,
-          createdAt: existing.createdAt,
-          sender: existing.sender ?? undefined,
-          content: existing.content,
-          delivery: existing.delivery,
-        },
+        command: existingCommand,
         queued: existing.ackStatus === null,
         duplicateRequest: true,
       }, 200);
@@ -428,10 +534,24 @@ export class DeviceRoom {
       deviceId,
       messageId: crypto.randomUUID(),
       createdAt: now,
-      sender: body.sender ?? "Web App",
-      content: body.content.trim(),
+      sender: normalizedSender,
+      content: normalizedContent,
       delivery: "pending",
     };
+
+    const prepared = prepareDeviceFrame({ type: "command.message", payload: command });
+    if (!prepared.ok) {
+      return json(
+        prepared.reason === "oversized"
+          ? {
+              error: "message_frame_too_large",
+              maxBytes: MAX_WEBSOCKET_FRAME_BYTES,
+              actualBytes: prepared.byteLength,
+            }
+          : { error: "invalid_message_payload" },
+        prepared.reason === "oversized" ? 413 : 400,
+      );
+    }
 
     this.state.storage.sql.exec(
       `INSERT INTO messages
@@ -446,7 +566,7 @@ export class DeviceRoom {
       command.content,
     );
 
-    this.sendToDevices({ type: "command.message", payload: command });
+    this.sendToDevices(prepared);
 
     return json({ command, queued: true }, 201);
   }
@@ -478,19 +598,41 @@ export class DeviceRoom {
         .toArray();
 
       for (const command of pending) {
-        server.send(JSON.stringify({
+        const prepared = prepareDeviceFrame({
           type: "command.message",
-          payload: {
-            schemaVersion: 1,
+          payload: toMessageCommand(command, "pending"),
+        });
+        if (!prepared.ok) {
+          console.warn("Skipped undeliverable pending message frame", {
+            deviceId,
             eventId: command.eventId,
-            deviceId: command.deviceId,
-            messageId: command.messageId,
-            createdAt: command.createdAt,
-            sender: command.sender ?? undefined,
-            content: command.content,
-            delivery: "pending",
-          },
-        }));
+            reason: prepared.reason,
+            ...(prepared.reason === "oversized"
+              ? { byteLength: prepared.byteLength, maxBytes: MAX_WEBSOCKET_FRAME_BYTES }
+              : {}),
+          });
+          const errorFrame: Record<string, unknown> = {
+            type: "error",
+            code: prepared.reason === "oversized"
+              ? "outbound_message_frame_too_large"
+              : "outbound_message_serialization_failed",
+          };
+          if (typeof command.eventId === "string" && command.eventId.length <= 64) {
+            errorFrame.eventId = command.eventId;
+          }
+          this.sendControlFrameToDevice(server, errorFrame);
+          continue;
+        }
+        try {
+          server.send(prepared.serialized);
+        } catch {
+          try {
+            server.close(1011, "delivery_failed");
+          } catch {
+            // Ignore close errors on an already-closing socket.
+          }
+          return new Response(null, { status: 101, webSocket: client });
+        }
       }
 
       // Configuration is a durable desired state in this room, not a
@@ -504,15 +646,73 @@ export class DeviceRoom {
         )
         .toArray()[0];
       if (configuration) {
-        server.send(JSON.stringify({
-          type: "command.config",
-          payload: {
-            schemaVersion: 1,
+        const configJsonBytes = TEXT_ENCODER.encode(configuration.configJson).byteLength;
+        if (configJsonBytes > MAX_WEBSOCKET_FRAME_BYTES) {
+          console.warn("Skipped oversized stored device configuration", {
+            deviceId,
             version: configuration.version,
-            updatedAt: configuration.updatedAt,
-            config: JSON.parse(configuration.configJson),
-          },
-        }));
+            reason: "oversized",
+            byteLength: configJsonBytes,
+            maxBytes: MAX_WEBSOCKET_FRAME_BYTES,
+          });
+          this.sendControlFrameToDevice(server, {
+            type: "error",
+            code: "stored_configuration_frame_too_large",
+          });
+        } else {
+          let parsedConfig: unknown;
+          let parseFailed = false;
+          try {
+            parsedConfig = JSON.parse(configuration.configJson);
+          } catch {
+            parseFailed = true;
+          }
+          if (parseFailed || !validateDeviceConfiguration(parsedConfig)) {
+            console.warn("Skipped invalid stored device configuration", {
+              deviceId,
+              version: configuration.version,
+              reason: parseFailed ? "invalid_json" : "invalid_schema",
+            });
+            this.sendControlFrameToDevice(server, {
+              type: "error",
+              code: "stored_configuration_invalid",
+            });
+          } else {
+            const prepared = prepareDeviceFrame({
+              type: "command.config",
+              payload: {
+                schemaVersion: 1,
+                version: configuration.version,
+                updatedAt: configuration.updatedAt,
+                config: parsedConfig,
+              },
+            });
+            if (!prepared.ok) {
+              console.warn("Skipped oversized stored device configuration", {
+                deviceId,
+                version: configuration.version,
+                reason: prepared.reason,
+                ...(prepared.reason === "oversized"
+                  ? { byteLength: prepared.byteLength, maxBytes: MAX_WEBSOCKET_FRAME_BYTES }
+                  : {}),
+              });
+              this.sendControlFrameToDevice(server, {
+                type: "error",
+                code: "stored_configuration_frame_too_large",
+              });
+            } else {
+              try {
+                server.send(prepared.serialized);
+              } catch {
+                try {
+                  server.close(1011, "configuration_delivery_failed");
+                } catch {
+                  // Ignore close errors on an already-closing socket.
+                }
+              }
+            }
+          }
+        }
       }
     }
 
@@ -535,7 +735,7 @@ export class DeviceRoom {
     try {
       frame = JSON.parse(message);
     } catch {
-      ws.send(JSON.stringify({ type: "error", code: "invalid_json" }));
+      this.sendControlFrameToDevice(ws, { type: "error", code: "invalid_json" });
       return;
     }
 
@@ -547,7 +747,7 @@ export class DeviceRoom {
     }
     if (record.type === "device.quick_action") {
       if (!attachment.deviceId || !isQuickActionPayload(record.payload, attachment.deviceId)) {
-        ws.send(JSON.stringify({ type: "error", code: "invalid_quick_action" }));
+        this.sendControlFrameToDevice(ws, { type: "error", code: "invalid_quick_action" });
         return;
       }
       this.handleDeviceQuickAction(ws, attachment.deviceId, record.payload);
@@ -555,7 +755,7 @@ export class DeviceRoom {
     }
 
     if (record.type !== "ack" || !record.payload || typeof record.payload !== "object") {
-      ws.send(JSON.stringify({ type: "error", code: "unsupported_frame" }));
+      this.sendControlFrameToDevice(ws, { type: "error", code: "unsupported_frame" });
       return;
     }
 
@@ -571,7 +771,7 @@ export class DeviceRoom {
       !Number.isFinite(Date.parse(ack.receivedAt)) ||
       !["accepted", "rejected", "applied", "failed"].includes(String(ack.status))
     ) {
-      ws.send(JSON.stringify({ type: "error", code: "invalid_ack" }));
+      this.sendControlFrameToDevice(ws, { type: "error", code: "invalid_ack" });
       return;
     }
 
@@ -586,7 +786,7 @@ export class DeviceRoom {
       .toArray()[0];
 
     if (!existing) {
-      ws.send(JSON.stringify({ type: "error", code: "unknown_command" }));
+      this.sendControlFrameToDevice(ws, { type: "error", code: "unknown_command" });
       return;
     }
 
@@ -596,7 +796,7 @@ export class DeviceRoom {
         (ackEvent.status === "applied" || ackEvent.status === "failed");
       if (existing.ackStatus === ackEvent.status) return;
       if (!isAllowedProgression) {
-        ws.send(JSON.stringify({ type: "error", code: "ack_state_conflict" }));
+        this.sendControlFrameToDevice(ws, { type: "error", code: "ack_state_conflict" });
         return;
       }
     }
@@ -633,7 +833,7 @@ export class DeviceRoom {
     value: unknown,
   ): Promise<void> {
     if (!deviceId || !value || typeof value !== "object") {
-      ws.send(JSON.stringify({ type: "error", code: "invalid_configuration_ack" }));
+      this.sendControlFrameToDevice(ws, { type: "error", code: "invalid_configuration_ack" });
       return;
     }
     const ack = value as Record<string, unknown>;
@@ -644,7 +844,7 @@ export class DeviceRoom {
         !Number.isFinite(Date.parse(ack.receivedAt)) ||
         (ack.errorCode !== undefined &&
           (typeof ack.errorCode !== "string" || ack.errorCode.length > 64))) {
-      ws.send(JSON.stringify({ type: "error", code: "invalid_configuration_ack" }));
+      this.sendControlFrameToDevice(ws, { type: "error", code: "invalid_configuration_ack" });
       return;
     }
 
@@ -658,22 +858,22 @@ export class DeviceRoom {
       lastAckStatus: string;
     }>();
     if (!row || (ack.version as number) > row.version) {
-      ws.send(JSON.stringify({ type: "error", code: "unknown_configuration_version" }));
+      this.sendControlFrameToDevice(ws, { type: "error", code: "unknown_configuration_version" });
       return;
     }
     if ((ack.version as number) < row.lastAckVersion) {
-      ws.send(JSON.stringify({ type: "error", code: "stale_configuration_ack" }));
+      this.sendControlFrameToDevice(ws, { type: "error", code: "stale_configuration_ack" });
       return;
     }
     if ((ack.version as number) === row.lastAckVersion) {
       if (ack.status !== row.lastAckStatus) {
-        ws.send(JSON.stringify({ type: "error", code: "configuration_ack_conflict" }));
+        this.sendControlFrameToDevice(ws, { type: "error", code: "configuration_ack_conflict" });
         return;
       }
-      ws.send(JSON.stringify({
+      this.sendControlFrameToDevice(ws, {
         type: "config.ack.received",
         payload: { schemaVersion: 1, deviceId, version: ack.version, status: ack.status, duplicate: true },
-      }));
+      });
       return;
     }
 
@@ -702,10 +902,10 @@ export class DeviceRoom {
       },
     };
     this.sendToWebClients(update);
-    ws.send(JSON.stringify({
+    this.sendControlFrameToDevice(ws, {
       type: "config.ack.received",
       payload: { schemaVersion: 1, deviceId, version: ack.version, status: ack.status, duplicate: false },
-    }));
+    });
   }
 
   private handleDeviceQuickAction(
@@ -731,7 +931,7 @@ export class DeviceRoom {
       .toArray()[0];
 
     if (eventIdCollision && eventIdCollision.idempotencyKey !== idempotencyKey) {
-      ws.send(JSON.stringify({ type: "error", code: "event_id_conflict" }));
+      this.sendControlFrameToDevice(ws, { type: "error", code: "event_id_conflict" });
       return;
     }
 
@@ -747,11 +947,11 @@ export class DeviceRoom {
 
     if (existing) {
       if (existing.content !== content || existing.sender !== "SMART HEART Device") {
-        ws.send(JSON.stringify({ type: "error", code: "event_id_reused_with_different_payload" }));
+        this.sendControlFrameToDevice(ws, { type: "error", code: "event_id_reused_with_different_payload" });
         return;
       }
 
-      ws.send(JSON.stringify({
+      this.sendControlFrameToDevice(ws, {
         type: "device.quick_action.accepted",
         payload: {
           schemaVersion: 1,
@@ -760,7 +960,7 @@ export class DeviceRoom {
           acceptedAt: new Date().toISOString(),
           duplicate: true,
         },
-      }));
+      });
       return;
     }
 
@@ -799,7 +999,7 @@ export class DeviceRoom {
       },
     });
 
-    ws.send(JSON.stringify({
+    this.sendControlFrameToDevice(ws, {
       type: "device.quick_action.accepted",
       payload: {
         schemaVersion: 1,
@@ -808,7 +1008,7 @@ export class DeviceRoom {
         acceptedAt: now,
         duplicate: false,
       },
-    }));
+    });
   }
 
   webSocketClose(ws: WebSocket): void {
@@ -819,14 +1019,53 @@ export class DeviceRoom {
     // The client is expected to reconnect and restore state from the HTTPS API.
   }
 
-  private sendToDevices(frame: unknown): void {
+  private sendControlFrameToDevice(socket: WebSocket, frame: unknown): boolean {
+    const prepared = prepareDeviceFrame(frame);
+    if (!prepared.ok) {
+      console.warn("Blocked oversized outbound device control frame", {
+        reason: prepared.reason,
+        ...(prepared.reason === "oversized"
+          ? { byteLength: prepared.byteLength, maxBytes: MAX_WEBSOCKET_FRAME_BYTES }
+          : {}),
+      });
+      try {
+        socket.close(1009, "outbound_frame_too_large");
+      } catch {
+        // Ignore close errors on an already-closing socket.
+      }
+      return false;
+    }
+    try {
+      socket.send(prepared.serialized);
+      return true;
+    } catch {
+      try {
+        socket.close(1011, "delivery_failed");
+      } catch {
+        // Ignore close errors on an already-closing socket.
+      }
+      return false;
+    }
+  }
+
+  private sendToDevices(
+    prepared: Extract<PreparedDeviceFrame, { ok: true }>,
+    closeReason = "delivery_failed",
+  ): number {
+    let sent = 0;
     for (const socket of this.state.getWebSockets("device")) {
       try {
-        socket.send(JSON.stringify(frame));
+        socket.send(prepared.serialized);
+        sent += 1;
       } catch {
-        socket.close(1011, "delivery_failed");
+        try {
+          socket.close(1011, closeReason);
+        } catch {
+          // Ignore close errors on an already-closing socket.
+        }
       }
     }
+    return sent;
   }
 
   private sendToWebClients(frame: unknown): void {

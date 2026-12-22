@@ -26,6 +26,7 @@ void drawLabel(IDisplaySurface& display, std::int16_t x, std::int16_t y,
 TextSpan DeviceUiRenderer::screenTitle(Screen screen) {
     switch (screen) {
         case Screen::Inbox: return literal("INBOX", 5);
+        case Screen::Gallery: return literal("GALLERY", 7);
         case Screen::QuickActions: return literal("QUICK ACTIONS", 13);
         case Screen::Lighting: return literal("LIGHTING STUDIO", 15);
         case Screen::More: return literal("DEVICE", 6);
@@ -54,20 +55,31 @@ void DeviceUiRenderer::drawNavigation(NavigationItem active,
                                       IDisplaySurface& display) {
     const ScreenLayout layout = makeScreenLayout();
     display.fillRect(layout.navigation, color::kSurface);
-    const char* labels[4] = {"INBOX", "ACTIONS", "LIGHT", "MORE"};
-    const std::uint16_t lengths[4] = {5, 7, 5, 4};
-    for (std::uint8_t i = 0; i < 4; ++i) {
+    const char* labels[5] = {
+        "INBOX", "GALLERY", "ACTION", "LIGHT", "MORE"
+    };
+    const std::uint16_t lengths[5] = {5, 7, 6, 5, 4};
+
+    for (std::uint8_t i = 0; i < 5; ++i) {
         const bool selected = static_cast<std::uint8_t>(active) ==
             static_cast<std::uint8_t>(i + 1);
         const Rect& item = layout.navigationItems[i];
+
         if (selected) {
-            display.fillRect({static_cast<std::int16_t>(item.x + 4),
+            display.fillRect({static_cast<std::int16_t>(item.x + 3),
                               static_cast<std::int16_t>(item.y + 4),
-                              static_cast<std::int16_t>(item.width - 8), 40},
+                              static_cast<std::int16_t>(item.width - 6), 40},
                              color::kSurfaceRaised);
         }
-        drawLabel(display, static_cast<std::int16_t>(item.x + 12),
-                  static_cast<std::int16_t>(item.y + 20), labels[i], lengths[i],
+
+        const std::int16_t textWidth =
+            static_cast<std::int16_t>(lengths[i] * 6);
+        const std::int16_t textX = static_cast<std::int16_t>(
+            item.x + (item.width - textWidth) / 2);
+
+        drawLabel(display, textX,
+                  static_cast<std::int16_t>(item.y + 20),
+                  labels[i], lengths[i],
                   selected ? color::kAccent : color::kMuted);
     }
 }
@@ -116,6 +128,14 @@ void DeviceUiRenderer::drawContent(Screen screen, const UiSnapshot& snapshot,
                         color::kMuted, 1);
                 }
             }
+            break;
+        case Screen::Gallery:
+            drawLabel(display, 18, 58, "YOUR PHOTO GALLERY", 18,
+                      color::kAccent);
+            drawLabel(display, 18, 104, "No photos received yet.", 23,
+                      color::kMuted);
+            drawLabel(display, 18, 136, "New memories will appear here.", 30,
+                      color::kMuted);
             break;
         case Screen::QuickActions:
             for (std::uint8_t i = 0; i < 5; ++i) {

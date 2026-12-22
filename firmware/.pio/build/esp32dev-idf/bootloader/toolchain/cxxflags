@@ -1,0 +1,8 @@
+"-specs=D:/SMART-HEART/connected-memory/firmware/.pio/build/esp32dev-idf/bootloader/specs/picolibc.specs"
+-D__PICOLIBC_ERRNO_FUNCTION=__errno
+-Wno-frame-address
+-mlongcalls
+-fno-builtin-memcpy
+-fno-builtin-memset
+-fno-builtin-bzero
+-fno-rtti

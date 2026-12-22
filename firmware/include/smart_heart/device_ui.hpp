@@ -29,6 +29,7 @@ struct Rect {
 enum class Screen : std::uint8_t {
     Home,
     Inbox,
+    Gallery,
     QuickActions,
     Lighting,
     More
@@ -46,6 +47,7 @@ enum class QuickActionItem : std::uint8_t {
 enum class NavigationItem : std::uint8_t {
     None,
     Inbox,
+    Gallery,
     QuickActions,
     Lighting,
     More
@@ -55,7 +57,7 @@ struct ScreenLayout {
     Rect header;
     Rect content;
     Rect navigation;
-    Rect navigationItems[4];
+    Rect navigationItems[5];
     Rect quickActionItems[5];
 };
 
