@@ -1,5 +1,19 @@
 # Device Provisioning and Credential-at-Rest Gate
 
+## Verified build baseline (2026-12-22)
+
+The successful mainline ESP32 PlatformIO CI build resolved:
+
+- PlatformIO Core: 6.1.18
+- Espressif32 platform: 9.0.0
+- Arduino-ESP32 framework package: 4.0.0
+- Arduino-ESP32 4.0.0 is based on ESP-IDF 6.1.1, per the Espressif release notes.
+- Target: generic `esp32dev`, 4 MB flash; this is a compile target, not a verified board definition.
+
+The PlatformIO project previously left `platform = espressif32` floating. The project now pins the verified platform release to `espressif32@9.0.0` so subsequent CI builds do not silently move to a different platform/framework release. PlatformIO recommends pinning a specific platform version for reproducible builds.
+
+This does not pin or configure a production partition table, enable NVS encryption, or change any device eFuse.
+
 ## Why network activation is currently disabled
 
 The Cloud device endpoint requires four runtime values: Wi-Fi credentials, device ID, the one-time-issued device bearer credential, and a trusted Cloud CA certificate. The WebSocket transport already enforces TLS certificate validation and Bearer authentication, but the firmware has no approved secure provisioning source for these values.
