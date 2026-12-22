@@ -22,6 +22,19 @@ This document records observations from the actual development board. It superse
 | Connectivity | Wi-Fi scan and Bluetooth Classic tests passed | Radio hardware was observed working; production provisioning and authenticated cloud runtime are still incomplete. |
 | I²C scan | No I²C peripherals detected during test | Do not assume an I²C touch or display controller. |
 
+### microSD slot test (separately verified)
+
+The integrated microSD slot was successfully mounted on the actual board with the tested SPI wiring:
+
+| Signal | GPIO |
+|---|---:|
+| CS | 5 |
+| MOSI | 23 |
+| MISO | 19 |
+| SCK | 18 |
+
+The test reported SD MOUNT: OK and card type 3 (SDHC). This confirms a successful mount in that test configuration only. It does not establish sustained write reliability, power-loss recovery, application-level archive integration, or simultaneous display/SD SPI operation.
+
 ## 2. Unknowns that must remain unassigned
 
 - Exact TFT controller variant and final driver/library configuration.
@@ -29,7 +42,7 @@ This document records observations from the actual development board. It superse
 - XPT2046 raw calibration bounds, pressure threshold, rotation transform and edge behavior.
 - Whether the board's onboard RGB indicator pins are electrically suitable for any external LED load (do not connect the external LED array directly).
 - Battery charger/power-path topology, boost converter capability, thermal limits and simultaneous charge/load behavior.
-- SD socket wiring, card-detect behavior, supported card capacity and power-loss recovery on the installed card.
+- SD card-detect behavior, supported card capacity, sustained read/write reliability and power-loss recovery on the installed card.
 - Final GPIO allocation after a board-specific schematic and continuity review.
 
 No GPIO map should be frozen until these items are checked against the exact board and, where appropriate, measured physically.
@@ -64,7 +77,9 @@ In particular:
 - [ ] Verify backlight control and display behavior without blocking the main loop.
 - [ ] Review external RGB driver schematic, per-channel resistor values, current and thermal margins before connection.
 - [ ] Verify battery protection, charger power-path, boost regulation, load current and temperature.
-- [ ] Install the planned SD card and test mount, capacity, read/write, interrupted write and recovery.
+- [x] Confirm the integrated microSD slot mounts using CS=GPIO5, MOSI=GPIO23, MISO=GPIO19, SCK=GPIO18 (SDHC observed).
+- [ ] Test sustained SD read/write, interrupted-write recovery and application archive integration.
+- [ ] Verify SD and display SPI coexistence on the actual board.
 - [ ] Record test firmware commit, board revision, wiring revision and measured results.
 
 **Release status:** SOFTWARE BUILD BASELINE ONLY. The firmware may compile for generic ESP32, but the integrated display, touch, external lighting, power system and SD archive are not certified as a working physical product.
