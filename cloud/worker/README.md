@@ -1,6 +1,6 @@
 # SMART HEART Cloud Worker
 
-The Worker is the authorization boundary for owner and device traffic. Owner sign-in is delegated to Cloudflare Access Email OTP; the Worker verifies Access JWTs itself and checks the singleton owner identity in D1. Devices use independent credentials stored as SHA-256 hashes in D1. The same Worker serves the owner dashboard from `web-app/public`, keeping browser API and WebSocket traffic same-origin.
+The Worker is the authorization boundary for owner and device traffic. The dashboard uses one private `OWNER_ACCESS_KEY` Worker secret; owner API requests send it in `X-SH-Owner-Key`. The Worker validates it in constant time and checks device ownership in D1. Owner WebSockets use 60-second HMAC-signed HttpOnly cookies issued by an authenticated API request, so neither the long-lived key nor the short-lived ticket is placed in a URL. Devices use independent credentials stored as SHA-256 hashes in D1. The same Worker serves the owner dashboard from `web-app/public`, keeping browser API and WebSocket traffic same-origin.
 
 ## Local setup
 
@@ -9,7 +9,7 @@ npm ci
 Copy-Item .dev.vars.example .dev.vars
 ```
 
-Fill `.dev.vars` with a Cloudflare Access team domain, exact Access application AUD tags, and a long random bootstrap secret. Successful owner/device flows require signed Access JWTs and a migrated D1 database.
+Fill `.dev.vars` with a random `OWNER_ACCESS_KEY` of at least 32 characters. Keep it private. The dashboard stores the key only in browser `sessionStorage`; the Worker secret remains server-side. Device flows still require individual device credentials and a migrated D1 database.
 
 ## D1 and R2 setup
 
@@ -19,24 +19,15 @@ npx wrangler d1 migrations apply smart-heart-db --local
 
 Before remote use, create the D1 database and private R2 bucket, replace the placeholder `database_id` in `wrangler.toml` with the actual ID, and apply migrations remotely. The required R2 binding is `MEDIA_BUCKET`; keep the bucket private and do not expose object URLs. Never deploy with the placeholder D1 ID.
 
-## Cloudflare Access setup
+## Owner access key
 
-1. Create path-scoped self-hosted Access applications on the Worker hostname for `/`, `/api/v1/*`, and `/ws/owner/*`. Apply the same single-owner Email OTP Allow policy to each. Put the exact AUD tag from all three applications into `ACCESS_AUD` as a comma-separated list.
-2. Enable Email OTP and allow only the one intended owner email. Do not enable public sign-up or wildcard email domains.
-3. Set `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, and `OWNER_BOOTSTRAP_SECRET` as Worker settings/secrets.
-4. Do not protect `/api/devices/*` or `/ws/device/*` with interactive Access login; those routes use the individual device bearer credential.
+Set a strong random value as the Worker secret named `OWNER_ACCESS_KEY` (at least 32 characters). Do not put the value in source control, a URL, or frontend assets. For local development, put it in the untracked `.dev.vars` file. For Cloudflare, use the Wrangler secret prompt:
 
-## One-time owner bootstrap
-
-After signing in through Access, call:
-
-```http
-POST /api/v1/auth/bootstrap
-Cf-Access-Jwt-Assertion: <Cloudflare Access JWT>
-X-Owner-Bootstrap-Secret: <one-time bootstrap secret>
+```powershell
+npx wrangler secret put OWNER_ACCESS_KEY
 ```
 
-The first successful call creates the singleton owner record. Later calls return HTTP 409. Rotate or remove `OWNER_BOOTSTRAP_SECRET` immediately after bootstrap; do not leave it active as a standing credential.
+The dashboard sends the key in `X-SH-Owner-Key` over same-origin HTTPS. It is kept in `sessionStorage` for the current tab session. The API issues short-lived HMAC tickets in Secure, HttpOnly, SameSite=Strict cookies scoped to each device's owner WebSocket path; tickets expire after 60 seconds. Device WebSockets remain protected by the device's individual bearer credential.
 
 ## Device provisioning
 
@@ -54,7 +45,7 @@ The response contains a device ID and a random device credential exactly once. S
 ## API routes
 
 - `GET /health` — public process health.
-- `POST /api/v1/auth/bootstrap` — one-time owner initialization.
+- `POST /api/v1/auth/socket-ticket` — issue a 60-second owner WebSocket ticket (requires the shared owner key).
 - `GET /api/v1/auth/me` — verified owner identity.
 - `GET|POST /api/v1/devices` — list/provision owner devices.
 - `GET|POST /api/v1/devices/{deviceId}/media` — owner-authorized private JPEG upload and metadata listing (requires private R2 and migration 0005).
@@ -66,7 +57,7 @@ The response contains a device ID and a random device credential exactly once. S
 - `GET|PUT /api/v1/devices/{deviceId}/config` — owner-authorized versioned settings.
 - `GET /api/devices/{deviceId}/config` — device-credential-only configuration sync.
 - `GET /api/devices/{deviceId}/quick-actions` — device-credential-only fixed action catalog.
-- `GET /ws/owner/devices/{deviceId}` — owner WebSocket protected by Access JWT and D1 ownership check.
+- `GET /ws/owner/devices/{deviceId}` — owner WebSocket protected by a 60-second per-device HttpOnly HMAC cookie and D1 ownership check.
 - `GET /ws/device/devices/{deviceId}` — device WebSocket protected by the individual device credential.
 
 The device WebSocket supports versioned message/configuration commands and fixed quick-action submissions. The owner WebSocket receives message acknowledgements, device quick-action events, reactions, and configuration acknowledgements.
@@ -106,14 +97,12 @@ npx wrangler d1 migrations apply smart-heart-db --remote
 npx wrangler deploy
 ```
 
-Create the three Cloudflare Access applications and their single-owner Email OTP policies for the deployed Worker hostname before using the owner dashboard. Add the exact team domain and all three AUD tags as Worker secrets/settings:
+Set the shared owner key as a Worker secret before using the owner dashboard:
 
 ```powershell
-npx wrangler secret put ACCESS_TEAM_DOMAIN
-npx wrangler secret put ACCESS_AUD
-npx wrangler secret put OWNER_BOOTSTRAP_SECRET
+npx wrangler secret put OWNER_ACCESS_KEY
 ```
 
-Enter values only at Wrangler's interactive prompts; never put them in shell history, source files, or chat. Redeploy after changing Worker bindings/secrets if Wrangler requires it. Then complete the one-time owner bootstrap, rotate/remove the bootstrap secret, and provision the device credential. **This sequence deploys the owner dashboard behind Access; it does not make private memories anonymously public.**
+Enter values only at Wrangler's interactive prompts; never put them in shell history, source files, or chat. Redeploy after changing Worker bindings/secrets if Wrangler requires it. Then open the dashboard, enter the same key, and provision the device credential. **This sequence deploys the owner dashboard behind shared-key authentication; it does not make private memories anonymously public.**
 
 This deployment sequence does not remove the firmware release blocker: Wi-Fi/WSS startup and device photo delivery remain disabled until protected credential provisioning and firmware integration are completed and tested on the physical board. Do not flash the board as part of Cloud deployment.

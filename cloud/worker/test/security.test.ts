@@ -17,10 +17,10 @@ describe("SMART HEART production authentication boundary", () => {
     expect(await response.json()).toEqual({ error: "unauthorized" });
   });
 
-  it("does not accept the former shared API token for owner access", async () => {
+  it("rejects a wrong shared owner key", async () => {
     const response = await exports.default.fetch(
       "http://localhost/api/v1/devices",
-      { headers: { Authorization: "Bearer smart-heart-test-api-token" } },
+      { headers: { "X-SH-Owner-Key": "wrong-owner-key" } },
     );
     expect(response.status).toBe(401);
   });
@@ -29,6 +29,14 @@ describe("SMART HEART production authentication boundary", () => {
     const response = await exports.default.fetch(
       "http://localhost/api/devices/demo-heart/quick-actions",
       { headers: { Authorization: "Bearer smart-heart-test-device-token" } },
+    );
+    expect(response.status).toBe(401);
+  });
+
+  it("rejects owner WebSockets without a short-lived HttpOnly ticket cookie", async () => {
+    const response = await exports.default.fetch(
+      "http://localhost/ws/owner/devices/demo-heart",
+      { headers: { Upgrade: "websocket" } },
     );
     expect(response.status).toBe(401);
   });
@@ -48,7 +56,7 @@ describe("SMART HEART production authentication boundary", () => {
     );
     expect(response.status).toBe(404);
   });
-  it("rejects malformed Access JWTs before key lookup", async () => {
+  it("rejects legacy Access JWT headers", async () => {
     const response = await exports.default.fetch(
       "http://localhost/api/v1/auth/me",
       { headers: { "Cf-Access-Jwt-Assertion": "not-a-jwt" } },
@@ -56,10 +64,10 @@ describe("SMART HEART production authentication boundary", () => {
     expect(response.status).toBe(401);
   });
 
-  it("rejects oversized Access JWT headers", async () => {
+  it("rejects oversized shared owner keys", async () => {
     const response = await exports.default.fetch(
       "http://localhost/api/v1/auth/me",
-      { headers: { "Cf-Access-Jwt-Assertion": "a".repeat(16_385) } },
+      { headers: { "X-SH-Owner-Key": "a".repeat(257) } },
     );
     expect(response.status).toBe(401);
   });

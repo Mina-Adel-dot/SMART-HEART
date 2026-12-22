@@ -15,13 +15,17 @@
       <div class="top-actions"><span id="connection" class="status-pill">Checking session…</span><button id="refresh" class="button ghost" type="button">Refresh</button></div>
     </header>
     <section id="signed-out" class="panel auth-panel" hidden>
-      <div class="eyebrow">PRIVATE OWNER SPACE</div><h1>Your memories,<br>closer than ever.</h1>
-      <p>Sign in through the protected Cloudflare Access Email OTP page to open your SMART HEART dashboard.</p>
-      <button id="retry-auth" class="button primary" type="button">Check sign-in again</button>
-      <p class="muted small">Your messages and device details are never loaded until the Cloud API confirms your owner identity.</p>
+      <div class="eyebrow">PRIVATE ACCESS</div><h1>Your memories,<br>closer than ever.</h1>
+      <p>Enter your private SMART HEART access key to unlock your dashboard.</p>
+      <form id="login-form" class="auth-form">
+        <label for="owner-key-input">Private access key</label>
+        <input id="owner-key-input" type="password" minlength="32" maxlength="256" autocomplete="current-password" placeholder="Paste your private access key" required>
+        <button id="login-submit" class="button primary" type="submit">Unlock dashboard</button>
+      </form>
+      <p class="muted small">The key is kept in this browser tab session and sent only to the SMART HEART API over HTTPS. Do not share it.</p>
     </section>
     <section id="dashboard" hidden>
-      <div class="welcome"><div><div class="eyebrow">YOUR CONNECTED MEMORY</div><h1>Good to see you.</h1><p id="owner-email" class="muted"></p></div><button id="add-device" class="button secondary" type="button">＋ Add device</button></div>
+      <div class="welcome"><div><div class="eyebrow">YOUR CONNECTED MEMORY</div><h1>Good to see you.</h1><p id="owner-email" class="muted"></p></div><div class="top-actions"><button id="sign-out" class="button ghost" type="button">Sign out</button><button id="add-device" class="button secondary" type="button">＋ Add device</button></div></div>
       <div id="notice" class="notice" role="status" hidden></div>
       <section class="device-section"><div class="section-heading"><div><div class="eyebrow">HARDWARE</div><h2>Your device</h2></div><span id="device-count" class="muted small"></span></div><div id="devices" class="device-grid"></div></section>
       <section class="workspace">
@@ -100,7 +104,7 @@
         </form>
       </section>
     </section>
-    <footer><span>SMART HEART · PRIVATE BY DESIGN</span><span>Owner dashboard · Preview implementation</span></footer>
+    <footer><span>SMART HEART · PRIVATE BY DESIGN</span><span>Shared-key protected dashboard</span></footer>
   </main>
   <dialog id="device-dialog" class="modal"><form id="device-form" method="dialog"><button class="modal-close" value="cancel" aria-label="Close">×</button><div class="eyebrow">PAIR A DEVICE</div><h2>Give your device a name</h2><label for="device-name">Device name</label><input id="device-name" name="displayName" maxlength="80" value="SMART HEART" required><button class="button primary full" type="submit">Create device</button></form></dialog>
   <dialog id="credential-dialog" class="modal"><form method="dialog"><div class="eyebrow">SAVE THIS ONCE</div><h2>Device credential</h2><p class="muted">This credential is shown only once. Copy it now and store it securely during device provisioning. Do not share it or commit it to source control.</p><code id="credential-value" class="credential"></code><button id="copy-credential" class="button primary full" type="button">Copy credential</button><button class="button ghost full" value="close">Close</button></form></dialog>

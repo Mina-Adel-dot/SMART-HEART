@@ -180,7 +180,7 @@ describe("SMART HEART Cloud Worker", () => {
     expect(afterRemoval.messages[0].reaction).toBeNull();
   });
 
-  it("rejects invalid reactions and prevents another owner from reacting", async () => {
+  it("rejects invalid reactions and requests with a wrong shared key", async () => {
     await seedOwner();
     const deviceId = `reaction-isolation-${crypto.randomUUID()}`;
     await seedDevice(deviceId);
@@ -198,7 +198,7 @@ describe("SMART HEART Cloud Worker", () => {
 
     const otherOwner = await exports.default.fetch(url, {
       method: "PUT",
-      headers: { ...(await ownerHeaders("other-owner@example.com")), "Content-Type": "application/json" },
+      headers: { "X-SH-Owner-Key": "incorrect-shared-key", "Content-Type": "application/json" },
       body: JSON.stringify({ reaction: "heart" }),
     });
     expect(otherOwner.status).toBe(401);
@@ -516,7 +516,7 @@ describe("SMART HEART Cloud Worker", () => {
     expect(invalid.status).toBe(400);
 
     const unauthorized = await exports.default.fetch(url, {
-      headers: await ownerHeaders("different-owner@example.com"),
+      headers: { "X-SH-Owner-Key": "incorrect-shared-key" },
     });
     expect(unauthorized.status).toBe(401);
   });

@@ -7,9 +7,7 @@ export default defineConfig({
       wrangler: { configPath: "./wrangler.toml" },
       miniflare: {
         bindings: {
-          ACCESS_TEAM_DOMAIN: "smart-heart-test.cloudflareaccess.com",
-          ACCESS_AUD: "smart-heart-test-aud",
-          OWNER_BOOTSTRAP_SECRET: "smart-heart-test-bootstrap-secret",
+          OWNER_ACCESS_KEY: "smart-heart-test-owner-access-key-32chars",
         },
       },
       remoteBindings: false,
