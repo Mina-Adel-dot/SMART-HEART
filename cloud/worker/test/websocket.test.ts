@@ -1,4 +1,5 @@
 import { exports } from "cloudflare:workers";
+import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { ownerHeaders, seedDevice, seedOwner } from "./test-helpers";
 
@@ -383,6 +384,72 @@ describe("SMART HEART WebSocket delivery", () => {
       expect(replay.payload.version).toBe(1);
       expect(Number.isFinite(Date.parse(replay.payload.updatedAt))).toBe(true);
       expect(replay.payload.config).toEqual(config);
+    } finally {
+      closeSocket(device.socket);
+    }
+  }, 10000);
+
+  it("replays the latest D1 configuration when the Durable Object cache is stale", async () => {
+    await seedOwner();
+    const deviceId = `config-d1-authority-${crypto.randomUUID()}`;
+    await seedDevice(deviceId);
+
+    const initialConfig = {
+      schemaVersion: 1,
+      lighting: {
+        mode: "custom", preset: "rose",
+        color: { red: 12, green: 34, blue: 56 },
+        brightness: 42, effect: "breathing", periodMs: 2600,
+      },
+      ambient: {
+        enabled: false,
+        quietHours: { enabled: true, start: "23:15", end: "06:45" },
+      },
+      privacy: { pinEnabled: false, hideSecretMessagePreviews: true },
+    };
+
+    const initialUpdate = await exports.default.fetch(
+      `http://localhost/api/v1/devices/${deviceId}/config`,
+      {
+        method: "PUT",
+        headers: { ...(await ownerHeaders()), "Content-Type": "application/json" },
+        body: JSON.stringify({ expectedVersion: 0, config: initialConfig }),
+      },
+    );
+    expect(initialUpdate.status).toBe(200);
+
+    // Simulate D1 committing version 2 while the Durable Object still has v1.
+    const latestConfig = {
+      ...initialConfig,
+      lighting: { ...initialConfig.lighting, brightness: 78 },
+    };
+    const latestUpdatedAt = new Date(Date.now() + 1000).toISOString();
+    const databaseUpdate = await env.DB.prepare(
+      `UPDATE device_configurations
+       SET version = 2,
+           schema_version = 1,
+           config_json = ?,
+           updated_at = ?
+       WHERE device_id = ? AND version = 1`,
+    ).bind(JSON.stringify(latestConfig), latestUpdatedAt, deviceId).run();
+    expect(databaseUpdate.meta.changes).toBe(1);
+
+    const device = await connectSocket(deviceId, "device");
+    try {
+      const replay = JSON.parse((await device.firstMessage).data as string) as {
+        type: string;
+        payload: {
+          schemaVersion: number;
+          version: number;
+          updatedAt: string;
+          config: typeof latestConfig;
+        };
+      };
+      expect(replay.type).toBe("command.config");
+      expect(replay.payload.schemaVersion).toBe(1);
+      expect(replay.payload.version).toBe(2);
+      expect(replay.payload.updatedAt).toBe(latestUpdatedAt);
+      expect(replay.payload.config).toEqual(latestConfig);
     } finally {
       closeSocket(device.socket);
     }

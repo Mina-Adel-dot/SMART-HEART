@@ -1,3 +1,4 @@
+import { validateDeviceConfiguration } from "./device-config.js";
 interface MessageCommand {
   schemaVersion: 1;
   eventId: string;
@@ -451,12 +452,88 @@ export class DeviceRoom {
     return json({ command, queued: true }, 201);
   }
 
-  private handleWebSocket(request: Request, deviceId: string, role: string): Response {
+  private async handleWebSocket(
+    request: Request,
+    deviceId: string,
+    role: string,
+  ): Promise<Response> {
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
       return json({ error: "websocket_upgrade_required" }, 426);
     }
     if (role !== "device" && role !== "web") {
       return json({ error: "invalid_role" }, 400);
+    }
+
+    // D1 is the source of truth. A Durable Object cache may be stale when a
+    // previous D1 commit succeeded but its best-effort DO sync did not.
+    let configuration: {
+      version: number;
+      schemaVersion: number;
+      configJson: string;
+      updatedAt: string;
+    } | null = null;
+
+    if (role === "device") {
+      try {
+        configuration = await this.env.DB.prepare(
+          `SELECT version,
+                  schema_version AS schemaVersion,
+                  config_json AS configJson,
+                  updated_at AS updatedAt
+           FROM device_configurations
+           WHERE device_id = ?
+           LIMIT 1`,
+        ).bind(deviceId).first<{
+          version: number;
+          schemaVersion: number;
+          configJson: string;
+          updatedAt: string;
+        }>();
+      } catch {
+        // Fail closed: never reconnect a device using an unverified cache.
+        return json({ error: "configuration_sync_unavailable" }, 503);
+      }
+
+      if (!configuration) {
+        this.state.storage.sql.exec(
+          "DELETE FROM device_configuration WHERE device_id = ?",
+          deviceId,
+        );
+      } else {
+        let parsedConfig: unknown;
+        try {
+          parsedConfig = JSON.parse(configuration.configJson);
+        } catch {
+          return json({ error: "stored_configuration_invalid" }, 500);
+        }
+
+        if (
+          configuration.schemaVersion !== 1 ||
+          !Number.isInteger(configuration.version) ||
+          configuration.version < 1 ||
+          !isCanonicalIsoTimestamp(configuration.updatedAt) ||
+          !validateDeviceConfiguration(parsedConfig)
+        ) {
+          return json({ error: "stored_configuration_invalid" }, 500);
+        }
+
+        // Refresh the local cache without allowing an older concurrent read
+        // to roll it back after a newer version has already been observed.
+        this.state.storage.sql.exec(
+          `INSERT INTO device_configuration
+             (device_id, version, updated_at, config_json)
+           VALUES (?, ?, ?, ?)
+           ON CONFLICT(device_id) DO UPDATE SET
+             version = excluded.version,
+             updated_at = excluded.updated_at,
+             config_json = excluded.config_json
+           WHERE excluded.version >= device_configuration.version`,
+          deviceId,
+          configuration.version,
+          configuration.updatedAt,
+          configuration.configJson,
+        );
+      }
     }
 
     const pair = new WebSocketPair();
@@ -493,21 +570,12 @@ export class DeviceRoom {
         }));
       }
 
-      // Configuration is a durable desired state in this room, not a
-      // one-shot socket event. The Worker writes it here before attempting
-      // live delivery, so reconnects always receive the latest committed version.
-      const configuration = this.state.storage.sql
-        .exec<{ version: number; configJson: string; updatedAt: string }>(
-          `SELECT version, config_json AS configJson, updated_at AS updatedAt
-           FROM device_configuration WHERE device_id = ? LIMIT 1`,
-          deviceId,
-        )
-        .toArray()[0];
+      // Replay the validated D1 row itself, not the potentially stale cache.
       if (configuration) {
         server.send(JSON.stringify({
           type: "command.config",
           payload: {
-            schemaVersion: 1,
+            schemaVersion: configuration.schemaVersion,
             version: configuration.version,
             updatedAt: configuration.updatedAt,
             config: JSON.parse(configuration.configJson),
