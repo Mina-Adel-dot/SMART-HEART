@@ -7,16 +7,20 @@ using smart_heart::core::DeviceConnectionConfig;
 
 namespace {
 
+const char* kTestCertificate =
+    "-----BEGIN CERTIFICATE-----\n"
+    "VEVTVA==\n"
+    "-----END CERTIFICATE-----\n";
+
 DeviceConnectionConfig validConfig() {
     DeviceConnectionConfig config;
     config.host = "smart-heart.example.com";
     config.port = 443;
     config.deviceId = "device_01-abc";
     config.deviceToken = std::string(64, 'a');
-    config.rootCaPem =
-        "-----BEGIN CERTIFICATE-----\n"
-        "TEST-ONLY-CA-DATA\n"
-        "-----END CERTIFICATE-----\n";
+    // Syntactically valid Base64 test fixture, not a real X.509 certificate.
+    // The TLS backend remains responsible for actual certificate parsing.
+    config.rootCaPem = kTestCertificate;
     return config;
 }
 
@@ -44,6 +48,40 @@ int main() {
     config = validConfig();
 
     config.rootCaPem.clear();
+    assert(!config.isValid());
+    config = validConfig();
+
+    config.rootCaPem =
+        "-----BEGIN CERTIFICATE-----\n"
+        "TEST-ONLY-CA-DATA\n"
+        "-----END CERTIFICATE-----\n";
+    assert(!config.isValid());
+    config = validConfig();
+
+    config.rootCaPem =
+        "unexpected-prefix\n"
+        "-----BEGIN CERTIFICATE-----\n"
+        "VEVTVA==\n"
+        "-----END CERTIFICATE-----\n";
+    assert(!config.isValid());
+    config = validConfig();
+
+    config.rootCaPem =
+        "-----BEGIN CERTIFICATE-----\n"
+        "VEVTVA=A\n"
+        "-----END CERTIFICATE-----\n";
+    assert(!config.isValid());
+    config = validConfig();
+
+    config.rootCaPem =
+        "-----BEGIN CERTIFICATE-----\n"
+        "VEVTVA==\n"
+        "-----END CERTIFICATE-----\n"
+        "-----BEGIN CERTIFICATE-----\n"
+        "Q0E=\n"
+        "-----END CERTIFICATE-----\n";
+    assert(config.isValid());
+    config.rootCaPem += "trailing-data";
     assert(!config.isValid());
     config = validConfig();
 
