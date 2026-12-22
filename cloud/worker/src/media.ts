@@ -103,9 +103,9 @@ export async function handleOwnerMediaRequest(
   request: Request,
   env: MediaEnv,
   deviceId: string,
-  mediaId?: string,
+  requestedMediaId?: string,
 ): Promise<Response> {
-  if (request.method === "GET" && !mediaId) {
+  if (request.method === "GET" && !requestedMediaId) {
     const result = await env.DB.prepare(
       `SELECT media_id AS mediaId, device_id AS deviceId, mime_type AS mimeType,
               size_bytes AS sizeBytes, width, height, sha256, created_at AS createdAt,
@@ -117,8 +117,8 @@ export async function handleOwnerMediaRequest(
     return json({ media: result.results ?? [] });
   }
 
-  if (request.method === "GET" && mediaId) {
-    const row = await findMedia(env, deviceId, mediaId);
+  if (request.method === "GET" && requestedMediaId) {
+    const row = await findMedia(env, deviceId, requestedMediaId);
     if (!row) return json({ error: "media_not_found" }, 404);
     const upstream = await fetchImageKitFile(env, row.objectKey);
     if (!upstream) return json({ error: "media_content_unavailable" }, 502);
@@ -134,7 +134,7 @@ export async function handleOwnerMediaRequest(
     });
   }
 
-  if (request.method !== "POST" || mediaId) return json({ error: "method_not_allowed" }, 405);
+  if (request.method !== "POST" || requestedMediaId) return json({ error: "method_not_allowed" }, 405);
   if (!env.IMAGEKIT_PRIVATE_KEY || !env.IMAGEKIT_URL_ENDPOINT) {
     return json({ error: "media_storage_not_configured" }, 503);
   }

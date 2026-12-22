@@ -22,13 +22,10 @@ std::string hexDigest(const std::uint8_t digest[32]) {
 }  // namespace
 
 Esp32SdMediaStorage::Esp32SdMediaStorage(fs::FS& filesystem)
-    : filesystem_(filesystem), expectedBytes_(0), bytesWritten_(0), active_(false) {
-    mbedtls_sha256_init(&sha_);
-}
+    : filesystem_(filesystem), expectedBytes_(0), bytesWritten_(0), active_(false) {}
 
 Esp32SdMediaStorage::~Esp32SdMediaStorage() {
     abort();
-    mbedtls_sha256_free(&sha_);
 }
 
 bool Esp32SdMediaStorage::validMediaId(const std::string& value) const {
@@ -70,16 +67,12 @@ bool Esp32SdMediaStorage::begin(
 
     // Never overwrite a completed image. A partial file from an interrupted
     // prior transfer is disposable because its UUID-scoped final file is absent.
-    if (filesystem_.exists(finalPath_)) return false;
-    if (filesystem_.exists(temporaryPath_) &&
+    if (filesystem_.exists(finalPath_.c_str())) return false;
+    if (filesystem_.exists(temporaryPath_.c_str()) &&
         !filesystem_.remove(temporaryPath_.c_str())) return false;
     file_ = filesystem_.open(temporaryPath_.c_str(), FILE_WRITE);
     if (!file_) return false;
-    if (mbedtls_sha256_starts_ret(&sha_, 0) != 0) {
-        file_.close();
-        filesystem_.remove(temporaryPath_.c_str());
-        return false;
-    }
+    sha_.begin();
     active_ = true;
     return true;
 }
@@ -91,10 +84,7 @@ bool Esp32SdMediaStorage::writeChunk(const std::uint8_t* data, std::size_t size)
         abort();
         return false;
     }
-    if (mbedtls_sha256_update_ret(&sha_, data, size) != 0) {
-        abort();
-        return false;
-    }
+    sha_.add(data, size);
     bytesWritten_ += size;
     return true;
 }
@@ -102,18 +92,23 @@ bool Esp32SdMediaStorage::writeChunk(const std::uint8_t* data, std::size_t size)
 bool Esp32SdMediaStorage::hashFile(const std::string& path, std::uint8_t digest[32]) {
     File input = filesystem_.open(path.c_str(), FILE_READ);
     if (!input) return false;
-    mbedtls_sha256_context context;
-    mbedtls_sha256_init(&context);
-    bool ok = mbedtls_sha256_starts_ret(&context, 0) == 0;
+    SHA256Builder context;
+    context.begin();
+    bool ok = true;
     std::uint8_t buffer[kMaximumChunkBytes];
     while (ok && input.available()) {
         const int count = input.read(buffer, sizeof(buffer));
-        if (count <= 0 || mbedtls_sha256_update_ret(
-            &context, buffer, static_cast<std::size_t>(count)) != 0) ok = false;
+        if (count <= 0) {
+            ok = false;
+        } else {
+            context.add(buffer, static_cast<std::size_t>(count));
+        }
     }
-    if (ok) ok = mbedtls_sha256_finish_ret(&context, digest) == 0;
+    if (ok) {
+        context.calculate();
+        context.getBytes(digest);
+    }
     input.close();
-    mbedtls_sha256_free(&context);
     return ok;
 }
 
@@ -122,8 +117,9 @@ bool Esp32SdMediaStorage::finish(std::string& committedPath) {
     file_.flush();
     file_.close();
     std::uint8_t digest[32] = {};
+    sha_.calculate();
+    sha_.getBytes(digest);
     const bool complete = bytesWritten_ == expectedBytes_ &&
-        mbedtls_sha256_finish_ret(&sha_, digest) == 0 &&
         hexDigest(digest) == expectedSha256_;
     if (!complete) {
         filesystem_.remove(temporaryPath_.c_str());
@@ -134,7 +130,7 @@ bool Esp32SdMediaStorage::finish(std::string& committedPath) {
     std::uint8_t readbackDigest[32] = {};
     if (!hashFile(temporaryPath_, readbackDigest) ||
         hexDigest(readbackDigest) != expectedSha256_ ||
-        filesystem_.exists(finalPath_) ||
+        filesystem_.exists(finalPath_.c_str()) ||
         !filesystem_.rename(temporaryPath_.c_str(), finalPath_.c_str())) {
         filesystem_.remove(temporaryPath_.c_str());
         active_ = false;
