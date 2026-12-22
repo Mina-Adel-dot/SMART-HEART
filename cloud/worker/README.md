@@ -103,6 +103,6 @@ Set the shared owner key as a Worker secret before using the owner dashboard:
 npx wrangler secret put OWNER_ACCESS_KEY
 ```
 
-Enter values only at Wrangler's interactive prompts; never put them in shell history, source files, or chat. Redeploy after changing Worker bindings/secrets if Wrangler requires it. Then open the dashboard, enter the same key, and provision the device credential. **This sequence deploys the owner dashboard behind Access; it does not make private memories anonymously public.**
+Enter values only at Wrangler's interactive prompts; never put them in shell history, source files, or chat. Redeploy after changing Worker bindings/secrets if Wrangler requires it. Then open the dashboard, enter the same key, and provision the device credential. **This sequence deploys the owner dashboard behind shared-key authentication; it does not make private memories anonymously public.**
 
 This deployment sequence does not remove the firmware release blocker: Wi-Fi/WSS startup and device photo delivery remain disabled until protected credential provisioning and firmware integration are completed and tested on the physical board. Do not flash the board as part of Cloud deployment.
