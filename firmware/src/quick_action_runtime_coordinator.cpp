@@ -71,6 +71,9 @@ QuickActionRuntimeCoordinator::dispatchPending(bool connected, std::uint32_t now
         case core::QuickActionDispatchStatus::Sent:
             return QuickActionRuntimeStatus::Sent;
         case core::QuickActionDispatchStatus::Empty:
+            // An empty queue is not a failed dispatch. Clear the retry gate so
+            // a newly enqueued action can be sent immediately on the next loop.
+            dispatchAttempted_ = false;
             return QuickActionRuntimeStatus::NoAction;
         case core::QuickActionDispatchStatus::InvalidEvent:
         case core::QuickActionDispatchStatus::TransportError:
