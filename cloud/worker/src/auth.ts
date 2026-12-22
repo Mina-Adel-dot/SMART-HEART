@@ -27,7 +27,11 @@ export async function ownerEmailFor(
   if (!env.OWNER_ACCESS_KEY || env.OWNER_ACCESS_KEY.length < 32 ||
       !constantTimeEqual(supplied, env.OWNER_ACCESS_KEY)) return null;
 
-  // Preserve the existing owner_id foreign-key model without exposing email login.
+  // Preserve existing device ownership; create an internal owner row only on first use.
+  const owner = await env.DB.prepare(
+    "SELECT email FROM owner_accounts WHERE id = 1 LIMIT 1",
+  ).first<{ email: string }>();
+  if (owner?.email) return owner.email;
   await env.DB.prepare(
     "INSERT OR IGNORE INTO owner_accounts (id, email, created_at) VALUES (1, ?, ?)",
   ).bind(OWNER_EMAIL, new Date().toISOString()).run();
