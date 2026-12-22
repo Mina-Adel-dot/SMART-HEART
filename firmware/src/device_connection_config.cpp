@@ -4,10 +4,82 @@ namespace smart_heart {
 namespace core {
 namespace {
 
+const char* kCertificateBegin = "-----BEGIN CERTIFICATE-----";
+const char* kCertificateEnd = "-----END CERTIFICATE-----";
+
 bool isAsciiAlphaNumeric(char value) {
     return (value >= 'a' && value <= 'z') ||
            (value >= 'A' && value <= 'Z') ||
            (value >= '0' && value <= '9');
+}
+
+bool isWhitespace(char value) {
+    return value == ' ' || value == '\t' || value == '\r' || value == '\n';
+}
+
+bool isBase64Character(char value) {
+    return (value >= 'A' && value <= 'Z') ||
+           (value >= 'a' && value <= 'z') ||
+           (value >= '0' && value <= '9') ||
+           value == '+' || value == '/';
+}
+
+bool isValidBase64Block(const std::string& value) {
+    std::string compact;
+    compact.reserve(value.size());
+    for (std::size_t i = 0; i < value.size(); ++i) {
+        if (!isWhitespace(value[i])) compact.push_back(value[i]);
+    }
+
+    if (compact.empty() || compact.size() % 4 != 0) return false;
+
+    std::size_t padding = 0;
+    if (compact.back() == '=') {
+        padding = 1;
+        if (compact.size() >= 2 && compact[compact.size() - 2] == '=') {
+            padding = 2;
+        }
+    }
+    if (padding > 2 || compact.size() <= padding) return false;
+
+    const std::size_t dataLength = compact.size() - padding;
+    for (std::size_t i = 0; i < dataLength; ++i) {
+        if (!isBase64Character(compact[i])) return false;
+    }
+    for (std::size_t i = dataLength; i < compact.size(); ++i) {
+        if (compact[i] != '=') return false;
+    }
+    return true;
+}
+
+bool hasCaCertificate(const std::string& pem) {
+    std::size_t cursor = 0;
+    std::size_t certificateCount = 0;
+    const std::string beginMarker(kCertificateBegin);
+    const std::string endMarker(kCertificateEnd);
+
+    while (cursor < pem.size()) {
+        while (cursor < pem.size() && isWhitespace(pem[cursor])) ++cursor;
+        if (cursor == pem.size()) break;
+
+        if (pem.compare(cursor, beginMarker.size(), beginMarker) != 0) {
+            return false;
+        }
+        cursor += beginMarker.size();
+
+        const std::size_t end = pem.find(endMarker, cursor);
+        if (end == std::string::npos ||
+            !isValidBase64Block(pem.substr(cursor, end - cursor))) {
+            return false;
+        }
+
+        cursor = end + endMarker.size();
+        ++certificateCount;
+    }
+
+    // This validates PEM envelope/base64 structure only. The TLS backend must
+    // still parse the X.509 certificate and verify the peer during handshake.
+    return certificateCount > 0;
 }
 
 bool isValidHost(const std::string& host) {
@@ -54,11 +126,6 @@ bool isHexToken(const std::string& value) {
         if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false;
     }
     return true;
-}
-
-bool hasCaCertificate(const std::string& pem) {
-    return pem.find("-----BEGIN CERTIFICATE-----") != std::string::npos &&
-           pem.find("-----END CERTIFICATE-----") != std::string::npos;
 }
 
 }  // namespace
