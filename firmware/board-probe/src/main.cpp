@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <cstdint>
 #include <SPI.h>
 #include <Arduino_GFX_Library.h>
 #include <XPT2046_Touchscreen.h>
