@@ -471,6 +471,36 @@ describe("SMART HEART Cloud Worker", () => {
     expect(afterData.capsules[0].content).toBe("Open this when the time is right.");
   });
 
+  it("keeps time capsules isolated between devices owned by the same account", async () => {
+    await seedOwner();
+    const firstDevice = `capsule-owner-a-${crypto.randomUUID()}`;
+    const secondDevice = `capsule-owner-b-${crypto.randomUUID()}`;
+    await seedDevice(firstDevice);
+    await seedDevice(secondDevice);
+    const unlockAt = new Date(Date.now() + 60_000).toISOString();
+
+    const create = await exports.default.fetch(
+      `http://localhost/api/v1/devices/${firstDevice}/time-capsules`,
+      {
+        method: "POST",
+        headers: { ...(await ownerHeaders()), "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: "Private to one device",
+          content: "This must not appear in another device timeline.",
+          unlockAt,
+        }),
+      },
+    );
+    expect(create.status).toBe(201);
+
+    const otherDevice = await exports.default.fetch(
+      `http://localhost/api/v1/devices/${secondDevice}/time-capsules`,
+      { headers: await ownerHeaders() },
+    );
+    expect(otherDevice.status).toBe(200);
+    expect(await otherDevice.json()).toEqual({ capsules: [] });
+  });
+
   it("rejects invalid time capsules and unauthorized capsule access", async () => {
     await seedOwner();
     const deviceId = `capsule-validation-${crypto.randomUUID()}`;
