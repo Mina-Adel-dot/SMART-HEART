@@ -141,5 +141,21 @@ std::string DeviceConnectionConfig::websocketPath() const {
     return "/ws/device/devices/" + deviceId;
 }
 
+ConnectionReadinessStatus evaluateConnectionReadiness(
+    const DeviceConnectionConfig& config,
+    ConnectionStorageStatus storageStatus,
+    SecurityLifecycleStatus lifecycleStatus) {
+    if (storageStatus != ConnectionStorageStatus::AuthenticatedReady) {
+        return ConnectionReadinessStatus::StorageNotReady;
+    }
+    if (lifecycleStatus != SecurityLifecycleStatus::Verified) {
+        return ConnectionReadinessStatus::SecurityLifecycleNotVerified;
+    }
+    if (!config.isValid()) {
+        return ConnectionReadinessStatus::InvalidConfiguration;
+    }
+    return ConnectionReadinessStatus::Ready;
+}
+
 }  // namespace core
 }  // namespace smart_heart
