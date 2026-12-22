@@ -159,3 +159,24 @@ SMART HEART is production-ready only when all applicable phases pass on the exac
 - [x] First dependency-installing build completed successfully in 94.66 seconds after installing pinned `links2004/WebSockets@2.4.1`.
 - [ ] A non-fatal deprecation warning originates in the third-party WebSockets library's server source (`NetworkServer::available()`); no application compile error was reported. Review dependency compatibility before changing the pinned version.
 - [ ] These results prove compilation only. No firmware upload, physical runtime, Wi-Fi association, TLS handshake, WebSocket session, or Cloud message exchange has been performed.
+
+## Implementation evidence checkpoint — 2026-12-22
+
+The following changes were completed after the 2026-12-20 checkpoint. These are software/CI results only; they do not satisfy physical, provisioning, or production deployment gates.
+
+- [x] PR #30 — Owner-authenticated Device Health Center: live device/owner WebSocket session counts and last authenticated activity are exposed to the owner dashboard. No battery, sensor, or other unobserved hardware telemetry is inferred.
+- [x] PR #31 — Memory Timeline local search and delivery/source filters. Search covers message content, sender, and delivery metadata; filters do not mutate delivery/read state.
+- [x] PR #32 — Quick-action outbox retry gate clears after observing an empty queue, so a newly queued action can dispatch on the next loop. A successful socket send still does not remove the durable item; only the matching Cloud acceptance ACK does.
+- [x] PR #34 — Owner dashboard refreshes messages, health, configuration, and Time Capsules whenever the WebSocket opens or reconnects, reconciling events missed while offline.
+- [ ] PR #33 — Protocol integer overflow hardening: pre-multiplication uint32 bounds checking and a regression case for oversized decimal values. Native test workflows have passed; the ESP32 target build is still pending at this checkpoint.
+
+### Explicitly unchanged release blockers
+
+- Firmware main.cpp still does not start Wi-Fi or the WebSocket session. This remains intentionally fail-closed until device credential provisioning/storage and trusted CA provisioning are implemented and verified.
+- No device credential has been provisioned to the physical board, and no production Cloudflare D1/Access configuration or deployment has been performed.
+- The dashboard and Worker have software implementations for the Inbox/Timeline, reactions, Time Capsules, health and remote settings, but browser accessibility/responsiveness and physical device end-to-end behavior remain unverified.
+- Concrete display/touch and RGB adapters are not initialized in the production runtime. Do not upload display-enabled firmware before Phase 8.
+- The SD slot was physically probed successfully, but the production SD archive adapter, recovery tests, and SD/display coexistence remain incomplete.
+- Secure OTA remains unimplemented. A firmware build artifact is not an OTA release.
+- The local Windows worktree has not been modified by these GitHub-side changes. Pull/merge work to the PC must wait until the software candidate is accepted; physical screen firmware upload remains the last planned board upload.
+
