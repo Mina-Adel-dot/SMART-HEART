@@ -159,6 +159,14 @@ export class DeviceRoom {
 
     if (!deviceId) return json({ error: "missing_device_id" }, 400);
 
+    if (request.method === "GET" && url.pathname === "/health") {
+      if (role !== "worker") return json({ error: "forbidden" }, 403);
+      return json({
+        deviceSocketCount: this.state.getWebSockets("device").length,
+        ownerSocketCount: this.state.getWebSockets("web").length,
+      });
+    }
+
     if (request.method === "POST" && url.pathname === "/disconnect") {
       if (role !== "worker" || request.headers.get("X-SH-Disconnect-Role") !== "device") {
         return json({ error: "forbidden" }, 403);
