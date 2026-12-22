@@ -125,9 +125,12 @@ int main() {
     for (unsigned int i = 0; i < 20; ++i) {
         std::string eventId = "123e4567-e89b-12d3-a456-426614174000";
         std::string messageId = "123e4567-e89b-12d3-a456-426614174100";
-        const char suffix = "0123456789abcdef"[i];
-        eventId[35] = suffix;
-        messageId[35] = suffix;
+        const char high = "0123456789abcdef"[i / 16];
+        const char low = "0123456789abcdef"[i % 16];
+        eventId[34] = high;
+        eventId[35] = low;
+        messageId[34] = high;
+        messageId[35] = low;
         const Message candidate = makeMessage(
             eventId.c_str(), messageId.c_str(), maximumUtf8Content.c_str());
 
