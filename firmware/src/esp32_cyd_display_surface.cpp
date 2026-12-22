@@ -2,6 +2,8 @@
 
 #include <Arduino.h>
 
+#include <TJpg_Decoder.h>
+
 #include <cstring>
 
 namespace smart_heart {
@@ -18,6 +20,16 @@ constexpr int kTouchCs = 33;
 constexpr int kTouchIrq = 36;
 constexpr std::uint32_t kDisplaySpiHz = 24000000;
 constexpr std::size_t kMaximumTextSpanBytes = 256;
+constexpr std::uint16_t kViewportWidth = 320;
+constexpr std::uint16_t kViewportHeight = 240;
+Arduino_ILI9341* jpegDisplayTarget = nullptr;
+
+bool jpegTileOutput(int16_t x, int16_t y, uint16_t width,
+                    uint16_t height, uint16_t* bitmap) {
+    if (jpegDisplayTarget == nullptr || bitmap == nullptr) return false;
+    jpegDisplayTarget->draw16bitRGBBitmap(x, y, bitmap, width, height);
+    return true;
+}
 
 }  // namespace
 
@@ -71,6 +83,40 @@ bool Esp32CydDisplaySurface::readTouch(
     point.y = sample.y;
     return true;
 }
+
+bool Esp32CydDisplaySurface::drawJpegFromFilesystem(
+    fs::FS& filesystem, const char* path) {
+    if (!ready_ || path == nullptr || path[0] != '/') return false;
+
+    std::uint16_t sourceWidth = 0;
+    std::uint16_t sourceHeight = 0;
+    if (TJpgDec.getFsJpgSize(&sourceWidth, &sourceHeight, path, filesystem) != JDR_OK ||
+        sourceWidth == 0 || sourceHeight == 0 ||
+        sourceWidth > 4096 || sourceHeight > 4096) return false;
+
+    std::uint8_t scale = 1;
+    while (((sourceWidth + scale - 1) / scale) > kViewportWidth ||
+           ((sourceHeight + scale - 1) / scale) > kViewportHeight) {
+        scale = static_cast<std::uint8_t>(scale * 2);
+        if (scale > 8) return false;
+    }
+
+    const std::uint16_t renderedWidth =
+        static_cast<std::uint16_t>((sourceWidth + scale - 1) / scale);
+    const std::uint16_t renderedHeight =
+        static_cast<std::uint16_t>((sourceHeight + scale - 1) / scale);
+    const std::int16_t x = static_cast<std::int16_t>((kViewportWidth - renderedWidth) / 2);
+    const std::int16_t y = static_cast<std::int16_t>((kViewportHeight - renderedHeight) / 2);
+
+    TJpgDec.setJpgScale(scale);
+    TJpgDec.setCallback(jpegTileOutput);
+    jpegDisplayTarget = &display_;
+    display_.fillScreen(0x0000);
+    const JRESULT result = TJpgDec.drawFsJpg(x, y, path, filesystem);
+    jpegDisplayTarget = nullptr;
+    return result == JDR_OK;
+}
+
 
 void Esp32CydDisplaySurface::beginFrame(std::uint16_t background) {
     if (ready_) display_.fillScreen(background);
