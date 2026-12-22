@@ -19,7 +19,11 @@
 #include "smart_heart/esp32_cyd_display_surface.hpp"
 #include "smart_heart/esp32_cyd_rgb_indicator.hpp"
 #include "smart_heart/esp32_websocket_transport.hpp"
+#include "smart_heart/esp32_sd_archive_storage.hpp"
 #include "smart_heart/littlefs_archive_storage.hpp"
+#include "smart_heart/archive_storage.hpp"
+
+#include <vector>
 #include "smart_heart/lighting_controller.hpp"
 #include "smart_heart/persistent_message_store.hpp"
 #include "smart_heart/quick_action_queue.hpp"
@@ -61,7 +65,73 @@ ui::QuickActionUiBridge quickActionUiBridge(quickActionOutbox);
 ui::DeviceUiSession deviceUiSession;
 runtime::QuickActionRuntimeCoordinator quickActionRuntime(
     deviceUiSession, metadataProvider, quickActionUiBridge, quickActionOutbox);
-platform::LittleFsArchiveStorage archiveStorage;
+// Prefer the physically verified microSD slot for the durable message archive.
+// LittleFS remains mounted as a non-destructive fallback and migration source.
+class RuntimeArchiveStorage final : public core::IArchiveStorage {
+public:
+    bool begin() {
+        littleFsReady_ = littleFs_.begin();
+        sdReady_ = sd_.begin();
+
+        if (sdReady_) {
+            active_ = &sd_;
+            if (littleFsReady_) {
+                std::vector<std::uint8_t> sdBytes;
+                const core::StorageStatus sdStatus = sd_.read(sdBytes);
+                if (sdStatus == core::StorageStatus::NotFound) {
+                    std::vector<std::uint8_t> legacyBytes;
+                    const core::StorageStatus legacyStatus = littleFs_.read(legacyBytes);
+                    if (legacyStatus == core::StorageStatus::Ok) {
+                        if (sd_.write(legacyBytes) != core::StorageStatus::Ok) {
+                            active_ = &littleFs_;
+                            return true;
+                        }
+                        std::vector<std::uint8_t> verified;
+                        if (sd_.read(verified) != core::StorageStatus::Ok ||
+                            verified != legacyBytes) {
+                            active_ = &littleFs_;
+                            return true;
+                        }
+                    }
+                } else if (sdStatus == core::StorageStatus::IoError) {
+                    // Preserve a damaged SD archive for recovery; use the
+                    // legacy store without deleting or formatting either one.
+                    active_ = &littleFs_;
+                }
+            }
+            return true;
+        }
+
+        if (littleFsReady_) {
+            active_ = &littleFs_;
+            return true;
+        }
+        return false;
+    }
+
+    core::StorageStatus read(std::vector<std::uint8_t>& data) override {
+        return active_ ? active_->read(data) : core::StorageStatus::IoError;
+    }
+
+    core::StorageStatus write(const std::vector<std::uint8_t>& data) override {
+        return active_ ? active_->write(data) : core::StorageStatus::IoError;
+    }
+
+    core::StorageStatus clear() override {
+        return active_ ? active_->clear() : core::StorageStatus::IoError;
+    }
+
+    bool usingSdCard() const { return active_ == &sd_; }
+
+private:
+    platform::LittleFsArchiveStorage littleFs_;
+    platform::Esp32SdArchiveStorage sd_;
+    core::IArchiveStorage* active_ = nullptr;
+    bool littleFsReady_ = false;
+    bool sdReady_ = false;
+};
+
+RuntimeArchiveStorage archiveStorage;
 core::PersistentMessageStore messageStore(archiveStorage);
 core::IncomingMessageHandler incomingMessageHandler(messageStore, websocketTransport);
 std::unique_ptr<core::DeviceProtocolDispatcher> protocolDispatcher;
@@ -366,9 +436,13 @@ void handleWebSocketEvent(WStype_t type, std::uint8_t* payload, std::size_t leng
 
 void initializeMessageArchive() {
     if (!archiveStorage.begin()) {
-        Serial.println("Message archive: LittleFS mount failed; automatic format is disabled");
+        Serial.println("Message archive: SD and LittleFS unavailable; no format attempted");
         return;
     }
+
+    Serial.println(archiveStorage.usingSdCard()
+        ? "Message archive: microSD active; LittleFS retained as migration backup"
+        : "Message archive: LittleFS fallback active; SD unavailable or requires recovery");
 
     const core::PersistentMessageStoreState state = messageStore.initialize();
     switch (state) {
