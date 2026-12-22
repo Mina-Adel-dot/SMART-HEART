@@ -144,6 +144,7 @@ int main() {
         lastCommittedBytes = boundedStorage.bytes;
     }
     assert(rejectedByByteBudget);
+    assert(acceptedCount == 8);
     assert(acceptedCount < 20);
 
     // A fresh instance restores the committed archive and read state.
