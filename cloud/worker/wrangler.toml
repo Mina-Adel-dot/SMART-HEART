@@ -1,15 +1,14 @@
-name = "smart-heart-cloud"
+name = "smart-heart-api"
 main = "src/index.ts"
 compatibility_date = "2026-12-08"
 
-[[r2_buckets]]
-binding = "MEDIA_BUCKET"
-bucket_name = "smart-heart-private-media"
+[vars]
+IMAGEKIT_URL_ENDPOINT = "https://ik.imagekit.io/vem5vka8j"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "smart-heart-db"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "ed88dd47-f3f8-4658-b754-de37990dd6ca"
 migrations_dir = "migrations"
 
 [[durable_objects.bindings]]

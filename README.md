@@ -1,70 +1,55 @@
 # SMART HEART — A Connected Memory
 
-A two-way connected desk companion combining a landscape touchscreen, ambient heart lighting, remote message delivery, and a synchronized personal memory archive.
+A two-way connected desk companion combining a landscape touchscreen, ambient heart lighting, remote messages, private photo memories, and a synchronized personal archive.
 
-## Current engineering status — 20 December 2026
+## Current engineering status — 22 December 2026
 
-The project has moved beyond the original repository-foundation stage. The current baseline is implemented across the Cloud Worker, owner web dashboard, protocol, and ESP32 firmware core. **Software validation is passing for the tested scopes; physical-device integration and production deployment are not yet complete.**
+**Release decision: NOT PRODUCTION-READY.** Source code exists for substantial Cloud Worker, owner dashboard, protocol, and ESP32 subsystems, but the connected runtime is not yet end-to-end operational. No production Cloud deployment or final firmware upload is claimed.
 
-| Subsystem | Current state | Evidence / remaining boundary |
+| Subsystem | Source status | Verified boundary / remaining work |
 |---|---|---|
-| Repository, protocol and CI | **SOFTWARE VERIFIED** | Versioned protocol and automated validation workflows are present. |
-| Cloud Worker | **SOFTWARE VERIFIED (test scope)** | TypeScript typecheck and Worker tests pass, including device/owner WebSocket flows, quick-action acceptance, Time Capsules, and live reaction broadcasts. No production deployment is claimed. |
-| Owner dashboard | **SOFTWARE VERIFIED (syntax scope)** | Owner authentication and message, quick-action, Time Capsule, reaction, and device-setting flows exist. Dashboard JavaScript syntax check passes. Advanced media, search/filtering, dedicated Lighting Studio, Device Health Center, PIN enrollment, and OTA UI remain incomplete. |
-| Firmware core | **SOFTWARE VERIFIED (native test scope)** | Message archive lifecycle, configuration, durable quick-action outbox, protocol dispatcher, and runtime orchestration have native test coverage. |
-| ESP32 firmware build | **SOFTWARE VERIFIED (compile scope)** | PlatformIO esp32dev compile passed in GitHub Actions. This is a compile-only check, not a flash or hardware test. |
-| Firmware networking | **BLOCKED pending secure provisioning** | TLS transport and protocol routing are implemented, but Wi-Fi and Cloud socket startup remain intentionally disabled until a secure credential provider is implemented and reviewed. |
-| Display, touch and RGB hardware | **HARDWARE PENDING** | Board-specific controller, wiring, touch calibration, and output pins require verification. Hardware adapters are not enabled in the runtime. |
-| SD archive and media pipeline | **HARDWARE / SOFTWARE PENDING** | Local message archive currently uses LittleFS. SD mounting, media upload/download, chunked transfer, and media archive rendering are not yet integrated. |
-| Secure OTA | **NOT IMPLEMENTED** | Signing, update authorization, rollback, and recovery design and tests remain required. |
+| Cloud Worker | Implemented source | Owner/device authorization, messages, reactions, Time Capsules, versioned configuration, Device Room WebSockets, private R2 photo upload, durable media command queue, and media ACK state handling. Remote D1/R2/Access setup and live authorization tests remain. |
+| Owner dashboard | Implemented source | Device management, message composer/history, reactions, Time Capsules, Memory Timeline search/filters, lighting/configuration, Device Health, private photo upload/gallery/preview. Browser acceptance against the deployed Worker remains. |
+| Media delivery to screen | **NOT END-TO-END** | Firmware media transfer and SD storage classes exist, but the dispatcher does not handle `command.media`; there is no device-side media ACK path or connected gallery UI integration. |
+| Firmware protocol/core | Implemented source | Message persistence/ACK handling, durable quick-action outbox, configuration parsing/application, touch/display models and hardware adapters exist. |
+| Firmware networking | **BLOCKED** | Wi-Fi and WSS startup remain disabled. There is no concrete protected credential store or approved persistent provisioning path for Wi-Fi credentials, device token, endpoint, and CA trust. |
+| Lighting synchronization | Partial source | Firmware can apply persisted device configuration and drive the onboard RGB indicator. Bidirectional live synchronization requires the connected network runtime and physical acceptance tests. |
+| Device display/touch | Hardware pending | CYD adapters exist, but board pin map, panel, touch calibration, and physical behavior require validation. |
+| microSD | Partial hardware/source | The integrated SD slot was previously mounted and identified as SDHC on this board. Message archive runtime and photo gallery integration still require final storage and power-loss testing. |
+| Secure OTA | Not implemented | Signed image/manifest verification, authorization, rollback, and recovery remain required. |
+| Cloud deployment | Not deployed | D1 ID/migrations, private R2 bucket, Access AUD/domain, Worker secrets, owner bootstrap, and live tests require the owner's Cloudflare account. |
 
-## Current validated CI evidence
+## Current board baseline
 
-- [ESP32 PlatformIO Build](https://github.com/Mina-Adel-dot/SMART-HEART/actions/runs/50573666234) — successful compile; no upload.
-- [Firmware Native Core Tests](https://github.com/Mina-Adel-dot/SMART-HEART/actions/runs/50573666274) — passed.
-- [Firmware Core Validation](https://github.com/Mina-Adel-dot/SMART-HEART/actions/runs/50573666180) — passed.
-- [Cloud Worker Validation](https://github.com/Mina-Adel-dot/SMART-HEART/actions/runs/50573820715) — mock-device syntax, Worker typecheck/tests, and dashboard syntax all passed.
+The current hardware baseline is the **ESP32-2432S024R HW-950 CYD**, ESP32-D0WD-V3 rev 3.1, 4 MB flash, no PSRAM, ILI9341-style display adapter, and XPT2046 resistive touch. The integrated microSD slot was successfully tested using SPI CS=GPIO5, MOSI=GPIO23, MISO=GPIO19, SCK=GPIO18 and identified as SDHC. Onboard RGB channels were observed active-low on GPIO4/16/17; LDR input is GPIO34.
 
-The firmware and native test runs above validate commit 0b104058a05b71cc557f7a4e95937bc89336529b; the Cloud Worker run validates the current latest commit f9f5a84b721ebe06f79187ac2d511792eba3d67e. The later commit only added the live reaction broadcast test, not firmware changes.
+The uploaded Revision 1.0 project spec describes an earlier ESP32 DevKit V1 / ST7789 / potentiometer concept. It is historical reference and must not override the current CYD hardware baseline.
 
-## Runtime safety gates
+## Product capabilities and implementation boundaries
 
-- Firmware does not call WiFi.begin or open the Cloud WebSocket until Wi-Fi credentials, device bearer credential, endpoint, and CA trust material have an approved secure provisioning and storage path.
-- Do not hardcode credentials, commit secrets, print secrets to Serial, or store long-lived secrets in ordinary unencrypted NVS.
-- The current firmware composes the protocol dispatcher and inbound frame routing when a provisioned device identity exists, but that does not mean the network session is active.
-- The display and touch adapters remain disabled pending verification of the exact CYD revision, display controller, SPI wiring, XPT2046 pins, and calibration.
-- LittleFS archive recovery is fail-closed; automatic formatting is disabled.
-- No firmware flash, Cloud deployment, eFuse/security-fuse operation, flash erase, or storage repartition is implied by CI success. These operations require explicit owner approval and a board-specific recovery procedure.
+- Owner-authored messages and fixed device quick actions: cloud/dashboard/core source exists; end-to-end delivery requires secure provisioning and a live device session.
+- Remote lighting settings: dashboard and firmware configuration handling exist; live two-way state synchronization is not verified.
+- Photo memories: private upload, owner preview, device-only download endpoint, durable command queue, and ACK-state infrastructure exist cloud-side. Physical screen delivery, SD gallery browsing, and ACK emission are not yet integrated.
+- Local message archive: SD hardware was tested, but the current runtime archive wrapper still uses a fallback strategy and needs sustained hardware/power-loss validation.
+- Privacy PIN/Secret Messages and secure OTA: incomplete. A PIN preview preference is not encryption.
+- No public unauthenticated access to private memories is intended. The owner dashboard should remain protected by single-owner Cloudflare Access; device endpoints use per-device credentials.
 
-## Hardware baseline
+## Security and release constraints
 
-The current ordered hardware baseline is the **V3 ESP32-2432S024R CYD-based design**, physically oriented in landscape. Do not silently substitute the older ESP32 DevKit V1 concept.
+- Do not hardcode credentials, commit secrets, print secrets to Serial, or store long-lived device secrets in ordinary unencrypted NVS.
+- Do not enable Flash Encryption, Secure Boot, eFuses, repartition flash, erase storage, or format the SD card as an unattended step. These operations require an explicit approval and a board-specific recovery plan.
+- Keep the Cloud R2 bucket private. Never expose public object URLs for personal photos.
+- Do not treat a source implementation, compile, or CI job as proof of physical-device operation or public deployment.
+- Do not upload the final display-enabled firmware until secure provisioning, Cloud setup, build validation, and physical peripheral tests are complete.
 
-Known observations on the current board include ESP32-D0WD-V3, 4 MB flash, no PSRAM, an XPT2046 resistive-touch controller, onboard RGB channels observed active-low on GPIO4/16/17, and an LDR reading on GPIO34. These observations do not establish the display controller or a complete verified pin map.
+## Release gates
 
-The uploaded SMART_HEART_Project_Spec.md.txt is Revision 1.0 and describes an earlier preliminary ESP32 DevKit V1 / ST7789 / potentiometer concept. Keep it as historical reference; do not use its pin map as the current V3 wiring specification.
+1. Implement and review protected device credential storage and an approved provisioning/reset/recovery flow.
+2. Integrate Wi-Fi, TLS WebSocket, reconnect, configuration synchronization, and device telemetry.
+3. Integrate media command parsing, authenticated HTTPS transfer, SHA-256 verification, non-overwriting SD gallery storage, image browsing/rendering, and monotonic media ACKs.
+4. Complete live message, quick-action, lighting, and status synchronization tests in both directions.
+5. Configure Cloudflare D1, private R2, Access policies, Worker secrets, owner bootstrap, and device provisioning.
+6. Obtain successful current CI/typecheck/tests/firmware compile and complete physical board acceptance.
+7. Perform the final firmware upload only after explicit owner approval.
 
-## Product roadmap
-
-Approved product capabilities include:
-
-- Interactive Inbox and Memory Timeline.
-- Custom Lighting Studio, Ambient Mode, and Quiet Hours.
-- Time Capsules and Message Reactions.
-- Privacy PIN / Secret Messages (a PIN gate is not encryption).
-- Device Health Center.
-- Two-way communication using predefined device quick actions and owner-authored messages.
-- Remote device configuration and secure firmware OTA.
-- SD-backed local message and memory archive.
-
-Roadmap approval does not mean a feature is implemented. Use the subsystem table above for implementation status.
-
-## Engineering constraints
-
-- Keep media transfer separate from real-time control events; do not send image/video payloads through the real-time messaging channel.
-- Design for bounded RAM on the ESP32; do not assume external PSRAM or a full-screen framebuffer.
-- Support offline behavior, durable local queues, idempotent processing, and reconnect-safe synchronization.
-- Never commit passwords, private keys, service-role keys, or device secrets.
-- Keep unresolved board-specific assumptions explicit and testable.
-- Keep development and deployment within the zero-cost constraint wherever feasible; do not introduce paid services or upgrades without approval.
-- Completion requires requirements, implementation, tests and results, documentation, a commit, and integration with dependent modules.
+The project is complete only when implementation, tests, evidence, deployment, and physical acceptance all pass—not when the source files merely exist.
