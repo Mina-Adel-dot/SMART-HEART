@@ -282,13 +282,17 @@ bool integerMember(const std::vector<JsonNode>& nodes, std::size_t object,
                    const char* key, std::uint32_t& output) {
     const JsonNode* value = member(nodes, object, key);
     if (!value || value->type != JsonType::Number || value->value.empty()) return false;
-    std::uint64_t parsed = 0;
+    std::uint32_t parsed = 0;
+    const std::uint32_t maximum = std::numeric_limits<std::uint32_t>::max();
     for (char c : value->value) {
         if (c < '0' || c > '9') return false;
-        parsed = parsed * 10 + static_cast<unsigned int>(c - '0');
-        if (parsed > std::numeric_limits<std::uint32_t>::max()) return false;
+        const std::uint32_t digit = static_cast<std::uint32_t>(c - '0');
+        // Check before multiplication so arbitrarily long JSON integers cannot
+        // wrap an intermediate accumulator and be accepted as a small value.
+        if (parsed > (maximum - digit) / 10U) return false;
+        parsed = parsed * 10U + digit;
     }
-    output = static_cast<std::uint32_t>(parsed);
+    output = parsed;
     return true;
 }
 
