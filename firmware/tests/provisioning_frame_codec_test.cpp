@@ -7,6 +7,27 @@
 using namespace smart_heart::core;
 
 namespace {
+std::uint32_t testCrc32(const std::uint8_t* data, std::size_t size) {
+    std::uint32_t crc = 0xFFFFFFFFUL;
+    for (std::size_t i = 0; i < size; ++i) {
+        crc ^= data[i];
+        for (unsigned int bit = 0; bit < 8; ++bit) {
+            const std::uint32_t mask = 0U - (crc & 1U);
+            crc = (crc >> 1) ^ (0xEDB88320UL & mask);
+        }
+    }
+    return ~crc;
+}
+
+void refreshChecksum(std::vector<std::uint8_t>& frame) {
+    const std::size_t size = frame.size();
+    const std::uint32_t crc = testCrc32(frame.data(), size - 4);
+    frame[size - 4] = static_cast<std::uint8_t>((crc >> 24) & 0xFFU);
+    frame[size - 3] = static_cast<std::uint8_t>((crc >> 16) & 0xFFU);
+    frame[size - 2] = static_cast<std::uint8_t>((crc >> 8) & 0xFFU);
+    frame[size - 1] = static_cast<std::uint8_t>(crc & 0xFFU);
+}
+
 DeviceConnectionConfig validConfig() {
     DeviceConnectionConfig config;
     config.wifiSsid = "SMART-HEART-TEST";
@@ -67,6 +88,34 @@ int main() {
     assert(ProvisioningFrameCodec::decode(
         invalid.data(), invalid.size(), unchanged) ==
         ProvisioningFrameStatus::UnsupportedVersion);
+
+    invalid = frame;
+    invalid[0] = 'X';
+    assert(ProvisioningFrameCodec::decode(
+        invalid.data(), invalid.size(), unchanged) ==
+        ProvisioningFrameStatus::InvalidMagic);
+
+    invalid = frame;
+    invalid[7] = static_cast<std::uint8_t>(invalid[7] + 1U);
+    refreshChecksum(invalid);
+    assert(ProvisioningFrameCodec::decode(
+        invalid.data(), invalid.size(), unchanged) ==
+        ProvisioningFrameStatus::InvalidLength);
+
+    // The second TLV is the SSID field. Reusing tag 1 duplicates schema.
+    invalid = frame;
+    invalid[13] = 1;
+    refreshChecksum(invalid);
+    assert(ProvisioningFrameCodec::decode(
+        invalid.data(), invalid.size(), unchanged) ==
+        ProvisioningFrameStatus::InvalidPayload);
+
+    invalid = frame;
+    invalid[13] = 9;
+    refreshChecksum(invalid);
+    assert(ProvisioningFrameCodec::decode(
+        invalid.data(), invalid.size(), unchanged) ==
+        ProvisioningFrameStatus::InvalidPayload);
 
     DeviceConnectionConfig invalidSource = source;
     invalidSource.wifiPassword = "short";
