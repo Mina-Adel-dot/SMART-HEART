@@ -3,12 +3,14 @@ name: Cloud Worker Validation
 on:
   push:
     paths:
+      - "docs/implementation/RELEASE-CANDIDATE-CHECKPOINT-2026-12-22.md"
       - "cloud/worker/**"
       - "simulator/mock-device/**"
       - "web-app/**"
       - ".github/workflows/cloud-worker-validation.yml"
   pull_request:
     paths:
+      - "docs/implementation/RELEASE-CANDIDATE-CHECKPOINT-2026-12-22.md"
       - "cloud/worker/**"
       - "simulator/mock-device/**"
       - "web-app/**"
