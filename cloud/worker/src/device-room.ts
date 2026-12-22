@@ -624,6 +624,25 @@ export class DeviceRoom {
         }));
       }
 
+      const pendingMedia = this.state.storage.sql.exec<{
+        eventId: string; mediaId: string; deviceId: string;
+        sha256: string; sizeBytes: number; createdAt: string;
+      }>(
+        "SELECT event_id AS eventId, media_id AS mediaId, device_id AS deviceId, sha256, size_bytes AS sizeBytes, created_at AS createdAt FROM media_commands WHERE device_id = ? AND state NOT IN ('displayed','failed') ORDER BY created_at ASC LIMIT 50",
+        deviceId,
+      ).toArray();
+      for (const command of pendingMedia) {
+        server.send(JSON.stringify({
+          type: "command.media",
+          payload: {
+            schemaVersion: 1, eventId: command.eventId, deviceId: command.deviceId,
+            mediaId: command.mediaId, mimeType: "image/jpeg", sizeBytes: command.sizeBytes,
+            sha256: command.sha256, createdAt: command.createdAt,
+            downloadPath: `/api/devices/${deviceId}/media/${command.mediaId}/content`,
+          },
+        }));
+      }
+
       // Replay the validated D1 row itself, not the potentially stale cache.
       if (configuration) {
         server.send(JSON.stringify({
