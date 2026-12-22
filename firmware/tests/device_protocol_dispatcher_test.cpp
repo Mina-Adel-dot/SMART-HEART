@@ -173,6 +173,26 @@ int main() {
     assert(dispatcher.handleFrame(invalidConfigCommand, kNow) == DeviceFrameStatus::ConfigurationRejected);
     assert(transport.frames.back().find("\"status\":\"rejected\"") != std::string::npos);
 
+    // A long decimal integer must be rejected before any accumulator can wrap
+    // and turn it into an apparently small configuration value.
+    const std::string overflowingIntegerConfig =
+        "{\"type\":\"command.config\",\"payload\":{"
+        "\"schemaVersion\":1,\"version\":2,"
+        "\"updatedAt\":\"2026-12-20T10:00:00.000Z\","
+        "\"config\":{"
+          "\"lighting\":{\"mode\":\"custom\",\"preset\":\"rose\","
+            "\"color\":{\"red\":255,\"green\":64,\"blue\":128},"
+            "\"brightness\":18446744073709551616000000000000000000000,"
+            "\"effect\":\"pulse\",\"periodMs\":1800},"
+          "\"ambient\":{\"enabled\":true,"
+            "\"quietHours\":{\"enabled\":true,\"start\":\"23:00\",\"end\":\"07:30\"}},"
+          "\"privacy\":{\"pinEnabled\":false,\"hideSecretMessagePreviews\":true}"
+        "}}}";
+    assert(dispatcher.handleFrame(overflowingIntegerConfig, kNow) ==
+           DeviceFrameStatus::ConfigurationRejected);
+    assert(configurationManager.version() == 1);
+    assert(transport.frames.back().find("\"status\":\"rejected\"") != std::string::npos);
+
     assert(dispatcher.handleFrame("{bad", kNow) == DeviceFrameStatus::InvalidJson);
     assert(dispatcher.handleFrame(command, "bad-time") == DeviceFrameStatus::InvalidTimestamp);
     assert(dispatcher.handleFrame(command + " ", kNow) == DeviceFrameStatus::MessageAccepted);
