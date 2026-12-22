@@ -3,6 +3,16 @@
 namespace smart_heart {
 namespace core {
 
+bool isQuietHoursActive(const DeviceConfiguration& configuration,
+                        std::uint16_t currentMinute) {
+    if (!configuration.quietHoursEnabled || currentMinute >= 1440) return false;
+    const std::uint16_t start = configuration.quietHoursStartMinute;
+    const std::uint16_t end = configuration.quietHoursEndMinute;
+    if (start == end) return false;
+    if (start < end) return currentMinute >= start && currentMinute < end;
+    return currentMinute >= start || currentMinute < end;
+}
+
 bool isValidDeviceConfiguration(const DeviceConfiguration& configuration) {
     return static_cast<unsigned int>(configuration.colorMode) <=
                static_cast<unsigned int>(DeviceColorMode::Custom) &&
