@@ -59,6 +59,44 @@ describe("SMART HEART Cloud Worker", () => {
     expect(wrongCredential.status).toBe(401);
   });
 
+  it("returns owner-scoped live device health without inventing hardware telemetry", async () => {
+    await seedOwner();
+    const deviceId = `health-${crypto.randomUUID()}`;
+    await seedDevice(deviceId);
+
+    const response = await exports.default.fetch(
+      `http://localhost/api/v1/devices/${deviceId}/health`,
+      { headers: await ownerHeaders() },
+    );
+    const health = await response.json() as {
+      deviceId: string;
+      observedAt: string;
+      connection: string;
+      activeDeviceSockets: number;
+      activeOwnerSockets: number;
+      lastSeenAt: string | null;
+    };
+
+    expect(response.status).toBe(200);
+    expect(health.deviceId).toBe(deviceId);
+    expect(Number.isFinite(Date.parse(health.observedAt))).toBe(true);
+    expect(health.connection).toBe("disconnected");
+    expect(health.activeDeviceSockets).toBe(0);
+    expect(health.activeOwnerSockets).toBe(0);
+    expect(health.lastSeenAt).toBeNull();
+
+    const unauthorized = await exports.default.fetch(
+      `http://localhost/api/v1/devices/${deviceId}/health`,
+    );
+    expect(unauthorized.status).toBe(401);
+
+    const unowned = await exports.default.fetch(
+      `http://localhost/api/v1/devices/other-${crypto.randomUUID()}/health`,
+      { headers: await ownerHeaders() },
+    );
+    expect(unowned.status).toBe(404);
+  });
+
   it("rejects message requests without owner authentication", async () => {
     const response = await exports.default.fetch(
       "http://localhost/api/v1/devices/test-device/messages",
