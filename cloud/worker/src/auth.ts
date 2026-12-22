@@ -1,115 +1,9 @@
 export interface AuthEnv {
   DB: D1Database;
-  ACCESS_TEAM_DOMAIN: string;
-  ACCESS_AUD: string;
-  OWNER_BOOTSTRAP_SECRET: string;
+  OWNER_ACCESS_KEY: string;
 }
 
-interface AccessClaims {
-  iss?: string;
-  aud?: string | string[];
-  exp?: number;
-  nbf?: number;
-  iat?: number;
-  email?: string;
-}
-
-interface AccessJwk extends JsonWebKey {
-  kid?: string;
-}
-
-interface JwkSet {
-  keys: AccessJwk[];
-}
-
-function decodeBase64Url(value: string): Uint8Array {
-  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
-  const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
-  const binary = atob(padded);
-  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
-}
-
-function decodeJsonPart<T>(value: string): T {
-  return JSON.parse(new TextDecoder().decode(decodeBase64Url(value))) as T;
-}
-
-function issuerFor(teamDomain: string): string {
-  const normalized = teamDomain.trim().replace(/^https?:\/\//, "").replace(/\/$/, "");
-  const host = normalized.includes(".") ? normalized : `${normalized}.cloudflareaccess.com`;
-  return `https://${host}`;
-}
-
-export async function verifyAccessIdentity(
-  request: Request,
-  env: AuthEnv,
-): Promise<string | null> {
-  const token = request.headers.get("Cf-Access-Jwt-Assertion");
-  if (!token || token.length > 16_384 || !env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) return null;
-
-  const parts = token.split(".");
-  if (parts.length !== 3 || parts.some((part) => !part)) return null;
-
-  try {
-    const header = decodeJsonPart<{ alg?: string; kid?: string }>(parts[0]);
-    const claims = decodeJsonPart<AccessClaims>(parts[1]);
-    if (header.alg !== "RS256" || !header.kid) return null;
-
-    const issuer = issuerFor(env.ACCESS_TEAM_DOMAIN);
-    if (claims.iss !== issuer) return null;
-    const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
-    const acceptedAudiences = env.ACCESS_AUD.split(",").map((value) => value.trim()).filter(Boolean);
-    if (!acceptedAudiences.length || !acceptedAudiences.some((audience) => audiences.includes(audience))) {
-      return null;
-    }
-
-    const now = Math.floor(Date.now() / 1000);
-    if (typeof claims.exp !== "number" || !Number.isFinite(claims.exp) || claims.exp <= now) return null;
-    if (typeof claims.iat !== "number" || !Number.isFinite(claims.iat) ||
-        claims.iat > now + 60 || claims.iat >= claims.exp) return null;
-    if (claims.nbf !== undefined &&
-        (typeof claims.nbf !== "number" || !Number.isFinite(claims.nbf) || claims.nbf > now)) return null;
-
-    const jwksResponse = await fetch(`${issuer}/cdn-cgi/access/certs`, {
-      headers: { Accept: "application/json" },
-      cf: { cacheTtl: 300, cacheEverything: true },
-    } as RequestInit);
-    if (!jwksResponse.ok) return null;
-    const jwks = await jwksResponse.json() as JwkSet;
-    const jwk = jwks.keys.find((candidate) => candidate.kid === header.kid);
-    if (!jwk || jwk.kty !== "RSA" ||
-        (jwk.use !== undefined && jwk.use !== "sig") ||
-        (jwk.alg !== undefined && jwk.alg !== "RS256")) return null;
-
-    const key = await crypto.subtle.importKey(
-      "jwk",
-      jwk,
-      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-      false,
-      ["verify"],
-    );
-    const signingInput = new TextEncoder().encode(`${parts[0]}.${parts[1]}`);
-    const signature = decodeBase64Url(parts[2]);
-    const valid = await crypto.subtle.verify(
-      "RSASSA-PKCS1-v1_5",
-      key,
-      signature,
-      signingInput,
-    );
-    if (!valid) return null;
-
-    const email = claims.email?.trim().toLowerCase();
-    if (!email || email.length > 254 ||
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
-    return email;
-  } catch {
-    return null;
-  }
-}
-
-export async function sha256Hex(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
+const OWNER_EMAIL = "owner@smart-heart.local";
 
 export function constantTimeEqual(left: string, right: string): boolean {
   if (!left || left.length !== right.length) return false;
@@ -120,16 +14,70 @@ export function constantTimeEqual(left: string, right: string): boolean {
   return difference === 0;
 }
 
+export async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 export async function ownerEmailFor(
   request: Request,
   env: AuthEnv,
 ): Promise<string | null> {
-  const email = await verifyAccessIdentity(request, env);
-  if (!email) return null;
-  const owner = await env.DB.prepare(
-    "SELECT email FROM owner_accounts WHERE id = 1 LIMIT 1",
-  ).first<{ email: string }>();
-  return owner?.email === email ? email : null;
+  const supplied = request.headers.get("X-SH-Owner-Key") ?? "";
+  if (!env.OWNER_ACCESS_KEY || env.OWNER_ACCESS_KEY.length < 32 ||
+      !constantTimeEqual(supplied, env.OWNER_ACCESS_KEY)) return null;
+
+  // Preserve the existing owner_id foreign-key model without exposing email login.
+  await env.DB.prepare(
+    "INSERT OR IGNORE INTO owner_accounts (id, email, created_at) VALUES (1, ?, ?)",
+  ).bind(OWNER_EMAIL, new Date().toISOString()).run();
+  return OWNER_EMAIL;
+}
+
+async function socketSignature(
+  deviceId: string,
+  expiresAt: number,
+  secret: string,
+): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const bytes = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(`smart-heart-owner-ws-v1:${deviceId}:${expiresAt}`),
+  );
+  return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export async function createOwnerSocketTicket(
+  deviceId: string,
+  env: AuthEnv,
+): Promise<string> {
+  const expiresAt = Math.floor(Date.now() / 1000) + 60;
+  const signature = await socketSignature(deviceId, expiresAt, env.OWNER_ACCESS_KEY);
+  return `${expiresAt}.${signature}`;
+}
+
+export async function verifyOwnerSocketTicket(
+  ticket: string,
+  deviceId: string,
+  env: AuthEnv,
+): Promise<boolean> {
+  if (!env.OWNER_ACCESS_KEY || env.OWNER_ACCESS_KEY.length < 32 ||
+      ticket.length > 160) return false;
+  const [expiryText, suppliedSignature, extra] = ticket.split(".");
+  if (extra !== undefined || !/^\d{10}$/.test(expiryText) ||
+      !/^[a-f0-9]{64}$/.test(suppliedSignature)) return false;
+  const expiresAt = Number(expiryText);
+  const now = Math.floor(Date.now() / 1000);
+  if (expiresAt < now || expiresAt > now + 60) return false;
+  const expected = await socketSignature(deviceId, expiresAt, env.OWNER_ACCESS_KEY);
+  return constantTimeEqual(suppliedSignature, expected);
 }
 
 export async function deviceFor(
