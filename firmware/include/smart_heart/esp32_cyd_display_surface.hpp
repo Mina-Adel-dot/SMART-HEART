@@ -4,6 +4,7 @@
 #include "smart_heart/touch_coordinate_mapper.hpp"
 
 #include <XPT2046_Touchscreen.h>
+#include <FS.h>
 
 #include <Arduino_GFX_Library.h>
 #include <SPI.h>
@@ -24,6 +25,7 @@ public:
     bool isReady() const;
     bool isTouchReady() const;
     bool readTouch(ui::RawTouchPoint& point, std::uint16_t& pressure);
+    bool drawJpegFromFilesystem(fs::FS& filesystem, const char* path);
 
     void beginFrame(std::uint16_t background) override;
     void fillRect(const ui::Rect& rect, std::uint16_t color) override;
