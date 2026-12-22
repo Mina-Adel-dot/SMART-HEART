@@ -3,6 +3,30 @@
 namespace smart_heart {
 namespace ui {
 
+TouchPressDebouncer::TouchPressDebouncer(std::uint32_t debounceMs)
+    : debounceMs_(debounceMs),
+      candidateSinceMs_(0),
+      candidatePressed_(false),
+      stablePressed_(false) {}
+
+bool TouchPressDebouncer::update(bool rawPressed, std::uint32_t nowMs) {
+    if (rawPressed != candidatePressed_) {
+        candidatePressed_ = rawPressed;
+        candidateSinceMs_ = nowMs;
+        return false;
+    }
+    if (candidatePressed_ == stablePressed_ ||
+        static_cast<std::uint32_t>(nowMs - candidateSinceMs_) < debounceMs_) {
+        return false;
+    }
+    stablePressed_ = candidatePressed_;
+    return true;
+}
+
+bool TouchPressDebouncer::isPressed() const {
+    return stablePressed_;
+}
+
 TouchNavigationController::TouchNavigationController(std::uint32_t debounceMs)
     : debounceMs_(debounceMs),
       candidateSinceMs_(0),

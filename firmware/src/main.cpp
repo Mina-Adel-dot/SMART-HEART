@@ -42,6 +42,7 @@ bool touchCalibrated = false;
 bool calibrationSaveFailed = false;
 bool awaitingCalibrationRelease = false;
 bool lastTouchPressed = false;
+ui::TouchPressDebouncer calibrationTouchDebouncer(40);
 bool lightingConfigApplied = false;
 bool lastQuietHoursActive = false;
 std::uint32_t appliedConfigurationVersion = 0;
@@ -239,7 +240,12 @@ void serviceTouchAndDisplay(std::uint32_t nowMs) {
     }
 
     if (!touchCalibrated) {
-        if (pressed && !lastTouchPressed &&
+        // Resistive touch can chatter around contact edges. Require a stable
+        // 40 ms press edge before accepting one calibration tap.
+        const bool calibrationStateChanged =
+            calibrationTouchDebouncer.update(pressed, nowMs);
+        const bool calibrationPressed = calibrationTouchDebouncer.isPressed();
+        if (calibrationStateChanged && calibrationPressed &&
             nowMs - lastCalibrationTapAtMs >= 150) {
             lastCalibrationTapAtMs = nowMs;
             const ui::TouchCalibrationWizardStatus current =
@@ -268,7 +274,6 @@ void serviceTouchAndDisplay(std::uint32_t nowMs) {
             }
         }
 
-        lastTouchPressed = pressed;
         if (nowMs - lastUiRenderAtMs >= 250) {
             renderTouchCalibrationScreen(true);
             lastUiRenderAtMs = nowMs;
@@ -498,7 +503,7 @@ void initialize() {
 
     Serial.println("Quick-action runtime: UI -> trusted metadata -> durable outbox orchestrated");
     Serial.println("Network session remains fail-closed until secure Wi-Fi/device credentials and CA provisioning are implemented");
-    Serial.println("CYD display/touch adapters initialized only in the final integrated firmware path");
+    Serial.println("CYD display/touch adapter initialization attempted; physical panel and touch behavior remain unverified");
     Serial.println("RGB output drives only the onboard active-low indicator; external LED array remains separate");
 }
 

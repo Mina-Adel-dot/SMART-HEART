@@ -12,8 +12,8 @@ namespace smart_heart {
 namespace platform {
 
 // ILI9341 display surface for the ESP32-2432S024R R-revision candidate map.
-// This adapter is deliberately not initialized by main.cpp until the final
-// physical display/touch release phase.
+// This adapter is initialized by the integrated firmware runtime. Keep the
+// final display-enabled board upload gated on the release sequence and physical validation.
 class Esp32CydDisplaySurface : public ui::IDisplaySurface {
 public:
     Esp32CydDisplaySurface();
