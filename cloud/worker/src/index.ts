@@ -10,7 +10,8 @@ import {
   ownerEmailFor,
   ownerOwnsDevice,
   sha256Hex,
-  verifyAccessIdentity,
+  createOwnerSocketTicket,
+  verifyOwnerSocketTicket,
   type AuthEnv,
 } from "./auth";
 
@@ -80,28 +81,6 @@ export default {
       return json({ service: "smart-heart-cloud", status: "ok", protocolVersion: 1 });
     }
 
-    if (url.pathname === "/api/v1/auth/bootstrap" && request.method === "POST") {
-      if (!sameOrigin(request)) return json({ error: "cross_origin_request_denied" }, 403);
-      const email = await verifyAccessIdentity(request, env);
-      const suppliedSecret = request.headers.get("X-Owner-Bootstrap-Secret") ?? "";
-      if (!email || !env.OWNER_BOOTSTRAP_SECRET ||
-          !constantTimeEqual(suppliedSecret, env.OWNER_BOOTSTRAP_SECRET)) {
-        return json({ error: "unauthorized" }, 401);
-      }
-      const existing = await env.DB.prepare(
-        "SELECT id FROM owner_accounts WHERE id = 1 LIMIT 1",
-      ).first<{ id: number }>();
-      if (existing) return json({ error: "owner_already_initialized" }, 409);
-      try {
-        await env.DB.prepare(
-          "INSERT INTO owner_accounts (id, email, created_at) VALUES (1, ?, ?)",
-        ).bind(email, new Date().toISOString()).run();
-      } catch {
-        return json({ error: "owner_bootstrap_conflict" }, 409);
-      }
-      return json({ owner: { email }, status: "initialized" }, 201);
-    }
-
     if (url.pathname.startsWith("/api/v1/")) {
       if (request.method !== "GET" && !sameOrigin(request)) {
         return json({ error: "cross_origin_request_denied" }, 403);
@@ -111,6 +90,18 @@ export default {
 
       if (url.pathname === "/api/v1/auth/me" && request.method === "GET") {
         return json({ owner: { email: ownerEmail } });
+      }
+
+      if (url.pathname === "/api/v1/auth/socket-ticket" && request.method === "POST") {
+        let body: unknown;
+        try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
+        const deviceId = body && typeof body === "object"
+          ? (body as Record<string, unknown>).deviceId : null;
+        if (typeof deviceId !== "string" || !DEVICE_ID_PATTERN.test(deviceId) ||
+            !await ownerOwnsDevice(env, ownerEmail, deviceId)) {
+          return json({ error: "device_not_found" }, 404);
+        }
+        return json({ ticket: await createOwnerSocketTicket(deviceId, env), expiresIn: 60 });
       }
 
       if (url.pathname === "/api/v1/devices" && request.method === "GET") {
@@ -525,8 +516,12 @@ export default {
         }
         role = "device";
       } else {
-        const ownerEmail = await ownerEmailFor(request, env);
-        if (!ownerEmail || !await ownerOwnsDevice(env, ownerEmail, deviceId)) {
+        const ticket = url.searchParams.get("ticket") ?? "";
+        if (!await verifyOwnerSocketTicket(ticket, deviceId, env)) {
+          return json({ error: "unauthorized" }, 401);
+        }
+        const ownerEmail = "owner@smart-heart.local";
+        if (!await ownerOwnsDevice(env, ownerEmail, deviceId)) {
           return json({ error: "unauthorized" }, 401);
         }
         role = "web";
