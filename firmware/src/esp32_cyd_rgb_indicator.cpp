@@ -21,7 +21,9 @@ void Esp32CydRgbIndicator::begin() {
     pinMode(kRedPin, OUTPUT);
     pinMode(kGreenPin, OUTPUT);
     pinMode(kBluePin, OUTPUT);
-    analogWriteResolution(8);
+    analogWriteResolution(kRedPin, 8);
+    analogWriteResolution(kGreenPin, 8);
+    analogWriteResolution(kBluePin, 8);
     turnOff();
 }
 
