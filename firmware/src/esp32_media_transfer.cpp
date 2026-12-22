@@ -1,6 +1,7 @@
 #include "smart_heart/esp32_media_transfer.hpp"
 
 #include "smart_heart/esp32_sd_media_storage.hpp"
+#include "smart_heart/message.hpp"
 
 #include <Arduino.h>
 #include <HTTPClient.h>

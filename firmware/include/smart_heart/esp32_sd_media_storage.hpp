@@ -1,7 +1,7 @@
 #pragma once
 
 #include <FS.h>
-#include <mbedtls/sha256.h>
+#include <SHA2Builder.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -38,7 +38,7 @@ private:
 
     fs::FS& filesystem_;
     File file_;
-    mbedtls_sha256_context sha_;
+    SHA256Builder sha_;
     std::string mediaId_;
     std::string temporaryPath_;
     std::string finalPath_;
