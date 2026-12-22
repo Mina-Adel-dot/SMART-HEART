@@ -135,6 +135,75 @@ describe("SMART HEART Cloud Worker", () => {
     expect(history.messages[0].delivery).toBe("pending");
   });
 
+  it("sets, updates, and removes an owner-scoped message reaction", async () => {
+    await seedOwner();
+    const deviceId = `reaction-${crypto.randomUUID()}`;
+    await seedDevice(deviceId);
+    const created = await createMessage(deviceId, crypto.randomUUID(), "A message to react to");
+    expect(created.status).toBe(201);
+    const command = (await created.json() as { command: { messageId: string } }).command;
+    const url = `http://localhost/api/v1/devices/${deviceId}/messages/${command.messageId}/reaction`;
+    const owner = await ownerHeaders();
+
+    const set = await exports.default.fetch(url, {
+      method: "PUT",
+      headers: { ...owner, "Content-Type": "application/json" },
+      body: JSON.stringify({ reaction: "heart" }),
+    });
+    expect(set.status).toBe(200);
+    expect(await set.json()).toMatchObject({ deviceId, messageId: command.messageId, reaction: "heart" });
+
+    const update = await exports.default.fetch(url, {
+      method: "PUT",
+      headers: { ...owner, "Content-Type": "application/json" },
+      body: JSON.stringify({ reaction: "sparkles" }),
+    });
+    expect(update.status).toBe(200);
+
+    const history = await (await getMessages(deviceId)).json() as {
+      messages: Array<{ messageId: string; reaction: string | null }>;
+    };
+    expect(history.messages[0]).toMatchObject({
+      messageId: command.messageId,
+      reaction: "sparkles",
+    });
+
+    const remove = await exports.default.fetch(url, {
+      method: "PUT",
+      headers: { ...owner, "Content-Type": "application/json" },
+      body: JSON.stringify({ reaction: null }),
+    });
+    expect(remove.status).toBe(200);
+    const afterRemoval = await (await getMessages(deviceId)).json() as {
+      messages: Array<{ messageId: string; reaction: string | null }>;
+    };
+    expect(afterRemoval.messages[0].reaction).toBeNull();
+  });
+
+  it("rejects invalid reactions and prevents another owner from reacting", async () => {
+    await seedOwner();
+    const deviceId = `reaction-isolation-${crypto.randomUUID()}`;
+    await seedDevice(deviceId);
+    const created = await createMessage(deviceId, crypto.randomUUID(), "Private message");
+    const command = (await created.json() as { command: { messageId: string } }).command;
+    const url = `http://localhost/api/v1/devices/${deviceId}/messages/${command.messageId}/reaction`;
+
+    const invalid = await exports.default.fetch(url, {
+      method: "PUT",
+      headers: { ...(await ownerHeaders()), "Content-Type": "application/json" },
+      body: JSON.stringify({ reaction: "fire" }),
+    });
+    expect(invalid.status).toBe(400);
+    expect(await invalid.json()).toEqual({ error: "unsupported_reaction" });
+
+    const otherOwner = await exports.default.fetch(url, {
+      method: "PUT",
+      headers: { ...(await ownerHeaders("other-owner@example.com")), "Content-Type": "application/json" },
+      body: JSON.stringify({ reaction: "heart" }),
+    });
+    expect(otherOwner.status).toBe(401);
+  });
+
   it("returns the existing message for a duplicate request", async () => {
     await seedOwner();
     const deviceId = `test-${crypto.randomUUID()}`;
