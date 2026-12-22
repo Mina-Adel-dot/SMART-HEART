@@ -279,7 +279,7 @@ export class DeviceRoom {
       if (!mediaRow || mediaRow.sha256 !== command.sha256 || mediaRow.sizeBytes !== command.sizeBytes) {
         return json({ error: "media_record_mismatch" }, 409);
       }
-      const existing = this.state.storage.sql.exec<{ sha256: string; sizeBytes: number }>(
+      const existing = this.state.storage.sql.exec<Record<string, SqlStorageValue> & { sha256: string; sizeBytes: number }>(
         "SELECT sha256, size_bytes AS sizeBytes FROM media_commands WHERE event_id = ? LIMIT 1",
         command.eventId,
       ).toArray()[0];
@@ -624,7 +624,7 @@ export class DeviceRoom {
         }));
       }
 
-      const pendingMedia = this.state.storage.sql.exec<{
+      const pendingMedia = this.state.storage.sql.exec<Record<string, SqlStorageValue> & {
         eventId: string; mediaId: string; deviceId: string;
         sha256: string; sizeBytes: number; createdAt: string;
       }>(
