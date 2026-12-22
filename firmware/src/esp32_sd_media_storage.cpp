@@ -84,8 +84,14 @@ bool Esp32SdMediaStorage::begin(
 bool Esp32SdMediaStorage::writeChunk(const std::uint8_t* data, std::size_t size) {
     if (!active_ || data == nullptr || size == 0 || size > kMaximumChunkBytes ||
         size > expectedBytes_ - bytesWritten_) return false;
-    if (file_.write(data, size) != size) return false;
-    if (mbedtls_sha256_update_ret(&sha_, data, size) != 0) return false;
+    if (file_.write(data, size) != size) {
+        abort();
+        return false;
+    }
+    if (mbedtls_sha256_update_ret(&sha_, data, size) != 0) {
+        abort();
+        return false;
+    }
     bytesWritten_ += size;
     return true;
 }
