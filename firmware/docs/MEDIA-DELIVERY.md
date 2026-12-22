@@ -17,7 +17,7 @@ The SD writer is deliberately not mounted or called from main.cpp yet. The produ
 2. A bounded command.media parser in DeviceProtocolDispatcher.
 3. An authenticated HTTPS streaming client using the provisioned host, device bearer token, and CA trust material. It must reject redirects to other hosts, wrong content length, non-JPEG responses, and digest mismatch.
 4. Integration with the already-mounted SD filesystem without mounting/formatting twice or disrupting the archive storage SPI bus.
-5. A JPEG decoder sized for 320x240 and no-PSRAM operation, with explicit maximum dimensions and clipping.
+5. Verify the TJpg_Decoder output byte order, baseline/non-progressive JPEG behavior, tile clipping, and memory use on the exact 4 MB/no-PSRAM board.
 6. A durable media ACK outbox so downloading, stored, displayed, and failed events survive reconnects.
 7. Physical validation of SD/display coexistence, interrupted transfer recovery, corrupt image rejection, and sustained rendering.
 
