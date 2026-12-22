@@ -16,8 +16,8 @@ Use this checkpoint as the current status; older phase documents and READMEs may
 
 ## Pending review
 
-- **PR #58 — ESP32 NVS protection semantics:** renames `AuthenticatedReady` to `ProtectedReady` to avoid implying AEAD; documents that the original ESP32 target does not expose `SOC_HMAC_SUPPORTED`, and that the built-in NVS encryption path requires Flash Encryption and an encrypted `nvs_keys` partition. No eFuse, partition, Secure Boot or network changes are included.
-- PR #58 CI jobs fail within seconds with `runner_id: 0`, an empty runner name, and no steps. The source test/build commands therefore did not execute; this is a runner-assignment/startup failure, not a reported C++ assertion or compiler diagnostic. The exact service/account cause remains unknown.
+- **PR #58 — ESP32 NVS protection semantics:** renames `AuthenticatedReady` to `ProtectedReady` to avoid implying AEAD; documents the classic ESP32 HMAC limitation, XTS-AES NVS semantics, and the built-in Flash Encryption / encrypted `nvs_keys` requirement. It also adds bounded Wi-Fi SSID/passphrase validation to the connection record, checks Wi-Fi fields during protected-store readback comparison, and records a non-activated 4 MB partition candidate. No eFuse, partition, Secure Boot or network changes are included.
+- PR #58 CI jobs fail within seconds with `runner_id: 0`, an empty runner name, and no steps. The source test/build commands therefore did not execute; this is a runner-assignment/startup failure, not a reported C++ assertion or compiler diagnostic. Separately, the two new native provisioning/configuration test targets were compiled with `g++ -std=c++11 -Wall -Wextra -Werror` and executed locally from the current source snapshot; both passed. The full repository CI remains unverified, and the exact runner service/account cause remains unknown.
 
 ## Implemented in source / CI scope
 
