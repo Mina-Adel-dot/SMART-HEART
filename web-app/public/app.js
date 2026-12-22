@@ -161,10 +161,8 @@ async function connectSocket(){
   const selected=state.selected;
   if(!selected||!state.accessKey)return;
   const generation=state.socketGeneration;
-  let ticket;
   try{
-    const issued=await api("/api/v1/auth/socket-ticket",{method:"POST",body:JSON.stringify({deviceId:selected})});
-    ticket=issued.ticket;
+    await api("/api/v1/auth/socket-ticket",{method:"POST",body:JSON.stringify({deviceId:selected})});
   }catch(error){
     if(generation===state.socketGeneration&&state.selected===selected){
       $("connection").textContent="Live link unavailable · retrying";
@@ -175,7 +173,7 @@ async function connectSocket(){
   }
   if(generation!==state.socketGeneration||state.selected!==selected)return;
   const protocol=location.protocol==="https:"?"wss:":"ws:";
-  const socket=new WebSocket(protocol+"//"+location.host+"/ws/owner/devices/"+encodeURIComponent(selected)+"?ticket="+encodeURIComponent(ticket));
+  const socket=new WebSocket(protocol+"//"+location.host+"/ws/owner/devices/"+encodeURIComponent(selected));
   state.socket=socket;
   const scheduleReconnect=()=>{
     if(generation!==state.socketGeneration||state.selected!==selected)return;
