@@ -7,9 +7,10 @@ async function connectSocket(deviceId: string, role: "device" | "web") {
   const headers = role === "device"
     ? { Authorization: `Bearer ${await seedDevice(deviceId)}` }
     : await ownerHeaders();
-  let socketPath = role === "device"
+  const socketPath = role === "device"
     ? `/ws/device/devices/${deviceId}`
     : `/ws/owner/devices/${deviceId}`;
+  let socketHeaders: Record<string, string> = role === "device" ? headers : {};
   if (role === "web") {
     const ticketResponse = await exports.default.fetch("http://localhost/api/v1/auth/socket-ticket", {
       method: "POST",
@@ -17,11 +18,12 @@ async function connectSocket(deviceId: string, role: "device" | "web") {
       body: JSON.stringify({ deviceId }),
     });
     expect(ticketResponse.status).toBe(200);
-    const ticket = await ticketResponse.json() as { ticket: string };
-    socketPath += `?ticket=${encodeURIComponent(ticket.ticket)}`;
+    const cookie = ticketResponse.headers.get("Set-Cookie")?.split(";")[0];
+    expect(cookie).toMatch(/^sh_owner_ws=/);
+    socketHeaders = { Cookie: cookie ?? "" };
   }
   const response = await exports.default.fetch(`http://localhost${socketPath}`, {
-    headers: { ...(role === "device" ? headers : {}), Upgrade: "websocket" },
+    headers: { ...socketHeaders, Upgrade: "websocket" },
   });
   expect(response.status).toBe(101);
   const socket = response.webSocket;
