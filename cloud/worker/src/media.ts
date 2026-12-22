@@ -1,16 +1,19 @@
 export interface MediaEnv {
   DB: D1Database;
-  MEDIA_BUCKET: R2Bucket;
   DEVICE_ROOMS: DurableObjectNamespace;
+  IMAGEKIT_PRIVATE_KEY: string;
+  IMAGEKIT_URL_ENDPOINT: string;
 }
 
 const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
 const MAX_IMAGE_DIMENSION = 4096;
 const MEDIA_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const IMAGEKIT_UPLOAD_URL = "https://upload.imagekit.io/api/v1/files/upload";
 
 interface MediaRow {
   mediaId: string;
   deviceId: string;
+  objectKey: string;
   mimeType: string;
   sizeBytes: number;
   width: number;
@@ -20,11 +23,23 @@ interface MediaRow {
   state: string;
 }
 
+interface ImageKitUploadResponse {
+  fileId?: string;
+  filePath?: string;
+  url?: string;
+  size?: number;
+  fileType?: string;
+}
+
 function json(data: unknown, status = 200): Response {
   return Response.json(data, {
     status,
     headers: { "Cache-Control": "no-store", "Pragma": "no-cache" },
   });
+}
+
+function imageKitAuthorization(env: MediaEnv): string {
+  return `Basic ${btoa(`${env.IMAGEKIT_PRIVATE_KEY}:`)}`;
 }
 
 function jpegDimensions(bytes: Uint8Array): { width: number; height: number } | null {
@@ -56,12 +71,32 @@ function jpegDimensions(bytes: Uint8Array): { width: number; height: number } | 
 async function findMedia(env: MediaEnv, deviceId: string, mediaId: string): Promise<MediaRow | null> {
   if (!MEDIA_ID_PATTERN.test(mediaId)) return null;
   return env.DB.prepare(
-    `SELECT media_id AS mediaId, device_id AS deviceId, mime_type AS mimeType,
-            size_bytes AS sizeBytes, width, height, sha256, created_at AS createdAt,
-            state
+    `SELECT media_id AS mediaId, device_id AS deviceId, object_key AS objectKey,
+            mime_type AS mimeType, size_bytes AS sizeBytes, width, height,
+            sha256, created_at AS createdAt, state
      FROM device_media
      WHERE media_id = ? AND device_id = ? AND deleted_at IS NULL LIMIT 1`,
   ).bind(mediaId, deviceId).first<MediaRow>();
+}
+
+async function signedImageUrl(env: MediaEnv, filePath: string): Promise<string> {
+  const endpoint = env.IMAGEKIT_URL_ENDPOINT.replace(/\/+$/, "");
+  const path = filePath.startsWith("/") ? filePath : `/${filePath}`;
+  const expiresAt = Math.floor(Date.now() / 1000) + 300;
+  const signingInput = `${path}${expiresAt}`;
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(env.IMAGEKIT_PRIVATE_KEY),
+    { name: "HMAC", hash: "SHA-1" }, false, ["sign"],
+  );
+  const signatureBytes = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(signingInput)));
+  const signature = Array.from(signatureBytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${endpoint}${path}?ik-t=${expiresAt}&ik-s=${signature}`;
+}
+
+async function fetchImageKitFile(env: MediaEnv, filePath: string): Promise<Response | null> {
+  const url = await signedImageUrl(env, filePath);
+  const response = await fetch(url, { headers: { Accept: "image/jpeg" } });
+  return response.ok ? response : null;
 }
 
 export async function handleOwnerMediaRequest(
@@ -78,38 +113,40 @@ export async function handleOwnerMediaRequest(
        FROM device_media
        WHERE device_id = ? AND deleted_at IS NULL
        ORDER BY created_at DESC LIMIT 100`,
-    ).bind(deviceId).all<MediaRow>();
+    ).bind(deviceId).all<Omit<MediaRow, "objectKey">>();
     return json({ media: result.results ?? [] });
   }
 
   if (request.method === "GET" && mediaId) {
     const row = await findMedia(env, deviceId, mediaId);
     if (!row) return json({ error: "media_not_found" }, 404);
-    const object = await env.MEDIA_BUCKET.get(`devices/${deviceId}/media/${mediaId}.jpg`);
-    if (!object) return json({ error: "media_content_missing" }, 404);
-    const headers = new Headers({
-      "Content-Type": "image/jpeg",
-      "Content-Length": String(object.size),
-      "Cache-Control": "private, no-store",
-      "X-Content-Type-Options": "nosniff",
-      "Content-Security-Policy": "default-src 'none'; sandbox",
-      "ETag": object.httpEtag,
+    const upstream = await fetchImageKitFile(env, row.objectKey);
+    if (!upstream) return json({ error: "media_content_unavailable" }, 502);
+    return new Response(upstream.body, {
+      headers: {
+        "Content-Type": "image/jpeg",
+        "Content-Length": String(row.sizeBytes),
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+        "ETag": upstream.headers.get("ETag") ?? "",
+      },
     });
-    return new Response(object.body, { headers });
   }
 
   if (request.method !== "POST" || mediaId) return json({ error: "method_not_allowed" }, 405);
+  if (!env.IMAGEKIT_PRIVATE_KEY || !env.IMAGEKIT_URL_ENDPOINT) {
+    return json({ error: "media_storage_not_configured" }, 503);
+  }
+
   const contentLength = Number(request.headers.get("Content-Length") ?? 0);
   if (Number.isFinite(contentLength) && contentLength > MAX_MEDIA_BYTES + 64 * 1024) {
     return json({ error: "media_too_large" }, 413);
   }
 
   let form: FormData;
-  try {
-    form = await request.formData();
-  } catch {
-    return json({ error: "invalid_multipart_payload" }, 400);
-  }
+  try { form = await request.formData(); }
+  catch { return json({ error: "invalid_multipart_payload" }, 400); }
   const file = form.get("file");
   if (!(file instanceof File)) return json({ error: "media_file_required" }, 400);
   if (file.size < 4 || file.size > MAX_MEDIA_BYTES) return json({ error: "media_size_out_of_range" }, 413);
@@ -125,25 +162,51 @@ export async function handleOwnerMediaRequest(
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   const sha256 = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
   const mediaId = crypto.randomUUID();
-  const objectKey = `devices/${deviceId}/media/${mediaId}.jpg`;
+  const fileName = `${mediaId}.jpg`;
+  const folder = `/smart-heart/${deviceId}`;
   const createdAt = new Date().toISOString();
 
-  await env.MEDIA_BUCKET.put(objectKey, bytes, {
-    httpMetadata: { contentType: "image/jpeg", cacheControl: "private, no-store" },
-    customMetadata: { deviceId, mediaId, sha256 },
-  });
+  const uploadForm = new FormData();
+  uploadForm.set("file", new Blob([bytes], { type: "image/jpeg" }), fileName);
+  uploadForm.set("fileName", fileName);
+  uploadForm.set("folder", folder);
+  uploadForm.set("useUniqueFileName", "false");
+  uploadForm.set("overwriteFile", "false");
+  uploadForm.set("isPrivateFile", "true");
+  uploadForm.set("tags", "smart-heart,device-media");
+
+  let uploaded: ImageKitUploadResponse;
+  try {
+    const response = await fetch(IMAGEKIT_UPLOAD_URL, {
+      method: "POST",
+      headers: { Authorization: imageKitAuthorization(env) },
+      body: uploadForm,
+    });
+    if (!response.ok) {
+      // Do not expose ImageKit response bodies or credentials to clients.
+      return json({ error: response.status === 403 ? "media_storage_quota_or_permission" : "media_upload_failed" }, 502);
+    }
+    uploaded = await response.json() as ImageKitUploadResponse;
+  } catch {
+    return json({ error: "media_storage_unreachable" }, 502);
+  }
+
+  if (!uploaded.fileId || !uploaded.filePath || uploaded.fileType !== "image") {
+    return json({ error: "media_storage_invalid_response" }, 502);
+  }
 
   try {
-    await env.DB.prepare(
+    const inserted = await env.DB.prepare(
       `INSERT INTO device_media
        (media_id, device_id, owner_id, object_key, mime_type, size_bytes,
         width, height, sha256, created_at, state)
        SELECT ?, id, owner_id, ?, 'image/jpeg', ?, ?, ?, ?, ?, 'uploaded'
        FROM devices WHERE id = ? AND revoked_at IS NULL`,
-    ).bind(mediaId, objectKey, bytes.length, dimensions.width, dimensions.height, sha256, createdAt, deviceId).run();
+    ).bind(mediaId, uploaded.filePath, bytes.length, dimensions.width, dimensions.height, sha256, createdAt, deviceId).run();
+    if (inserted.meta.changes !== 1) return json({ error: "device_not_found" }, 404);
   } catch {
-    await env.MEDIA_BUCKET.delete(objectKey);
-    return json({ error: "media_metadata_write_failed" }, 503);
+    // Keep the ImageKit asset rather than risking deletion of an already committed asset.
+    return json({ error: "media_metadata_write_failed", mediaId }, 503);
   }
 
   let deliveryQueued = false;
@@ -160,12 +223,15 @@ export async function handleOwnerMediaRequest(
       body: JSON.stringify(command),
     }));
     if (queued.ok) {
-      await env.DB.prepare("UPDATE device_media SET state = 'queued' WHERE media_id = ? AND device_id = ? AND state = 'uploaded'").bind(mediaId, deviceId).run();
+      await env.DB.prepare(
+        "UPDATE device_media SET state = 'queued' WHERE media_id = ? AND device_id = ? AND state = 'uploaded'",
+      ).bind(mediaId, deviceId).run();
       deliveryQueued = true;
     }
   } catch {
-    // Retain the private upload if the device room cannot accept the command.
+    // Retain the private upload and metadata so delivery can be retried.
   }
+
   return json({
     media: {
       mediaId, deviceId, mimeType: "image/jpeg", sizeBytes: bytes.length,
@@ -183,15 +249,17 @@ export async function getDeviceMediaContent(
 ): Promise<Response> {
   const row = await findMedia(env, deviceId, mediaId);
   if (!row) return json({ error: "media_not_found" }, 404);
-  const object = await env.MEDIA_BUCKET.get(`devices/${deviceId}/media/${mediaId}.jpg`);
-  if (!object || object.size !== row.sizeBytes) return json({ error: "media_content_missing" }, 404);
-  return new Response(object.body, {
+  const upstream = await fetchImageKitFile(env, row.objectKey);
+  if (!upstream) return json({ error: "media_content_unavailable" }, 502);
+  const contentLength = Number(upstream.headers.get("Content-Length") ?? row.sizeBytes);
+  if (contentLength !== row.sizeBytes) return json({ error: "media_integrity_check_failed" }, 502);
+  return new Response(upstream.body, {
     headers: {
       "Content-Type": "image/jpeg",
-      "Content-Length": String(object.size),
+      "Content-Length": String(row.sizeBytes),
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
-      "ETag": object.httpEtag,
+      "ETag": upstream.headers.get("ETag") ?? "",
       "X-SH-Media-Id": row.mediaId,
       "X-SH-Media-SHA256": row.sha256,
       "X-SH-Media-Size": String(row.sizeBytes),
