@@ -3,11 +3,13 @@ name: Protocol Validation
 on:
   push:
     paths:
+      - "docs/implementation/RELEASE-CANDIDATE-CHECKPOINT-2026-12-22.md"
       - "protocol/**"
       - "scripts/validate_protocol.py"
       - ".github/workflows/protocol-validation.yml"
   pull_request:
     paths:
+      - "docs/implementation/RELEASE-CANDIDATE-CHECKPOINT-2026-12-22.md"
       - "protocol/**"
       - "scripts/validate_protocol.py"
       - ".github/workflows/protocol-validation.yml"
