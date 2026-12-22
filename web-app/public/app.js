@@ -169,6 +169,14 @@ function connectSocket(){
     state.socketRetryDelayMs=1000;
     $("connection").textContent="Cloud live link";
     $("connection").className="status-pill online";
+    // Reconcile state after every initial connection or reconnect so messages,
+    // settings and capsules created while offline are not missed.
+    void Promise.allSettled([
+      loadMessages(),
+      loadHealth(),
+      loadConfiguration(),
+      loadCapsules()
+    ]);
   });
   socket.addEventListener("message",async event=>{
     if(generation!==state.socketGeneration)return;
