@@ -17,8 +17,9 @@ import {
 export { DeviceRoom };
 
 interface Env extends AuthEnv {
-  MEDIA_BUCKET: R2Bucket;
   DEVICE_ROOMS: DurableObjectNamespace;
+  IMAGEKIT_PRIVATE_KEY: string;
+  IMAGEKIT_URL_ENDPOINT: string;
   ASSETS: Fetcher;
 }
 
