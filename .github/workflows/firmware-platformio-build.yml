@@ -3,10 +3,12 @@ name: ESP32 PlatformIO Build
 on:
   push:
     paths:
+      - "docs/implementation/RELEASE-CANDIDATE-CHECKPOINT-2026-12-22.md"
       - "firmware/**"
       - ".github/workflows/firmware-platformio-build.yml"
   pull_request:
     paths:
+      - "docs/implementation/RELEASE-CANDIDATE-CHECKPOINT-2026-12-22.md"
       - "firmware/**"
       - ".github/workflows/firmware-platformio-build.yml"
 
