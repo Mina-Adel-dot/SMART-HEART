@@ -180,7 +180,7 @@ describe("SMART HEART Cloud Worker", () => {
     expect(afterRemoval.messages[0].reaction).toBeNull();
   });
 
-  it("rejects invalid reactions and prevents another owner from reacting", async () => {
+  it("rejects invalid reactions and requests with a wrong shared key", async () => {
     await seedOwner();
     const deviceId = `reaction-isolation-${crypto.randomUUID()}`;
     await seedDevice(deviceId);
