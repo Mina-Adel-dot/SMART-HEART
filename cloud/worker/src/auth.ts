@@ -136,6 +136,31 @@ export interface OwnerCredential {
   iterations: number;
 }
 
+export async function deriveOwnerPasswordHash(
+  password: string,
+  salt: Uint8Array,
+  iterations = 310_000,
+): Promise<string> {
+  if (password.length < 12 || password.length > 256 ||
+      salt.length !== 16 || !Number.isInteger(iterations) ||
+      iterations < 50_000 || iterations > 500_000) {
+    throw new Error("invalid_owner_password_parameters");
+  }
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"],
+  );
+  const bits = new Uint8Array(await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt, iterations, hash: "SHA-256" },
+    key,
+    256,
+  ));
+  return Array.from(bits, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 export async function verifyOwnerPassword(
   password: string,
   credential: OwnerCredential,
