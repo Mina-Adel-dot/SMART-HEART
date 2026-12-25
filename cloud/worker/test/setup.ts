@@ -57,6 +57,25 @@ beforeAll(async () => {
       ON devices(owner_id, created_at) WHERE revoked_at IS NULL
   `).run();
   await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS device_media (
+      media_id TEXT PRIMARY KEY,
+      device_id TEXT NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+      owner_id INTEGER NOT NULL REFERENCES owner_accounts(id),
+      object_key TEXT NOT NULL UNIQUE,
+      mime_type TEXT NOT NULL CHECK (mime_type = 'image/jpeg'),
+      size_bytes INTEGER NOT NULL CHECK (size_bytes BETWEEN 4 AND 10485760),
+      width INTEGER NOT NULL CHECK (width BETWEEN 1 AND 4096),
+      height INTEGER NOT NULL CHECK (height BETWEEN 1 AND 4096),
+      sha256 TEXT NOT NULL CHECK (length(sha256) = 64),
+      created_at TEXT NOT NULL,
+      state TEXT NOT NULL DEFAULT 'uploaded' CHECK (state IN ('uploaded', 'queued', 'downloading', 'stored', 'displayed', 'failed')),
+      last_error_code TEXT,
+      stored_at TEXT,
+      displayed_at TEXT,
+      deleted_at TEXT
+    )
+  `).run();
+  await env.DB.prepare(`
     CREATE TABLE IF NOT EXISTS device_configurations (
       device_id TEXT PRIMARY KEY REFERENCES devices(id) ON DELETE CASCADE,
       version INTEGER NOT NULL CHECK (version >= 1),
