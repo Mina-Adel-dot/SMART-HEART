@@ -1,73 +1,32 @@
 import { env } from "cloudflare:test";
-import { vi } from "vitest";
 
-const OWNER_EMAIL = "smart-heart-owner@example.com";
-const TEAM_DOMAIN = "smart-heart-test.cloudflareaccess.com";
-const ACCESS_AUD = "smart-heart-test-aud";
-const ISSUER = `https://${TEAM_DOMAIN}`;
+const OWNER_EMAIL = "owner@smart-heart.local";
 
-let keyPairPromise: Promise<CryptoKeyPair> | undefined;
-let publicJwkPromise: Promise<JsonWebKey> | undefined;
-let fetchMockInstalled = false;
-
-function toBase64Url(bytes: Uint8Array): string {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
-}
-
-async function signingKeys() {
-  keyPairPromise ??= crypto.subtle.generateKey(
-    { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
-    true,
-    ["sign", "verify"],
-  ) as Promise<CryptoKeyPair>;
-  publicJwkPromise ??= keyPairPromise.then(async (pair) => ({
-    ...await crypto.subtle.exportKey("jwk", pair.publicKey),
-    kid: "smart-heart-test-key",
-    alg: "RS256",
-    use: "sig",
-  }));
-  return { pair: await keyPairPromise, publicJwk: await publicJwkPromise };
-}
-
-async function installJwksMock() {
-  if (fetchMockInstalled) return;
-  const originalFetch = globalThis.fetch.bind(globalThis);
-  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = input instanceof Request ? input.url : String(input);
-    if (url === `${ISSUER}/cdn-cgi/access/certs`) {
-      const { publicJwk } = await signingKeys();
-      return Response.json({ keys: [publicJwk] });
-    }
-    return originalFetch(input, init);
-  });
-  fetchMockInstalled = true;
-}
-
-export async function accessToken(email = OWNER_EMAIL): Promise<string> {
-  await installJwksMock();
-  const { pair } = await signingKeys();
-  const now = Math.floor(Date.now() / 1000);
-  const header = toBase64Url(new TextEncoder().encode(JSON.stringify({ alg: "RS256", kid: "smart-heart-test-key", typ: "JWT" })));
-  const payload = toBase64Url(new TextEncoder().encode(JSON.stringify({
-    iss: ISSUER,
-    aud: [ACCESS_AUD],
-    exp: now + 300,
-    iat: now,
-    email,
-  })));
-  const input = `${header}.${payload}`;
-  const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", pair.privateKey, new TextEncoder().encode(input));
-  return `${input}.${toBase64Url(new Uint8Array(signature))}`;
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 export async function ownerHeaders(email = OWNER_EMAIL): Promise<Record<string, string>> {
-  return { "Cf-Access-Jwt-Assertion": await accessToken(email) };
+  await seedOwner();
+  // A different email must not inherit the singleton owner's authenticated session.
+  if (email !== OWNER_EMAIL) {
+    return { Cookie: "sh_owner_session=" + "0".repeat(64) };
+  }
+
+  const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+  const tokenHash = await sha256Hex(token);
+  const now = Math.floor(Date.now() / 1000);
+  await env.DB.prepare(
+    "INSERT INTO owner_sessions (token_hash, owner_id, expires_at, created_at) VALUES (?, 1, ?, ?)",
+  ).bind(tokenHash, now + 3600, new Date().toISOString()).run();
+
+  return { Cookie: "sh_owner_session=" + token };
 }
 
 export async function seedOwner() {
-  await installJwksMock();
   await env.DB.prepare(
     "INSERT OR IGNORE INTO owner_accounts (id, email, created_at) VALUES (1, ?, ?)",
   ).bind(OWNER_EMAIL, new Date().toISOString()).run();
@@ -76,8 +35,7 @@ export async function seedOwner() {
 export async function seedDevice(deviceId: string): Promise<string> {
   await seedOwner();
   const credential = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(credential));
-  const credentialHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  const credentialHash = await sha256Hex(credential);
   await env.DB.prepare(
     `INSERT INTO devices (id, owner_id, display_name, credential_hash, created_at)
      VALUES (?, 1, ?, ?, ?)
