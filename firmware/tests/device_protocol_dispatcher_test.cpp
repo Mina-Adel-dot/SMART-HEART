@@ -52,6 +52,20 @@ public:
     }
 };
 
+class FakeMediaCommandHandler : public IDeviceMediaCommandHandler {
+public:
+    MediaCommandResult result = MediaCommandResult::Displayed;
+    DeviceMediaCommand lastCommand;
+    unsigned int calls = 0;
+    MediaCommandResult handle(
+        const DeviceMediaCommand& command,
+        const std::string&) override {
+        lastCommand = command;
+        ++calls;
+        return result;
+    }
+};
+
 class FakeConfigurationStorage : public IDeviceConfigurationStorage {
 public:
     bool exists = false;
@@ -86,7 +100,9 @@ int main() {
     FakeConfigurationStorage configurationStorage;
     DeviceConfigurationManager configurationManager(configurationStorage);
     assert(configurationManager.initialize() == DeviceConfigurationState::Ready);
-    DeviceProtocolDispatcher dispatcher(kDeviceId, incoming, outbox, &configurationManager);
+    FakeMediaCommandHandler mediaHandler;
+    DeviceProtocolDispatcher dispatcher(
+        kDeviceId, incoming, outbox, &configurationManager, &mediaHandler);
 
     const std::string command =
         "{\"type\":\"command.message\",\"payload\":{"
@@ -101,6 +117,56 @@ int main() {
 
     assert(dispatcher.handleFrame(command, kNow) == DeviceFrameStatus::MessageAccepted);
     assert(store.eventIds.size() == 1);
+
+    const std::string mediaCommand =
+        "{\\"type\\":\\"command.media\\",\\"payload\\":{"
+        "\\"schemaVersion\\":1,"
+        "\\"eventId\\":\\"55555555-5555-4555-8555-555555555555\\","
+        "\\"deviceId\\":\\"device_01\\","
+        "\\"mediaId\\":\\"55555555-5555-4555-8555-555555555555\\","
+        "\\"mimeType\\":\\"image/jpeg\\",\\"sizeBytes\\":1024,"
+        "\\"sha256\\":\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\","
+        "\\"createdAt\\":\\"2026-12-20T09:59:00.000Z\\","
+        "\\"downloadPath\\":\\"/api/devices/device_01/media/55555555-5555-4555-8555-555555555555/content\\"}}";
+    assert(dispatcher.handleFrame(mediaCommand, kNow) == DeviceFrameStatus::MediaDisplayed);
+    assert(mediaHandler.calls == 1);
+    assert(mediaHandler.lastCommand.mediaId == "55555555-5555-4555-8555-555555555555");
+    assert(transport.frames.back().find("\\"type\\":\\"media.ack\\"") != std::string::npos);
+    assert(transport.frames.back().find("\\"status\\":\\"displayed\\"") != std::string::npos);
+
+    mediaHandler.result = MediaCommandResult::Failed;
+    assert(dispatcher.handleFrame(mediaCommand, kNow) == DeviceFrameStatus::MediaFailed);
+    assert(transport.frames.back().find("\\"status\\":\\"failed\\"") != std::string::npos);
+    assert(transport.frames.back().find("\\"errorCode\\":\\"media_transfer_failed\\"") != std::string::npos);
+
+    mediaHandler.result = MediaCommandResult::Deferred;
+    const std::size_t framesBeforeDeferred = transport.frames.size();
+    assert(dispatcher.handleFrame(mediaCommand, kNow) == DeviceFrameStatus::MediaDeferred);
+    assert(transport.frames.size() == framesBeforeDeferred);
+
+    const std::string unsafeMediaPath = mediaCommand.substr(0, mediaCommand.size() - 2) +
+        ",\\"downloadPath\\":\\"https://attacker.invalid/image.jpg\\"}}";
+    assert(dispatcher.handleFrame(unsafeMediaPath, kNow) == DeviceFrameStatus::InvalidJson);
+    assert(mediaHandler.calls == 3);
+
+    const std::string wrongMediaDevice =
+        "{\\"type\\":\\"command.media\\",\\"payload\\":{"
+        "\\"schemaVersion\\":1,"
+        "\\"eventId\\":\\"55555555-5555-4555-8555-555555555555\\","
+        "\\"deviceId\\":\\"another_device\\","
+        "\\"mediaId\\":\\"55555555-5555-4555-8555-555555555555\\","
+        "\\"mimeType\\":\\"image/jpeg\\",\\"sizeBytes\\":1024,"
+        "\\"sha256\\":\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\","
+        "\\"createdAt\\":\\"2026-12-20T09:59:00.000Z\\","
+        "\\"downloadPath\\":\\"/api/devices/another_device/media/55555555-5555-4555-8555-555555555555/content\\"}}";
+    assert(dispatcher.handleFrame(wrongMediaDevice, kNow) == DeviceFrameStatus::WrongDevice);
+    assert(mediaHandler.calls == 3);
+
+    DeviceProtocolDispatcher failClosedDispatcher(
+        kDeviceId, incoming, outbox, &configurationManager, nullptr);
+    const std::size_t framesBeforeFailClosed = transport.frames.size();
+    assert(failClosedDispatcher.handleFrame(mediaCommand, kNow) == DeviceFrameStatus::MediaDeferred);
+    assert(transport.frames.size() == framesBeforeFailClosed);
 
     const std::string wrongDevice =
         "{\"type\":\"command.message\",\"payload\":{"
