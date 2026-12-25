@@ -6,6 +6,7 @@ import {
 } from "./device-config";
 import {
   constantTimeEqual,
+  deriveOwnerPasswordHash,
   deviceFor,
   ownerEmailFor,
   ownerOwnsDevice,
@@ -80,6 +81,75 @@ export default {
 
     if (request.method === "GET" && url.pathname === "/health") {
       return json({ service: "smart-heart-cloud", status: "ok", protocolVersion: 1 });
+    }
+
+    if (url.pathname === "/api/v1/auth/setup" && request.method === "POST") {
+      if (!sameOrigin(request)) return json({ error: "cross_origin_request_denied" }, 403);
+
+      const suppliedSecret = request.headers.get("X-Owner-Bootstrap-Secret") ?? "";
+      const configuredSecret = env.OWNER_BOOTSTRAP_SECRET ?? "";
+      const ipHash = await sha256Hex(request.headers.get("CF-Connecting-IP") || "unknown");
+      const now = Math.floor(Date.now() / 1000);
+      const attempts = await env.DB.prepare(
+        "SELECT window_started_at AS windowStartedAt, attempts FROM owner_login_attempts WHERE ip_hash = ? LIMIT 1",
+      ).bind(ipHash).first<{ windowStartedAt: number; attempts: number }>();
+      if (attempts && now - attempts.windowStartedAt < 900 && attempts.attempts >= 5) {
+        return json({ error: "too_many_setup_attempts" }, 429);
+      }
+
+      if (!configuredSecret || !constantTimeEqual(suppliedSecret, configuredSecret)) {
+        if (!attempts || now - attempts.windowStartedAt >= 900) {
+          await env.DB.prepare(
+            "INSERT INTO owner_login_attempts (ip_hash, window_started_at, attempts) VALUES (?, ?, 1) ON CONFLICT(ip_hash) DO UPDATE SET window_started_at = excluded.window_started_at, attempts = 1",
+          ).bind(ipHash, now).run();
+        } else {
+          await env.DB.prepare(
+            "UPDATE owner_login_attempts SET attempts = attempts + 1 WHERE ip_hash = ?",
+          ).bind(ipHash).run();
+        }
+        return json({ error: "invalid_setup_secret" }, 401);
+      }
+
+      let body: unknown;
+      try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
+      if (!body || typeof body !== "object" || Array.isArray(body) ||
+          Object.keys(body).length !== 2 ||
+          typeof (body as Record<string, unknown>).username !== "string" ||
+          typeof (body as Record<string, unknown>).password !== "string") {
+        return json({ error: "invalid_setup_payload" }, 400);
+      }
+
+      const candidate = body as { username: string; password: string };
+      const username = candidate.username.trim().toLowerCase();
+      if (!/^[a-z0-9][a-z0-9._-]{2,63}$/.test(username) ||
+          candidate.password.length < 12 || candidate.password.length > 256) {
+        return json({ error: "invalid_setup_credentials" }, 400);
+      }
+
+      const existing = await env.DB.prepare(
+        "SELECT owner_id FROM owner_credentials WHERE owner_id = 1 LIMIT 1",
+      ).first<{ owner_id: number }>();
+      if (existing) return json({ error: "owner_credentials_already_initialized" }, 409);
+
+      const owner = await env.DB.prepare(
+        "SELECT id FROM owner_accounts WHERE id = 1 LIMIT 1",
+      ).first<{ id: number }>();
+      if (!owner) return json({ error: "owner_not_initialized" }, 503);
+
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const saltHex = Array.from(salt, (byte) => byte.toString(16).padStart(2, "0")).join("");
+      const iterations = 310_000;
+      const passwordHashHex = await deriveOwnerPasswordHash(candidate.password, salt, iterations);
+      try {
+        await env.DB.prepare(
+          "INSERT INTO owner_credentials (owner_id, username, salt_hex, password_hash_hex, iterations, updated_at) VALUES (1, ?, ?, ?, ?, ?)",
+        ).bind(username, saltHex, passwordHashHex, iterations, new Date().toISOString()).run();
+      } catch {
+        return json({ error: "owner_credentials_already_initialized" }, 409);
+      }
+
+      await env.DB.prepare("DELETE FROM owner_login_attempts WHERE ip_hash = ?").bind(ipHash).run();
+      return json({ status: "credentials_initialized", username }, 201);
     }
 
     if (url.pathname === "/api/v1/auth/login" && request.method === "POST") {
