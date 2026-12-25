@@ -37,7 +37,7 @@ function json(data: unknown, status = 200): Response {
 
 function sameOrigin(request: Request): boolean {
   const origin = request.headers.get("Origin");
-  return Boolean(origin) && origin === new URL(request.url).origin;
+  return !origin || origin === new URL(request.url).origin;
 }
 
 function deviceIdFromPath(pathname: string): string | null {
