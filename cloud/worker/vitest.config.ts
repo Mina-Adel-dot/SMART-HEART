@@ -10,6 +10,8 @@ export default defineConfig({
           ACCESS_TEAM_DOMAIN: "smart-heart-test.cloudflareaccess.com",
           ACCESS_AUD: "smart-heart-test-aud",
           OWNER_BOOTSTRAP_SECRET: "smart-heart-test-bootstrap-secret",
+          IMAGEKIT_PRIVATE_KEY: "smart-heart-test-private-key",
+          IMAGEKIT_URL_ENDPOINT: "https://ik.imagekit.io/test",
         },
       },
       remoteBindings: false,
