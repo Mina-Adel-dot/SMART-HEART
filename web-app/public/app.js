@@ -275,8 +275,7 @@ $("setup-form").addEventListener("submit",async event=>{
 });
 $("logout").addEventListener("click",async()=>{
   try{await api("/api/v1/auth/logout",{method:"POST"})}catch{}
-  if(state.socket){state.socket.close(1000,"owner_logout");state.socket=null}
-  if(state.socketRetryTimer)clearTimeout(state.socketRetryTimer);
+  closeSocket();
   state.owner=null;
   state.devices=[];
   state.selected=null;
