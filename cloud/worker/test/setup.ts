@@ -1,5 +1,5 @@
 import { env } from "cloudflare:test";
-import { beforeAll } from "vitest";
+import { beforeAll, vi } from "vitest";
 
 // Keep the local D1 test schema aligned with the Worker migrations.
 beforeAll(async () => {
@@ -81,4 +81,27 @@ beforeAll(async () => {
       unlocked_at TEXT
     )
   `).run();
+
+  const jpegFixture = new Uint8Array([
+    0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x00, 0x01, 0x00, 0x01,
+    0x03, 0x01, 0x11, 0x00, 0x02, 0x11, 0x00, 0x03, 0x11, 0x00, 0xff, 0xd9,
+  ]);
+  const originalFetch = globalThis.fetch.bind(globalThis);
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (url === "https://upload.imagekit.io/api/v1/files/upload") {
+      return Response.json({
+        fileId: "smart-heart-test-file",
+        filePath: "/smart-heart/test-device/smart-heart-test-file.jpg",
+        fileType: "image",
+        size: jpegFixture.length,
+      });
+    }
+    if (url.startsWith("https://ik.imagekit.io/test/")) {
+      return new Response(jpegFixture, {
+        headers: { "Content-Type": "image/jpeg", "Content-Length": String(jpegFixture.length) },
+      });
+    }
+    return originalFetch(input, init);
+  });
 });
