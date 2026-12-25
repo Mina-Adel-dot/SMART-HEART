@@ -58,7 +58,7 @@ Migrations create the owner identity, device/configuration/media tables, Time Ca
 - `GET /api/v1/auth/me` validates the session.
 - No default username/password is embedded in source. The dashboard now exposes the one-time setup form and submits credentials over the same-origin HTTPS Worker API. The Worker derives the password hash server-side and rejects repeat setup after the credential row exists. Do not put a plaintext password or bootstrap secret in a migration, repository, shell history, or chat.
 
-The one-time `POST /api/v1/auth/bootstrap` endpoint still validates a Cloudflare Access JWT and `OWNER_BOOTSTRAP_SECRET` before creating the singleton owner identity. It does not create the password credential row. Restrict the Access policy to the intended owner and remove/rotate the bootstrap secret immediately after successful bootstrap.
+The legacy `POST /api/v1/auth/bootstrap` endpoint still validates a Cloudflare Access JWT and `OWNER_BOOTSTRAP_SECRET` before creating the singleton owner identity; it does not create the password credential row. Migration `0006` already seeds the singleton owner identity, so this legacy route is normally unnecessary. Do not rotate/remove `OWNER_BOOTSTRAP_SECRET` until the dashboard's `/api/v1/auth/setup` flow has successfully created `owner_credentials`; then rotate or remove it to close the one-time setup path.
 
 ## Private media storage (ImageKit)
 
