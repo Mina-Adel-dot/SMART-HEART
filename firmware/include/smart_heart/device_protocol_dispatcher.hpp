@@ -4,6 +4,7 @@
 #include "smart_heart/incoming_message_handler.hpp"
 #include "smart_heart/quick_action_outbox.hpp"
 
+#include <cstdint>
 #include <string>
 
 namespace smart_heart {
