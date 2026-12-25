@@ -172,7 +172,9 @@ export default {
         return json({ error: "invalid_credentials" }, 400);
       }
       const candidate = body as { username: string; password: string };
-      if (candidate.username.length > 64 || candidate.password.length > 256) {
+      const username = candidate.username.trim().toLowerCase();
+      if (!/^[a-z0-9][a-z0-9._-]{2,63}$/.test(username) ||
+          candidate.password.length > 256) {
         return json({ error: "invalid_credentials" }, 400);
       }
       const now = Math.floor(Date.now() / 1000);
@@ -195,7 +197,7 @@ export default {
       const credential = await env.DB.prepare(
         "SELECT username, salt_hex AS saltHex, password_hash_hex AS passwordHashHex, iterations FROM owner_credentials WHERE owner_id = 1 LIMIT 1",
       ).first<{ username: string; saltHex: string; passwordHashHex: string; iterations: number }>();
-      if (!credential || candidate.username !== credential.username ||
+      if (!credential || username !== credential.username ||
           !await verifyOwnerPassword(candidate.password, credential)) {
         return json({ error: "invalid_credentials" }, 401);
       }
