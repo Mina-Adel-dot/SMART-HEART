@@ -1,6 +1,6 @@
 # ESP32 Firmware
 
-**Status:** Native core tests pass and the CYD display/touch/onboard-RGB adapters are integrated into the application runtime. The latest mainline PlatformIO build passed; a touch-calibration debounce follow-up is under CI. Wi-Fi/Cloud startup, SD archive integration, secure OTA, and physical hardware acceptance remain gated. See [current engineering status](../docs/implementation/CURRENT-STATUS-2026-12-22.md).
+**Status:** Native core tests and the CYD display/touch/onboard-RGB adapters are integrated into the application runtime. The runtime selects the microSD two-slot message archive when the card mounts and retains LittleFS as a non-destructive fallback/migration source. A bounded HTTPS media downloader and SD file store exist, and the protocol dispatcher now validates `command.media` and supports an injected media handler. The production runtime does not yet inject that handler or activate Wi-Fi/WSS because protected device credentials and secure provisioning are not implemented. Secure OTA and physical hardware acceptance remain gated. See [current engineering status](../docs/implementation/CURRENT-STATUS-2026-12-22.md).
 
 Target baseline: ESP32-2432S024 CYD / HW-950, **landscape 320×240 logical display**, 4 MB flash, no external PSRAM. The PlatformIO environment currently uses the generic `esp32dev` target for compile validation; this does not prove the exact board profile or peripherals.
 
@@ -35,11 +35,11 @@ Do not hardcode secrets, put them in PlatformIO build flags, log them, or store 
 
 ## Hardware integration boundary
 
-The platform-independent UI is landscape-first at 320×240. `main.cpp` now initializes the ILI9341/XPT2046 adapter, requires four-point touch calibration when no valid CRC-protected record exists, and drives only the onboard active-low RGB indicator. The candidate pin map/controller/backlight/IRQ and touch pressure threshold still require physical validation before the final display-enabled upload. SD remains on a separate candidate SPI bus and is not yet selected as the production archive.
+The platform-independent UI is landscape-first at 320×240. `main.cpp` initializes the ILI9341/XPT2046 adapter, requires four-point touch calibration when no valid CRC-protected record exists, and drives only the onboard active-low RGB indicator. The candidate pin map/controller/backlight/IRQ and touch pressure threshold still require physical validation before the final display-enabled upload. The microSD archive adapter mounts the card on its separate VSPI bus (CS5/MOSI23/MISO19/SCK18) with format-on-failure disabled; runtime selection and sustained/power-loss/display coexistence still require physical acceptance.
 
 Known observations on this physical board: ESP32-D0WD-V3 rev 3.1, 4 MB flash, no PSRAM, XPT2046 resistive touch, RGB channels observed active-low on GPIO4/16/17, LDR input on GPIO34, and successful prior Wi-Fi scan/Bluetooth Classic probes. These observations do not establish the display controller or a complete pin map.
 
-The current message archive uses LittleFS as pre-SD storage. The SD slot was previously verified for basic mount and read/write, but the SD archive adapter is not integrated into runtime and sustained/power-loss/SD-display coexistence tests remain pending. Secure OTA is not implemented.
+The current runtime prefers the microSD two-slot message archive and falls back to LittleFS without formatting or clearing either store. The separate SD media writer uses temporary files, bounded chunks, SHA-256 verification, read-back verification, and rename-on-commit; it never mounts or formats the card itself. `Esp32MediaTransfer` performs CA-verified HTTPS downloads with redirects disabled and verifies the stored image before display. `DeviceProtocolDispatcher` now strictly validates Cloud `command.media` frames and can invoke an injected `IDeviceMediaCommandHandler`, then send a `media.ack`. The runtime currently leaves that handler unset, so media commands remain deferred and Cloud can replay them; this is intentional until protected connection storage and the secure runtime adapter are complete. Sustained/power-loss/SD-display coexistence tests remain pending. Secure OTA is not implemented.
 
 See:
 - [Runtime integration](docs/RUNTIME-INTEGRATION.md)
