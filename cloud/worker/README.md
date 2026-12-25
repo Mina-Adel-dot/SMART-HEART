@@ -43,12 +43,20 @@ Migrations create the owner identity, device/configuration/media tables, Time Ca
 
 ### Owner authentication
 
+- `POST /api/v1/auth/setup` initializes the singleton owner's username/password exactly once. It requires the `X-Owner-Bootstrap-Secret` header, same-origin HTTPS, a password of at least 12 characters, and an uninitialized `owner_credentials` row. The Worker generates a random 16-byte salt and stores only a PBKDF2-HMAC-SHA256 hash (310,000 iterations). Setup attempts are rate-limited per hashed client IP. The bootstrap secret is never stored by the dashboard.
+- Configure `OWNER_BOOTSTRAP_SECRET` as a Cloudflare Worker secret before first-time setup:
+
+  ```powershell
+  npx wrangler secret put OWNER_BOOTSTRAP_SECRET
+  ```
+
+  Use a long random value, enter it only on the dashboard's one-time setup screen, and keep it out of Git, shell history, logs, and chat. Once `owner_credentials` exists, the endpoint permanently returns `409`; changing the password later requires a separate authenticated password-change flow.
 - `POST /api/v1/auth/login` verifies the configured username/password using PBKDF2-HMAC-SHA256 and a per-owner salt. Accepted iteration counts are bounded by the Worker.
 - Successful login creates a random 12-hour session. The browser cookie is HttpOnly, Secure, SameSite=Strict, and the database stores only the SHA-256 hash of the session token.
 - Login attempts are rate-limited per hashed client IP.
 - `POST /api/v1/auth/logout` revokes the current session.
 - `GET /api/v1/auth/me` validates the session.
-- No default username/password is embedded in source. The `owner_credentials` row must be provisioned through a trusted, one-time administrative process before login can work. Do not put a plaintext password in a migration, repository, shell history, or chat.
+- No default username/password is embedded in source. The dashboard now exposes the one-time setup form and submits credentials over the same-origin HTTPS Worker API. The Worker derives the password hash server-side and rejects repeat setup after the credential row exists. Do not put a plaintext password or bootstrap secret in a migration, repository, shell history, or chat.
 
 The one-time `POST /api/v1/auth/bootstrap` endpoint still validates a Cloudflare Access JWT and `OWNER_BOOTSTRAP_SECRET` before creating the singleton owner identity. It does not create the password credential row. Restrict the Access policy to the intended owner and remove/rotate the bootstrap secret immediately after successful bootstrap.
 
@@ -68,6 +76,7 @@ The URL endpoint is configured as `IMAGEKIT_URL_ENDPOINT` in `wrangler.toml`. Ne
 
 - `GET /health` — public service health.
 - `POST /api/v1/auth/bootstrap` — one-time owner identity bootstrap; Access JWT + bootstrap secret required.
+- `POST /api/v1/auth/setup` — one-time owner username/password initialization using `OWNER_BOOTSTRAP_SECRET`.
 - `POST /api/v1/auth/login` — owner password login.
 - `POST /api/v1/auth/logout` — revoke current owner session.
 - `GET /api/v1/auth/me` — current owner session.
