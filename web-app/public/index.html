@@ -16,12 +16,33 @@
     </header>
     <section id="signed-out" class="panel auth-panel" hidden>
       <div class="eyebrow">PRIVATE OWNER SPACE</div><h1>Your memories,<br>closer than ever.</h1>
-      <p>Sign in through the protected Cloudflare Access Email OTP page to open your SMART HEART dashboard.</p>
-      <button id="retry-auth" class="button primary" type="button">Check sign-in again</button>
+      <p>Sign in with your SMART HEART owner account. Your private dashboard opens only after the Cloud API verifies your session.</p>
+      <form id="login-form" class="auth-form">
+        <label for="login-username">Username</label>
+        <input id="login-username" name="username" type="text" maxlength="64" autocomplete="username" required>
+        <label for="login-password">Password</label>
+        <input id="login-password" name="password" type="password" maxlength="256" autocomplete="current-password" required>
+        <button id="login-submit" class="button primary" type="submit">Sign in</button>
+        <p id="login-status" class="muted small" role="status"></p>
+      </form>
+      <button id="show-setup" class="button ghost" type="button">First-time owner setup</button>
+      <form id="setup-form" class="auth-form" hidden>
+        <div class="eyebrow">ONE-TIME INITIALIZATION</div>
+        <p class="muted small">Use the one-time bootstrap secret configured in the Cloudflare Worker. It is never saved by this page.</p>
+        <label for="setup-secret">Bootstrap secret</label>
+        <input id="setup-secret" name="secret" type="password" autocomplete="off" required>
+        <label for="setup-username">Choose a username</label>
+        <input id="setup-username" name="username" type="text" minlength="3" maxlength="64" autocomplete="username" required>
+        <label for="setup-password">Create a password (at least 12 characters)</label>
+        <input id="setup-password" name="password" type="password" minlength="12" maxlength="256" autocomplete="new-password" required>
+        <button id="setup-submit" class="button primary" type="submit">Initialize owner account</button>
+        <button id="cancel-setup" class="button ghost" type="button">Back to sign in</button>
+        <p id="setup-status" class="muted small" role="status"></p>
+      </form>
       <p class="muted small">Your messages and device details are never loaded until the Cloud API confirms your owner identity.</p>
     </section>
     <section id="dashboard" hidden>
-      <div class="welcome"><div><div class="eyebrow">YOUR CONNECTED MEMORY</div><h1>Good to see you.</h1><p id="owner-email" class="muted"></p></div><button id="add-device" class="button secondary" type="button">＋ Add device</button></div>
+      <div class="welcome"><div><div class="eyebrow">YOUR CONNECTED MEMORY</div><h1>Good to see you.</h1><p id="owner-email" class="muted"></p></div><div class="welcome-actions"><button id="logout" class="button ghost" type="button">Sign out</button><button id="add-device" class="button secondary" type="button">＋ Add device</button></div></div>
       <div id="notice" class="notice" role="status" hidden></div>
       <section class="device-section"><div class="section-heading"><div><div class="eyebrow">HARDWARE</div><h2>Your device</h2></div><span id="device-count" class="muted small"></span></div><div id="devices" class="device-grid"></div></section>
       <section class="workspace">
