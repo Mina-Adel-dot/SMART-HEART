@@ -47,7 +47,7 @@ describe("one-time owner credential setup", () => {
     const login = await exports.default.fetch("http://localhost/api/v1/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: "mina.owner", password }),
+      body: JSON.stringify({ username: "MINA.OWNER", password }),
     });
     expect(login.status).toBe(200);
     expect(await login.json()).toMatchObject({ owner: { email: "owner@smart-heart.local" } });
