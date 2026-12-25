@@ -222,7 +222,66 @@ async function loadDevices(generation=state.bootGeneration){const data=await api
 async function boot(){const generation=++state.bootGeneration;try{const me=await api("/api/v1/auth/me");if(generation!==state.bootGeneration)return;state.owner=me.owner;$("owner-email").textContent=me.owner.email;$("signed-out").hidden=true;$("dashboard").hidden=false;$("connection").textContent="Signed in";$("connection").className="status-pill online";await loadDevices(generation);}catch(error){if(generation!==state.bootGeneration)return;if(error.status===401||error.status===403){$("dashboard").hidden=true;$("signed-out").hidden=false;$("connection").textContent="Sign-in required";$("connection").className="status-pill offline"}else{notify("Could not reach SMART HEART Cloud. Check your connection and retry.");$("signed-out").hidden=false;$("dashboard").hidden=true}}}
 $("message-search").addEventListener("input",event=>{state.messageQuery=event.target.value;renderMessages()});
 $("message-filter").addEventListener("change",event=>{state.messageFilter=event.target.value;renderMessages()});
-$("refresh").addEventListener("click",()=>boot());$("retry-auth").addEventListener("click",()=>boot());
+$("refresh").addEventListener("click",()=>boot());
+$("login-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const username=$("login-username").value.trim();
+  const password=$("login-password").value;
+  $("login-submit").disabled=true;
+  $("login-status").textContent="Signing in securely…";
+  try{
+    await api("/api/v1/auth/login",{method:"POST",body:JSON.stringify({username,password})});
+    $("login-password").value="";
+    $("login-status").textContent="Sign-in successful. Loading your memories…";
+    await boot();
+  }catch(error){
+    $("login-status").textContent=error.message==="invalid_credentials"?"Username or password is incorrect.": "Sign-in failed: "+error.message;
+  }finally{$("login-submit").disabled=false}
+});
+$("show-setup").addEventListener("click",()=>{
+  $("login-form").hidden=true;
+  $("show-setup").hidden=true;
+  $("setup-form").hidden=false;
+  $("setup-status").textContent="";
+});
+$("cancel-setup").addEventListener("click",()=>{
+  $("setup-form").hidden=true;
+  $("login-form").hidden=false;
+  $("show-setup").hidden=false;
+});
+$("setup-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const secret=$("setup-secret").value;
+  const username=$("setup-username").value.trim();
+  const password=$("setup-password").value;
+  $("setup-submit").disabled=true;
+  $("setup-status").textContent="Initializing the owner account…";
+  try{
+    const result=await api("/api/v1/auth/setup",{
+      method:"POST",
+      headers:{"X-Owner-Bootstrap-Secret":secret},
+      body:JSON.stringify({username,password})
+    });
+    $("setup-secret").value="";
+    $("setup-password").value="";
+    $("setup-form").hidden=true;
+    $("login-form").hidden=false;
+    $("show-setup").hidden=false;
+    $("login-username").value=result.username;
+    $("login-status").textContent="Owner account initialized. Sign in with your new password.";
+  }catch(error){
+    $("setup-status").textContent=error.message==="invalid_setup_secret"?"The bootstrap secret is incorrect.":"Setup failed: "+error.message;
+  }finally{$("setup-submit").disabled=false}
+});
+$("logout").addEventListener("click",async()=>{
+  try{await api("/api/v1/auth/logout",{method:"POST"})}catch{}
+  if(state.socket){state.socket.close(1000,"owner_logout");state.socket=null}
+  if(state.socketRetryTimer)clearTimeout(state.socketRetryTimer);
+  state.owner=null;
+  state.devices=[];
+  state.selected=null;
+  await boot();
+});
 $("add-device").addEventListener("click",()=>$("device-dialog").showModal());
 $("device-form").addEventListener("submit",async event=>{event.preventDefault();try{const result=await api("/api/v1/devices",{method:"POST",body:JSON.stringify({displayName:$("device-name").value.trim()})});$("device-dialog").close();$("credential-value").textContent=result.credential;$("credential-dialog").showModal();state.selected=result.device.id;await loadDevices();notify("Device created. Save the credential before closing the credential window.",true)}catch(error){notify("Could not create device: "+error.message)}});
 $("copy-credential").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("credential-value").textContent);$("copy-credential").textContent="Copied"}catch{notify("Clipboard access was blocked. Select and copy the credential manually.")}});
