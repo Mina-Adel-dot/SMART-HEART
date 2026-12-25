@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
-import { beforeAll } from "vitest";
+import { beforeAll, vi } from "vitest";
 
-// Keep this local D1 test schema aligned with migrations/0001_owner_identity.sql.
+// Keep the local D1 test schema aligned with the Worker migrations.
 beforeAll(async () => {
   await env.DB.prepare(`
     CREATE TABLE IF NOT EXISTS owner_accounts (
@@ -10,6 +10,34 @@ beforeAll(async () => {
         email = lower(email) AND email = trim(email) AND length(email) BETWEEN 3 AND 254
       ),
       created_at TEXT NOT NULL
+    )
+  `).run();
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS owner_credentials (
+      owner_id INTEGER PRIMARY KEY REFERENCES owner_accounts(id) ON DELETE CASCADE,
+      username TEXT NOT NULL UNIQUE,
+      salt_hex TEXT NOT NULL CHECK (length(salt_hex) = 32),
+      password_hash_hex TEXT NOT NULL CHECK (length(password_hash_hex) = 64),
+      iterations INTEGER NOT NULL CHECK (iterations BETWEEN 50000 AND 500000),
+      updated_at TEXT NOT NULL
+    )
+  `).run();
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS owner_sessions (
+      token_hash TEXT PRIMARY KEY,
+      owner_id INTEGER NOT NULL REFERENCES owner_accounts(id) ON DELETE CASCADE,
+      expires_at INTEGER NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `).run();
+  await env.DB.prepare(`
+    CREATE INDEX IF NOT EXISTS idx_owner_sessions_expiry ON owner_sessions(expires_at)
+  `).run();
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS owner_login_attempts (
+      ip_hash TEXT PRIMARY KEY,
+      window_started_at INTEGER NOT NULL,
+      attempts INTEGER NOT NULL CHECK (attempts >= 0)
     )
   `).run();
   await env.DB.prepare(`
@@ -27,6 +55,25 @@ beforeAll(async () => {
   await env.DB.prepare(`
     CREATE INDEX IF NOT EXISTS idx_devices_owner_active
       ON devices(owner_id, created_at) WHERE revoked_at IS NULL
+  `).run();
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS device_media (
+      media_id TEXT PRIMARY KEY,
+      device_id TEXT NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+      owner_id INTEGER NOT NULL REFERENCES owner_accounts(id),
+      object_key TEXT NOT NULL UNIQUE,
+      mime_type TEXT NOT NULL CHECK (mime_type = 'image/jpeg'),
+      size_bytes INTEGER NOT NULL CHECK (size_bytes BETWEEN 4 AND 10485760),
+      width INTEGER NOT NULL CHECK (width BETWEEN 1 AND 4096),
+      height INTEGER NOT NULL CHECK (height BETWEEN 1 AND 4096),
+      sha256 TEXT NOT NULL CHECK (length(sha256) = 64),
+      created_at TEXT NOT NULL,
+      state TEXT NOT NULL DEFAULT 'uploaded' CHECK (state IN ('uploaded', 'queued', 'downloading', 'stored', 'displayed', 'failed')),
+      last_error_code TEXT,
+      stored_at TEXT,
+      displayed_at TEXT,
+      deleted_at TEXT
+    )
   `).run();
   await env.DB.prepare(`
     CREATE TABLE IF NOT EXISTS device_configurations (
@@ -53,4 +100,27 @@ beforeAll(async () => {
       unlocked_at TEXT
     )
   `).run();
+
+  const jpegFixture = new Uint8Array([
+    0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x00, 0x01, 0x00, 0x01,
+    0x03, 0x01, 0x11, 0x00, 0x02, 0x11, 0x00, 0x03, 0x11, 0x00, 0xff, 0xd9,
+  ]);
+  const originalFetch = globalThis.fetch.bind(globalThis);
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (url === "https://upload.imagekit.io/api/v1/files/upload") {
+      return Response.json({
+        fileId: "smart-heart-test-file",
+        filePath: "/smart-heart/test-device/smart-heart-test-file.jpg",
+        fileType: "image",
+        size: jpegFixture.length,
+      });
+    }
+    if (url.startsWith("https://ik.imagekit.io/test/")) {
+      return new Response(jpegFixture, {
+        headers: { "Content-Type": "image/jpeg", "Content-Length": String(jpegFixture.length) },
+      });
+    }
+    return originalFetch(input, init);
+  });
 });

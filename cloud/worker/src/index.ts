@@ -10,6 +10,8 @@ import {
   ownerEmailFor,
   ownerOwnsDevice,
   sha256Hex,
+  ownerSessionToken,
+  verifyOwnerPassword,
   verifyAccessIdentity,
   type AuthEnv,
 } from "./auth";
@@ -78,6 +80,79 @@ export default {
 
     if (request.method === "GET" && url.pathname === "/health") {
       return json({ service: "smart-heart-cloud", status: "ok", protocolVersion: 1 });
+    }
+
+    if (url.pathname === "/api/v1/auth/login" && request.method === "POST") {
+      if (!sameOrigin(request)) return json({ error: "cross_origin_request_denied" }, 403);
+      let body: unknown;
+      try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
+      if (!body || typeof body !== "object" || Array.isArray(body) ||
+          typeof (body as Record<string, unknown>).username !== "string" ||
+          typeof (body as Record<string, unknown>).password !== "string") {
+        return json({ error: "invalid_credentials" }, 400);
+      }
+      const candidate = body as { username: string; password: string };
+      if (candidate.username.length > 64 || candidate.password.length > 256) {
+        return json({ error: "invalid_credentials" }, 400);
+      }
+      const now = Math.floor(Date.now() / 1000);
+      const ipHash = await sha256Hex(request.headers.get("CF-Connecting-IP") || "unknown");
+      const attempts = await env.DB.prepare(
+        "SELECT window_started_at AS windowStartedAt, attempts FROM owner_login_attempts WHERE ip_hash = ? LIMIT 1",
+      ).bind(ipHash).first<{ windowStartedAt: number; attempts: number }>();
+      if (attempts && now - attempts.windowStartedAt < 900 && attempts.attempts >= 10) {
+        return json({ error: "too_many_login_attempts" }, 429);
+      }
+      if (!attempts || now - attempts.windowStartedAt >= 900) {
+        await env.DB.prepare(
+          "INSERT INTO owner_login_attempts (ip_hash, window_started_at, attempts) VALUES (?, ?, 1) ON CONFLICT(ip_hash) DO UPDATE SET window_started_at = excluded.window_started_at, attempts = 1",
+        ).bind(ipHash, now).run();
+      } else {
+        await env.DB.prepare(
+          "UPDATE owner_login_attempts SET attempts = attempts + 1 WHERE ip_hash = ?",
+        ).bind(ipHash).run();
+      }
+      const credential = await env.DB.prepare(
+        "SELECT username, salt_hex AS saltHex, password_hash_hex AS passwordHashHex, iterations FROM owner_credentials WHERE owner_id = 1 LIMIT 1",
+      ).first<{ username: string; saltHex: string; passwordHashHex: string; iterations: number }>();
+      if (!credential || candidate.username !== credential.username ||
+          !await verifyOwnerPassword(candidate.password, credential)) {
+        return json({ error: "invalid_credentials" }, 401);
+      }
+      const owner = await env.DB.prepare(
+        "SELECT email FROM owner_accounts WHERE id = 1 LIMIT 1",
+      ).first<{ email: string }>();
+      if (!owner) return json({ error: "owner_not_initialized" }, 503);
+      const token = randomToken();
+      const tokenHash = await sha256Hex(token);
+      const expiresAt = now + 12 * 60 * 60;
+      await env.DB.prepare("DELETE FROM owner_sessions WHERE expires_at <= ?").bind(now).run();
+      await env.DB.prepare(
+        "INSERT INTO owner_sessions (token_hash, owner_id, expires_at, created_at) VALUES (?, 1, ?, ?)",
+      ).bind(tokenHash, expiresAt, new Date().toISOString()).run();
+      await env.DB.prepare("DELETE FROM owner_login_attempts WHERE ip_hash = ?").bind(ipHash).run();
+      const headers = new Headers({
+        "Cache-Control": "no-store",
+        "Pragma": "no-cache",
+        "Set-Cookie": `sh_owner_session=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=43200`,
+      });
+      return Response.json({ owner: { email: owner.email }, expiresAt }, { status: 200, headers });
+    }
+
+    if (url.pathname === "/api/v1/auth/logout" && request.method === "POST") {
+      if (!sameOrigin(request)) return json({ error: "cross_origin_request_denied" }, 403);
+      const token = ownerSessionToken(request);
+      if (token) {
+        await env.DB.prepare("DELETE FROM owner_sessions WHERE token_hash = ?")
+          .bind(await sha256Hex(token)).run();
+      }
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "Cache-Control": "no-store",
+          "Set-Cookie": "sh_owner_session=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0",
+        },
+      });
     }
 
     if (url.pathname === "/api/v1/auth/bootstrap" && request.method === "POST") {
@@ -464,7 +539,26 @@ export default {
     }
 
     if (!url.pathname.startsWith("/api/") && !url.pathname.startsWith("/ws/")) {
-      return env.ASSETS.fetch(request);
+      const asset = await env.ASSETS.fetch(request);
+      if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/index.html") && asset.ok) {
+        let html = await asset.text();
+        html = html.replace(
+          "Sign in through the protected Cloudflare Access Email OTP page to open your SMART HEART dashboard.",
+          "Sign in with your private SMART HEART owner account.",
+        );
+        const form = `<form id="owner-login-form" class="owner-login-form"><label for="owner-username">Username</label><input id="owner-username" name="username" value="owner" autocomplete="username" required><label for="owner-password">Password</label><input id="owner-password" name="password" type="password" autocomplete="current-password" required><button class="button primary" type="submit">Sign in</button><p id="owner-login-status" class="muted small" role="status"></p></form><button id="retry-auth" type="button" hidden aria-hidden="true"></button>`;
+        const buttonStart = html.indexOf('<button id="retry-auth"');
+        const buttonEnd = buttonStart < 0 ? -1 : html.indexOf("</button>", buttonStart);
+        if (buttonStart >= 0 && buttonEnd >= 0) html = html.slice(0, buttonStart) + form + html.slice(buttonEnd + 9);
+        const script = `<style>.owner-login-form{display:grid;gap:10px;max-width:360px;margin-top:22px}.owner-login-form input{width:100%;padding:13px;border:1px solid #39434d;border-radius:10px;background:#101820;color:#fff}.owner-login-form label{font-size:13px;color:#c6cbd1}.owner-login-form button{margin-top:8px}</style><script>(function(){const f=document.getElementById('owner-login-form');if(!f)return;f.addEventListener('submit',async function(e){e.preventDefault();const status=document.getElementById('owner-login-status');const button=f.querySelector('button');button.disabled=true;status.textContent='Signing in…';try{const response=await fetch('/api/v1/auth/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:document.getElementById('owner-username').value.trim(),password:document.getElementById('owner-password').value})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error==='too_many_login_attempts'?'Too many attempts. Try again in 15 minutes.':data.error==='owner_not_initialized'?'Owner account is not configured yet.':'Username or password is incorrect.');location.reload()}catch(error){status.textContent=error.message;button.disabled=false}})})();</script>`;
+        html = html.replace("</body>", script + "</body>");
+        const headers = new Headers(asset.headers);
+        headers.delete("content-length");
+        headers.delete("content-encoding");
+        headers.delete("etag");
+        return new Response(html, { status: asset.status, headers });
+      }
+      return asset;
     }
 
     const deviceId = deviceIdFromPath(url.pathname);
@@ -525,6 +619,7 @@ export default {
         }
         role = "device";
       } else {
+        if (!sameOrigin(request)) return json({ error: "cross_origin_request_denied" }, 403);
         const ownerEmail = await ownerEmailFor(request, env);
         if (!ownerEmail || !await ownerOwnsDevice(env, ownerEmail, deviceId)) {
           return json({ error: "unauthorized" }, 401);
