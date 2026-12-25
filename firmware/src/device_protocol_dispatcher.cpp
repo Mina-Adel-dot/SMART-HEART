@@ -416,6 +416,39 @@ bool parseDeviceConfiguration(
     return isValidDeviceConfiguration(output);
 }
 
+bool isValidSha256(const std::string& value) {
+    if (value.size() != 64) return false;
+    for (char c : value) {
+        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') ||
+              (c >= 'A' && c <= 'F'))) return false;
+    }
+    return true;
+}
+
+bool encodeMediaAck(
+    const DeviceMediaCommand& command,
+    const std::string& status,
+    const std::string& receivedAt,
+    std::string& output) {
+    if (!isValidDeviceId(command.deviceId) ||
+        !isValidUuid(command.eventId) ||
+        !isValidUuid(command.mediaId) ||
+        !isValidSha256(command.sha256) ||
+        !isValidIso8601Timestamp(receivedAt) ||
+        (status != "displayed" && status != "failed")) return false;
+
+    output = "{\"type\":\"media.ack\",\"payload\":{"
+             "\"schemaVersion\":1,\"eventId\":\"" + command.eventId +
+             "\",\"deviceId\":\"" + command.deviceId +
+             "\",\"mediaId\":\"" + command.mediaId +
+             "\",\"sha256\":\"" + command.sha256 +
+             "\",\"status\":\"" + status +
+             "\",\"receivedAt\":\"" + receivedAt + "\"";
+    if (status == "failed") output += ",\"errorCode\":\"media_transfer_failed\"";
+    output += "}}";
+    return true;
+}
+
 bool encodeConfigurationAck(
     const std::string& deviceId,
     std::uint32_t version,
@@ -442,11 +475,13 @@ DeviceProtocolDispatcher::DeviceProtocolDispatcher(
     const std::string& deviceId,
     IncomingMessageHandler& incomingMessages,
     QuickActionOutbox& quickActions,
-    DeviceConfigurationManager* configurationManager)
+    DeviceConfigurationManager* configurationManager,
+    IDeviceMediaCommandHandler* mediaCommandHandler)
     : deviceId_(deviceId),
       incomingMessages_(incomingMessages),
       quickActions_(quickActions),
-      configurationManager_(configurationManager) {}
+      configurationManager_(configurationManager),
+      mediaCommandHandler_(mediaCommandHandler) {}
 
 DeviceFrameStatus DeviceProtocolDispatcher::handleFrame(
     const std::string& frame,
@@ -464,6 +499,57 @@ DeviceFrameStatus DeviceProtocolDispatcher::handleFrame(
     const JsonNode* payload = member(nodes, root, "payload");
     if (!payload || payload->type != JsonType::Object) return DeviceFrameStatus::InvalidFrame;
     const std::size_t payloadIndex = static_cast<std::size_t>(payload - nodes.data());
+
+    if (type == "command.media") {
+        const char* const rootKeys[] = {"type", "payload"};
+        const char* const payloadKeys[] = {
+            "schemaVersion", "eventId", "deviceId", "mediaId",
+            "mimeType", "sizeBytes", "sha256", "createdAt", "downloadPath"
+        };
+        DeviceMediaCommand command;
+        std::uint32_t schemaVersion = 0;
+        if (!hasExactMembers(nodes, root, rootKeys, 2) ||
+            !hasExactMembers(nodes, payloadIndex, payloadKeys, 9) ||
+            !integerMember(nodes, payloadIndex, "schemaVersion", schemaVersion) ||
+            schemaVersion != 1 ||
+            !stringMember(nodes, payloadIndex, "eventId", command.eventId) ||
+            !stringMember(nodes, payloadIndex, "deviceId", command.deviceId) ||
+            !stringMember(nodes, payloadIndex, "mediaId", command.mediaId) ||
+            !stringMember(nodes, payloadIndex, "mimeType", command.mimeType) ||
+            !integerMember(nodes, payloadIndex, "sizeBytes", command.sizeBytes) ||
+            !stringMember(nodes, payloadIndex, "sha256", command.sha256) ||
+            !stringMember(nodes, payloadIndex, "createdAt", command.createdAt) ||
+            !stringMember(nodes, payloadIndex, "downloadPath", command.downloadPath)) {
+            return DeviceFrameStatus::InvalidFrame;
+        }
+
+        if (command.deviceId != deviceId_) return DeviceFrameStatus::WrongDevice;
+        if (command.eventId != command.mediaId ||
+            !isValidUuid(command.eventId) || !isValidUuid(command.mediaId) ||
+            command.mimeType != "image/jpeg" ||
+            command.sizeBytes < 4U || command.sizeBytes > 10U * 1024U * 1024U ||
+            !isValidSha256(command.sha256) ||
+            !isValidIso8601Timestamp(command.createdAt) ||
+            !isValidIso8601Timestamp(receivedAt) ||
+            command.downloadPath != "/api/devices/" + deviceId_ +
+                "/media/" + command.mediaId + "/content") {
+            return DeviceFrameStatus::InvalidFrame;
+        }
+
+        // Keep the command pending for Cloud replay until a secure runtime
+        // handler is installed and can authenticate, verify, and display it.
+        if (mediaCommandHandler_ == nullptr) return DeviceFrameStatus::MediaDeferred;
+        const MediaCommandResult result = mediaCommandHandler_->handle(command, receivedAt);
+        if (result == MediaCommandResult::Deferred) return DeviceFrameStatus::MediaDeferred;
+
+        std::string ack;
+        const bool displayed = result == MediaCommandResult::Displayed;
+        if (!encodeMediaAck(command, displayed ? "displayed" : "failed", receivedAt, ack)) {
+            return DeviceFrameStatus::InvalidTimestamp;
+        }
+        if (!quickActions_.sendFrame(ack)) return DeviceFrameStatus::MediaAckPending;
+        return displayed ? DeviceFrameStatus::MediaDisplayed : DeviceFrameStatus::MediaFailed;
+    }
 
     if (type == "command.message") {
         Message message;
