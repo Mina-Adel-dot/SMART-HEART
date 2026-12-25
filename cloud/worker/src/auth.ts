@@ -120,16 +120,64 @@ export function constantTimeEqual(left: string, right: string): boolean {
   return difference === 0;
 }
 
+export function ownerSessionToken(request: Request): string | null {
+  const header = request.headers.get("Cookie") ?? "";
+  for (const part of header.split(";")) {
+    const [name, value] = part.trim().split("=");
+    if (name === "sh_owner_session" && /^[a-f0-9]{64}$/i.test(value ?? "")) return value;
+  }
+  return null;
+}
+
+export interface OwnerCredential {
+  username: string;
+  saltHex: string;
+  passwordHashHex: string;
+  iterations: number;
+}
+
+export async function verifyOwnerPassword(
+  password: string,
+  credential: OwnerCredential,
+): Promise<boolean> {
+  if (!/^[a-f0-9]{32}$/i.test(credential.saltHex) ||
+      !/^[a-f0-9]{64}$/i.test(credential.passwordHashHex) ||
+      !Number.isInteger(credential.iterations) ||
+      credential.iterations < 50_000 || credential.iterations > 500_000) return false;
+  const salt = Uint8Array.from(
+    credential.saltHex.match(/.{2}/g) ?? [],
+    (part) => Number.parseInt(part, 16),
+  );
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"],
+  );
+  const bits = new Uint8Array(await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt, iterations: credential.iterations, hash: "SHA-256" },
+    key,
+    256,
+  ));
+  const actual = Array.from(bits, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return constantTimeEqual(actual, credential.passwordHashHex);
+}
+
 export async function ownerEmailFor(
   request: Request,
   env: AuthEnv,
 ): Promise<string | null> {
-  const email = await verifyAccessIdentity(request, env);
-  if (!email) return null;
+  const token = ownerSessionToken(request);
+  if (!token) return null;
+  const tokenHash = await sha256Hex(token);
   const owner = await env.DB.prepare(
-    "SELECT email FROM owner_accounts WHERE id = 1 LIMIT 1",
-  ).first<{ email: string }>();
-  return owner?.email === email ? email : null;
+    `SELECT o.email AS email
+     FROM owner_sessions s
+     JOIN owner_accounts o ON o.id = s.owner_id
+     WHERE s.token_hash = ? AND s.expires_at > ? LIMIT 1`,
+  ).bind(tokenHash, Math.floor(Date.now() / 1000)).first<{ email: string }>();
+  return owner?.email ?? null;
 }
 
 export async function deviceFor(
