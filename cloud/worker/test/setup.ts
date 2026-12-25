@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { beforeAll } from "vitest";
 
-// Keep this local D1 test schema aligned with migrations/0001_owner_identity.sql.
+// Keep the local D1 test schema aligned with the Worker migrations.
 beforeAll(async () => {
   await env.DB.prepare(`
     CREATE TABLE IF NOT EXISTS owner_accounts (
@@ -10,6 +10,34 @@ beforeAll(async () => {
         email = lower(email) AND email = trim(email) AND length(email) BETWEEN 3 AND 254
       ),
       created_at TEXT NOT NULL
+    )
+  `).run();
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS owner_credentials (
+      owner_id INTEGER PRIMARY KEY REFERENCES owner_accounts(id) ON DELETE CASCADE,
+      username TEXT NOT NULL UNIQUE,
+      salt_hex TEXT NOT NULL CHECK (length(salt_hex) = 32),
+      password_hash_hex TEXT NOT NULL CHECK (length(password_hash_hex) = 64),
+      iterations INTEGER NOT NULL CHECK (iterations BETWEEN 50000 AND 500000),
+      updated_at TEXT NOT NULL
+    )
+  `).run();
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS owner_sessions (
+      token_hash TEXT PRIMARY KEY,
+      owner_id INTEGER NOT NULL REFERENCES owner_accounts(id) ON DELETE CASCADE,
+      expires_at INTEGER NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `).run();
+  await env.DB.prepare(`
+    CREATE INDEX IF NOT EXISTS idx_owner_sessions_expiry ON owner_sessions(expires_at)
+  `).run();
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS owner_login_attempts (
+      ip_hash TEXT PRIMARY KEY,
+      window_started_at INTEGER NOT NULL,
+      attempts INTEGER NOT NULL CHECK (attempts >= 0)
     )
   `).run();
   await env.DB.prepare(`
