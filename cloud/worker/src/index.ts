@@ -546,7 +546,7 @@ export default {
           "Sign in through the protected Cloudflare Access Email OTP page to open your SMART HEART dashboard.",
           "Sign in with your private SMART HEART owner account.",
         );
-        const form = `<form id="owner-login-form" class="owner-login-form"><label for="owner-username">Username</label><input id="owner-username" name="username" value="owner" autocomplete="username" required><label for="owner-password">Password</label><input id="owner-password" name="password" type="password" autocomplete="current-password" required><button class="button primary" type="submit">Sign in</button><p id="owner-login-status" class="muted small" role="status"></p></form>`;
+        const form = `<form id="owner-login-form" class="owner-login-form"><label for="owner-username">Username</label><input id="owner-username" name="username" value="owner" autocomplete="username" required><label for="owner-password">Password</label><input id="owner-password" name="password" type="password" autocomplete="current-password" required><button class="button primary" type="submit">Sign in</button><p id="owner-login-status" class="muted small" role="status"></p></form><button id="retry-auth" type="button" hidden aria-hidden="true"></button>`;
         const buttonStart = html.indexOf('<button id="retry-auth"');
         const buttonEnd = buttonStart < 0 ? -1 : html.indexOf("</button>", buttonStart);
         if (buttonStart >= 0 && buttonEnd >= 0) html = html.slice(0, buttonStart) + form + html.slice(buttonEnd + 9);
