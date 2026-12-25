@@ -131,7 +131,12 @@ export default {
         "INSERT INTO owner_sessions (token_hash, owner_id, expires_at, created_at) VALUES (?, 1, ?, ?)",
       ).bind(tokenHash, expiresAt, new Date().toISOString()).run();
       await env.DB.prepare("DELETE FROM owner_login_attempts WHERE ip_hash = ?").bind(ipHash).run();
-      return json({ owner: { email: owner.email }, expiresAt }, 200);
+      const headers = new Headers({
+        "Cache-Control": "no-store",
+        "Pragma": "no-cache",
+        "Set-Cookie": `sh_owner_session=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=43200`,
+      });
+      return Response.json({ owner: { email: owner.email }, expiresAt }, { status: 200, headers });
     }
 
     if (url.pathname === "/api/v1/auth/logout" && request.method === "POST") {
