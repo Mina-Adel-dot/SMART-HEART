@@ -9,6 +9,31 @@
 namespace smart_heart {
 namespace core {
 
+struct DeviceMediaCommand {
+    std::string eventId;
+    std::string deviceId;
+    std::string mediaId;
+    std::string mimeType;
+    std::uint32_t sizeBytes = 0;
+    std::string sha256;
+    std::string createdAt;
+    std::string downloadPath;
+};
+
+enum class MediaCommandResult {
+    Displayed,
+    Failed,
+    Deferred
+};
+
+class IDeviceMediaCommandHandler {
+public:
+    virtual ~IDeviceMediaCommandHandler() {}
+    virtual MediaCommandResult handle(
+        const DeviceMediaCommand& command,
+        const std::string& receivedAt) = 0;
+};
+
 enum class DeviceFrameStatus {
     MessageAccepted,
     MessagePersistedAckPending,
@@ -26,6 +51,10 @@ enum class DeviceFrameStatus {
     StaleConfiguration,
     ConfigurationRejected,
     ConfigurationAckPending,
+    MediaDisplayed,
+    MediaFailed,
+    MediaAckPending,
+    MediaDeferred,
     UnsupportedFrame
 };
 
@@ -37,7 +66,8 @@ public:
         const std::string& deviceId,
         IncomingMessageHandler& incomingMessages,
         QuickActionOutbox& quickActions,
-        DeviceConfigurationManager* configurationManager = nullptr);
+        DeviceConfigurationManager* configurationManager = nullptr,
+        IDeviceMediaCommandHandler* mediaCommandHandler = nullptr);
 
     DeviceFrameStatus handleFrame(
         const std::string& frame,
@@ -48,6 +78,7 @@ private:
     IncomingMessageHandler& incomingMessages_;
     QuickActionOutbox& quickActions_;
     DeviceConfigurationManager* configurationManager_;
+    IDeviceMediaCommandHandler* mediaCommandHandler_;
 };
 
 }  // namespace core
