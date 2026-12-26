@@ -135,6 +135,7 @@ RuntimeArchiveStorage archiveStorage;
 core::PersistentMessageStore messageStore(archiveStorage);
 core::IncomingMessageHandler incomingMessageHandler(messageStore, websocketTransport);
 std::unique_ptr<core::DeviceProtocolDispatcher> protocolDispatcher;
+std::string runtimeDeviceId;
 std::uint32_t lastLightingReportAtMs = 0;
 std::uint32_t lastRuntimeReportAtMs = 0;
 
@@ -463,6 +464,16 @@ void initializeMessageArchive() {
     }
 }
 
+const char* lightingEffectName(core::LightingEffect effect) {
+    switch (effect) {
+        case core::LightingEffect::Off: return "off";
+        case core::LightingEffect::Solid: return "solid";
+        case core::LightingEffect::Breathing: return "breathing";
+        case core::LightingEffect::Pulse: return "pulse";
+        default: return "unknown";
+    }
+}
+
 void reportLightingPreview(std::uint32_t nowMs) {
     constexpr std::uint32_t kReportIntervalMs = 1000;
     if (nowMs - lastLightingReportAtMs < kReportIntervalMs) return;
@@ -470,12 +481,47 @@ void reportLightingPreview(std::uint32_t nowMs) {
     lastLightingReportAtMs = nowMs;
     const core::RgbColor color = lightingController.pwmColor();
 
-    Serial.print("Lighting preview | R: ");
+    Serial.print("Lighting PWM output | R: ");
     Serial.print(color.red);
     Serial.print(" G: ");
     Serial.print(color.green);
     Serial.print(" B: ");
     Serial.println(color.blue);
+
+    // This is PWM command telemetry, not optical feedback from a sensor.
+    // Keep reporting dormant until the authenticated session is actually live.
+    if (!websocketTransport.isConnected() || runtimeDeviceId.empty() ||
+        esp_sntp_get_sync_status() != SNTP_SYNC_STATUS_COMPLETED) {
+        return;
+    }
+
+    const std::time_t utcNow = std::time(nullptr);
+    if (utcNow < 1767225600) return;
+    std::tm utc = {};
+    if (gmtime_r(&utcNow, &utc) == nullptr) return;
+
+    char reportedAt[25] = {};
+    if (std::strftime(reportedAt, sizeof(reportedAt), "%Y-%m-%dT%H:%M:%SZ", &utc) == 0) return;
+
+    const core::LightingConfig& config = lightingController.config();
+    char frame[512] = {};
+    const int length = std::snprintf(
+        frame, sizeof(frame),
+        "{\"type\":\"lighting.status\",\"payload\":{"
+        "\"schemaVersion\":1,\"deviceId\":\"%s\",\"reportedAt\":\"%s\","
+        "\"output\":{\"red\":%u,\"green\":%u,\"blue\":%u},"
+        "\"effect\":\"%s\",\"brightnessPercent\":%u}}",
+        runtimeDeviceId.c_str(), reportedAt,
+        static_cast<unsigned int>(color.red),
+        static_cast<unsigned int>(color.green),
+        static_cast<unsigned int>(color.blue),
+        lightingEffectName(config.effect),
+        static_cast<unsigned int>(config.brightnessPercent));
+    if (length <= 0 || static_cast<std::size_t>(length) >= sizeof(frame)) return;
+
+    if (quickActionOutbox.sendFrame(std::string(frame, static_cast<std::size_t>(length)))) {
+        Serial.println("Lighting telemetry: status frame sent");
+    }
 }
 
 void serviceQuickActionRuntime(std::uint32_t nowMs) {
@@ -534,10 +580,9 @@ void initialize() {
     initializeMessageArchive();
 
     websocketTransport.onEvent(handleWebSocketEvent);
-    std::string provisionedDeviceId;
-    if (readProvisionedDeviceId(provisionedDeviceId)) {
+    if (readProvisionedDeviceId(runtimeDeviceId)) {
         protocolDispatcher.reset(new core::DeviceProtocolDispatcher(
-            provisionedDeviceId, incomingMessageHandler,
+            runtimeDeviceId, incomingMessageHandler,
             quickActionOutbox, &configurationManager));
         Serial.println("Cloud protocol dispatcher: inbound messages/config and strict ACK handling ready");
     } else {
