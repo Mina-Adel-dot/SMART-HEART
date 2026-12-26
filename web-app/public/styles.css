@@ -43,3 +43,5 @@
 .auth-form button{justify-self:start;margin:8px 0 0}
 .auth-form[hidden]{display:none}
 .welcome-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+
+.lighting-status-heading{margin-top:20px}.lighting-status-card{display:flex;align-items:center;gap:14px;margin:12px 0}.lighting-status-swatch{width:44px;height:44px;flex:0 0 44px;border:1px solid var(--line);border-radius:12px;background:transparent;box-shadow:0 0 18px #ff5c7822}.lighting-status-list{flex:1;min-width:0;margin:0}.lighting-status-list div{padding:6px 0}.lighting-status-list strong{max-width:58%;font-variant-numeric:tabular-nums}
