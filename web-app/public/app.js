@@ -9,7 +9,23 @@ function hexToRgb(value){const hex=value.replace("#","");return{red:parseInt(hex
 function renderConfiguration(data){const config=data.config;state.configuration=config;state.configVersion=data.version;$("config-version").textContent="Version "+data.version;$("lighting-mode").value=config.lighting.mode;$("lighting-preset").value=config.lighting.preset;$("lighting-color").value=rgbToHex(config.lighting.color);$("lighting-brightness").value=config.lighting.brightness;$("brightness-value").textContent=config.lighting.brightness+"%";$("lighting-effect").value=config.lighting.effect;$("lighting-period").value=config.lighting.periodMs;$("ambient-enabled").checked=config.ambient.enabled;$("quiet-enabled").checked=config.ambient.quietHours.enabled;$("quiet-start").value=config.ambient.quietHours.start;$("quiet-end").value=config.ambient.quietHours.end;$("hide-previews").checked=config.privacy.hideSecretMessagePreviews;$("save-config").disabled=false;$("config-status").textContent=data.applyStatus==="applied"&&data.lastAckVersion===data.version?"Device confirmed version "+data.version:data.version===0?"Using default settings · not yet saved":"Saved version "+data.version+" · device application pending"}
 async function loadConfiguration(){const selected=state.selected;if(!selected)return;$("save-config").disabled=true;$("config-status").textContent="Loading device settings…";try{const data=await api("/api/v1/devices/"+encodeURIComponent(selected)+"/config");if(state.selected===selected)renderConfiguration(data)}catch(error){if(state.selected===selected)$("config-status").textContent="Could not load settings: "+error.message}}
 function renderDevices(){const root=$("devices");root.replaceChildren();$("device-count").textContent=state.devices.length+" registered";if(!state.devices.length){const p=document.createElement("p");p.className="muted small";p.textContent="No device is paired yet. Add your first SMART HEART device.";root.append(p);return}for(const device of state.devices){const button=document.createElement("button");button.type="button";button.className="device-card"+(device.id===state.selected?" selected":"");const top=document.createElement("div");top.className="device-top";const heart=document.createElement("span");heart.className="heart-dot";heart.textContent="♥";const status=document.createElement("span");status.className="small muted";const dot=document.createElement("i");dot.className="dot"+(online(device)?" online":"");status.append(dot,document.createTextNode(online(device)?"Recently seen":"Not recently seen"));top.append(heart,status);const title=document.createElement("h3");title.textContent=device.displayName;const meta=document.createElement("p");meta.textContent="Last seen "+time(device.lastSeenAt);button.append(top,title,meta);button.addEventListener("click",()=>selectDevice(device.id));root.append(button)}}
-function renderDetails(){const d=state.devices.find(x=>x.id===state.selected);$("selected-name").textContent=d?.displayName||"No device selected";$("selected-meta").textContent=d?"Your paired SMART HEART device.":"Select a device to inspect its connection."; $("detail-connection").textContent=d?(state.health?.connection==="connected"?"Live WebSocket connected":state.health?.connection==="disconnected"?"No live device session":"Checking live session…"):"—";$("detail-last-seen").textContent=time(state.health?.lastSeenAt||d?.lastSeenAt);$("detail-id").textContent=d?.id||"—";$("detail-sockets").textContent=d&&state.health?String(state.health.activeDeviceSockets):"—";$("detail-health-observed").textContent=state.health?time(state.health.observedAt):"—";$("rotate-credential").disabled=!d;}
+function renderDetails(){
+  const d=state.devices.find(x=>x.id===state.selected);
+  const lighting=state.health?.lightingStatus;
+  $("selected-name").textContent=d?.displayName||"No device selected";
+  $("selected-meta").textContent=d?"Your paired SMART HEART device.":"Select a device to inspect its connection.";
+  $("detail-connection").textContent=d?(state.health?.connection==="connected"?"Live WebSocket connected":state.health?.connection==="disconnected"?"No live device session":"Checking live session…"):"—";
+  $("detail-last-seen").textContent=time(state.health?.lastSeenAt||d?.lastSeenAt);
+  $("detail-id").textContent=d?.id||"—";
+  $("detail-sockets").textContent=d&&state.health?String(state.health.activeDeviceSockets):"—";
+  $("detail-health-observed").textContent=state.health?time(state.health.observedAt):"—";
+  $("lighting-status-rgb").textContent=lighting?lighting.output.red+", "+lighting.output.green+", "+lighting.output.blue:"No device report yet";
+  $("lighting-status-effect").textContent=lighting?lighting.effect:"—";
+  $("lighting-status-brightness").textContent=lighting?lighting.brightnessPercent+"%":"—";
+  $("lighting-status-time").textContent=lighting?time(lighting.reportedAt):"—";
+  $("lighting-status-swatch").style.backgroundColor=lighting?"rgb("+lighting.output.red+" "+lighting.output.green+" "+lighting.output.blue+")":"transparent";
+  $("rotate-credential").disabled=!d;
+}
 function renderMessages(){
   const root=$("messages");
   root.replaceChildren();
@@ -198,6 +214,10 @@ function connectSocket(){
       }
       if(frame.type==="message.reaction.updated")await loadMessages();
       if(frame.type==="media.status.updated")await loadMedia();
+      if(frame.type==="lighting.status.updated"&&frame.payload?.deviceId===selected){
+        state.health={...(state.health||{}),lightingStatus:frame.payload};
+        renderDetails();
+      }
       if(frame.type==="device.configuration.acknowledged"&&frame.payload?.version===state.configVersion){
         $("config-status").textContent=frame.payload.status==="applied"?"Device confirmed settings version "+frame.payload.version:"Device rejected settings version "+frame.payload.version+(frame.payload.errorCode?" · "+frame.payload.errorCode:"");
       }
