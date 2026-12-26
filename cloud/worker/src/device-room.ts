@@ -158,6 +158,15 @@ export class DeviceRoom {
         created_at TEXT NOT NULL,
         state TEXT NOT NULL DEFAULT 'queued'
       );
+      CREATE TABLE IF NOT EXISTS lighting_status (
+        device_id TEXT PRIMARY KEY,
+        reported_at TEXT NOT NULL,
+        red INTEGER NOT NULL CHECK (red BETWEEN 0 AND 255),
+        green INTEGER NOT NULL CHECK (green BETWEEN 0 AND 255),
+        blue INTEGER NOT NULL CHECK (blue BETWEEN 0 AND 255),
+        effect TEXT NOT NULL CHECK (effect IN ('off', 'solid', 'breathing', 'pulse')),
+        brightness_percent INTEGER NOT NULL CHECK (brightness_percent BETWEEN 0 AND 100)
+      );
     `);
   }
 
@@ -170,9 +179,14 @@ export class DeviceRoom {
 
     if (request.method === "GET" && url.pathname === "/health") {
       if (role !== "worker") return json({ error: "forbidden" }, 403);
+      const latest = this.state.storage.sql.exec<Record<string, SqlStorageValue> & { reportedAt: string; red: number; green: number; blue: number; effect: string; brightnessPercent: number }>(
+        `SELECT reported_at AS reportedAt, red, green, blue, effect, brightness_percent AS brightnessPercent
+         FROM lighting_status WHERE device_id = ? LIMIT 1`, deviceId,
+      ).toArray()[0] ?? null;
       return json({
         deviceSocketCount: this.state.getWebSockets("device").length,
         ownerSocketCount: this.state.getWebSockets("web").length,
+        lightingStatus: latest ? { reportedAt: latest.reportedAt, output: { red: latest.red, green: latest.green, blue: latest.blue }, effect: latest.effect, brightnessPercent: latest.brightnessPercent } : null,
       });
     }
 
@@ -682,6 +696,10 @@ export class DeviceRoom {
 
     if (!frame || typeof frame !== "object") return;
     const record = frame as Record<string, unknown>;
+    if (record.type === "lighting.status") {
+      await this.handleLightingStatus(ws, attachment.deviceId ?? "", record.payload);
+      return;
+    }
     if (record.type === "media.ack") {
       await this.handleMediaAck(ws, attachment.deviceId ?? "", record.payload);
       return;
@@ -770,6 +788,52 @@ export class DeviceRoom {
       },
     };
     this.sendToWebClients(update);
+  }
+
+  private async handleLightingStatus(ws: WebSocket, deviceId: string, value: unknown): Promise<void> {
+    if (!deviceId || !value || typeof value !== "object" || Array.isArray(value)) {
+      ws.send(JSON.stringify({ type: "error", code: "invalid_lighting_status" }));
+      return;
+    }
+    const status = value as Record<string, unknown>;
+    const output = status.output;
+    if (!output || typeof output !== "object" || Array.isArray(output)) {
+      ws.send(JSON.stringify({ type: "error", code: "invalid_lighting_status" }));
+      return;
+    }
+    const rgb = output as Record<string, unknown>;
+    const effects = ["off", "solid", "breathing", "pulse"];
+    const channels = [rgb.red, rgb.green, rgb.blue];
+    if (status.schemaVersion !== 1 || status.deviceId !== deviceId ||
+        !isCanonicalIsoTimestamp(status.reportedAt) ||
+        !channels.every((v) => Number.isInteger(v) && Number(v) >= 0 && Number(v) <= 255) ||
+        typeof status.effect !== "string" || !effects.includes(status.effect) ||
+        !Number.isInteger(status.brightnessPercent) ||
+        Number(status.brightnessPercent) < 0 || Number(status.brightnessPercent) > 100) {
+      ws.send(JSON.stringify({ type: "error", code: "invalid_lighting_status" }));
+      return;
+    }
+    const reportedAt = status.reportedAt as string;
+    const effect = status.effect as string;
+    const brightnessPercent = Number(status.brightnessPercent);
+    this.state.storage.sql.exec(
+      `INSERT INTO lighting_status
+       (device_id, reported_at, red, green, blue, effect, brightness_percent)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(device_id) DO UPDATE SET
+         reported_at = excluded.reported_at, red = excluded.red,
+         green = excluded.green, blue = excluded.blue,
+         effect = excluded.effect, brightness_percent = excluded.brightness_percent
+       WHERE excluded.reported_at >= lighting_status.reported_at`,
+      deviceId, reportedAt, Number(rgb.red), Number(rgb.green), Number(rgb.blue), effect, brightnessPercent,
+    );
+    this.sendToWebClients({
+      type: "lighting.status.updated",
+      payload: { schemaVersion: 1, deviceId, reportedAt,
+        output: { red: Number(rgb.red), green: Number(rgb.green), blue: Number(rgb.blue) },
+        effect, brightnessPercent },
+    });
+    ws.send(JSON.stringify({ type: "lighting.status.accepted", payload: { schemaVersion: 1, deviceId, reportedAt } }));
   }
 
   private async handleMediaAck(ws: WebSocket, deviceId: string, value: unknown): Promise<void> {
