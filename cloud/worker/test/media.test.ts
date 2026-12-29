@@ -70,6 +70,29 @@ describe("private image media API", () => {
     expect(new Uint8Array(await download.arrayBuffer())).toEqual(jpegFixture());
   });
 
+  it("does not create a D1 media record when ImageKit is unavailable", async () => {
+    await seedOwner();
+    const deviceId = "media-upstream-" + crypto.randomUUID();
+    await seedDevice(deviceId);
+    vi.mocked(globalThis.fetch).mockImplementationOnce(async () =>
+      Response.json({ error: "upstream_unavailable" }, { status: 503 }),
+    );
+    const form = new FormData();
+    form.append("file", new File([jpegFixture()], "owner-photo.jpg", { type: "image/jpeg" }));
+    const upload = await exports.default.fetch(
+      "http://localhost/api/v1/devices/" + deviceId + "/media",
+      { method: "POST", headers: await ownerHeaders(), body: form },
+    );
+    expect(upload.status).toBe(502);
+    expect(await upload.json()).toEqual({ error: "media_storage_unavailable" });
+    const list = await exports.default.fetch(
+      "http://localhost/api/v1/devices/" + deviceId + "/media",
+      { headers: await ownerHeaders() },
+    );
+    expect(list.status).toBe(200);
+    expect((await list.json() as { media: unknown[] }).media).toHaveLength(0);
+  });
+
   it("rejects a non-JPEG upload before writing an object", async () => {
     await seedOwner();
     const deviceId = "media-invalid-" + crypto.randomUUID();
