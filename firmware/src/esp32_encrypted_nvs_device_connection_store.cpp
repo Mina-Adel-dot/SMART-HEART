@@ -180,7 +180,8 @@ bool sameConfig(
 bool Esp32EncryptedNvsDeviceConnectionStore::protectedNvsReady() const {
     // NVS encryption alone is insufficient if its key partition is not itself
     // protected by hardware Flash Encryption. Never enable either feature here.
-    if (!esp_flash_encryption_enabled()) return false;
+    if (!esp_flash_encryption_enabled() ||
+        !esp_flash_encryption_cfg_verify_release_mode()) return false;
     bool encrypted = false;
     return nvs_flash_partition_is_encrypted("nvs", &encrypted) == ESP_OK && encrypted;
 }
