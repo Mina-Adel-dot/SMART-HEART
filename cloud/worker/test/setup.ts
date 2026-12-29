@@ -106,14 +106,23 @@ beforeAll(async () => {
     0x03, 0x01, 0x11, 0x00, 0x02, 0x11, 0x00, 0x03, 0x11, 0x00, 0xff, 0xd9,
   ]);
   const originalFetch = globalThis.fetch.bind(globalThis);
-  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+  const imageKitFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = input instanceof Request ? input.url : String(input);
     if (url === "https://upload.imagekit.io/api/v1/files/upload") {
+      const body = init?.body as FormData | undefined;
+      if (!body || typeof body.get !== "function") {
+        return Response.json({ error: "multipart_required" }, { status: 400 });
+      }
+      const folder = String(body.get("folder") ?? "");
+      const fileName = String(body.get("fileName") ?? "");
+      const file = body.get("file") as { size?: number } | null;
+      const size = typeof file?.size === "number" ? file.size : 0;
       return Response.json({
         fileId: "smart-heart-test-file",
-        filePath: "/smart-heart/test-device/smart-heart-test-file.jpg",
+        filePath: folder + "/" + fileName,
         fileType: "image",
-        size: jpegFixture.length,
+        size,
+        isPrivateFile: String(body.get("isPrivateFile")) === "true",
       });
     }
     if (url.startsWith("https://ik.imagekit.io/test/")) {
@@ -123,4 +132,5 @@ beforeAll(async () => {
     }
     return originalFetch(input, init);
   });
+  vi.stubGlobal("fetch", imageKitFetch);
 });

@@ -9,7 +9,7 @@ See [ADR-001: Cloud Runtime and Realtime Transport](../docs/architecture/ADR-001
 - Cloudflare Workers: HTTPS API and authorization boundary.
 - Durable Objects with SQLite: per-device coordination and durable control state.
 - WebSockets: realtime control events and acknowledgements.
-- Current implementation: Cloudflare R2 private objects through the `MEDIA_BUCKET` Worker binding, with D1 metadata and Worker-authorized streaming. Legacy ImageKit objects remain readable during migration; new uploads go only to R2. Never expose a public bucket or send media binaries over the control channel.
+- Current implementation: ImageKit private files with D1 metadata and Worker-authorized streaming. The Worker uploads JPEGs server-side using its private API key, marks every upload private, and serves short-lived signed reads after owner/device authorization. Never expose the ImageKit private key or send media binaries over the control channel.
 
 ## Responsibilities
 
@@ -37,6 +37,6 @@ See [ADR-001: Cloud Runtime and Realtime Transport](../docs/architecture/ADR-001
 4. WebSocket session handling, reconnect behavior, and simulator integration.
 5. Browser/device authentication and device provisioning.
 6. Mood/pulse desired-state synchronization.
-7. Private R2 media upload/download with bounded device-side transfer; legacy ImageKit reads are retained only for backward compatibility during migration.
+7. Private ImageKit media upload/download with bounded device-side transfer and short-lived signed URLs.
 
-**Readiness:** Worker source and automated tests cover owner/device authorization, messaging, configuration, media metadata/queueing, and Durable Object WebSockets. New media uploads use private R2; legacy ImageKit reads remain optional for existing objects. Live R2 bucket creation/binding, Worker/D1 configuration, owner bootstrap and password-session initialization, and browser acceptance remain pending. Cloudflare Access is used for bootstrap identity verification. Firmware Wi-Fi/WSS startup remains fail-closed pending an approved protected credential store and provisioning/recovery design; physical media download/display/ACK remains incomplete.
+**Readiness:** Worker source and automated tests cover owner/device authorization, messaging, configuration, media metadata/queueing, and Durable Object WebSockets. New media uploads and reads use private ImageKit files; no R2 account, bucket, or binding is required. The ImageKit private key must be configured as a Worker secret. Worker/D1 deployment, owner bootstrap and password-session initialization, and browser acceptance remain pending. Cloudflare Access is used for bootstrap identity verification. Firmware Wi-Fi/WSS startup remains fail-closed pending an approved protected credential store and provisioning/recovery design; physical media download/display/ACK remains incomplete.

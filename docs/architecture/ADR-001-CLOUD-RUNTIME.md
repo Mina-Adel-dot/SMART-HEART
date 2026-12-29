@@ -24,14 +24,14 @@ Use the following Cloudflare services for the MVP:
 1. **Cloudflare Workers** — HTTPS API, request validation, authorization boundary, and routing.
 2. **Cloudflare Durable Objects with SQLite storage** — one logical DeviceRoom per device, coordinating browser/device realtime sessions and owning per-device command state, acknowledgements, desired mood/pulse state, and presence.
 3. **WebSockets** — bidirectional control events and acknowledgements. Connections must reconnect and restore state after interruption.
-4. **Cloudflare R2** — media object storage. Media bytes never travel through WebSocket messages; the control channel carries metadata and short-lived transfer instructions only.
+4. **ImageKit private media storage** — JPEG object storage and CDN delivery. The Worker uploads with its server-only private API key and marks each asset private. Owner previews and device downloads use short-lived signed URLs after Worker authorization. Media bytes never travel through WebSocket messages; the control channel carries metadata and short-lived transfer instructions only.
 
 The application will use HTTPS for durable command creation and retrieval. WebSockets provide low-latency notification and acknowledgement; they are not the only source of truth. A command is persisted before delivery is attempted.
 
 
 ## Implementation status note — 29 December 2026
 
-Implementation now follows this ADR for new uploads: the Worker writes private objects to the `MEDIA_BUCKET` R2 binding and stores object keys plus metadata in D1. Existing ImageKit object keys remain readable through the legacy signed-read path so an existing archive is not broken during migration. No public bucket is configured. Before deployment, create the `smart-heart-media` bucket and bind it to the Worker; existing ImageKit objects may be migrated separately after verifying their metadata and checksums.
+Implementation uses ImageKit for both existing and new private media. The Worker validates JPEG type, dimensions, size, and SHA-256, uploads with `isPrivateFile=true`, and stores the returned ImageKit file path plus metadata in D1. Owner previews and per-device downloads are proxied by the Worker through five-minute signed URLs. No R2 bucket, subscription, or binding is part of the approved architecture.
 
 The dashboard currently uses the Worker-owned owner username/password session flow for normal sign-in. Cloudflare Access identity verification is used by the owner bootstrap endpoint; it is not the active dashboard login flow.
 
@@ -48,7 +48,7 @@ The dashboard currently uses the Worker-owned owner username/password session fl
 ## Data ownership
 
 - **Durable Object SQLite:** device-scoped message/command records, ACK state, latest desired mood/pulse state, and last reported status.
-- **R2:** media objects only; metadata and authorization remain in the control plane.
+- **ImageKit:** private media objects only; metadata and authorization remain in the control plane.
 - **Web application:** presentation and user session; no device master secret or Cloudflare credentials.
 - **Firmware:** device-scoped credential and bounded local archive; no Cloudflare account secrets.
 
@@ -66,9 +66,9 @@ The dashboard currently uses the Worker-owned owner username/password session fl
 
 ## Free-tier and cost guardrails
 
-The current Cloudflare documentation lists a Workers Free allowance of 100,000 requests/day. Durable Objects have separate free-plan request, duration, and SQLite storage limits; the free plan uses SQLite-backed Durable Objects. R2 Standard includes 10 GB-month storage, 1 million Class A operations, 10 million Class B operations, and free egress within the stated free-tier terms.
+The current Cloudflare documentation lists a Workers Free allowance of 100,000 requests/day. Durable Objects have separate free-plan request, duration, and SQLite storage limits; the free plan uses SQLite-backed Durable Objects. ImageKit usage is subject to the selected plan's storage, bandwidth, and transformation quotas.
 
-Limits can change and exceeding free limits can cause requests/operations to fail or incur charges depending on the service and plan. Re-check official pricing before public launch. Do not describe the service as unconditionally free.
+Provider quotas and pricing can change; check current ImageKit plan limits and usage before public launch. Do not describe the service as unconditionally free.
 
 ## Consequences
 
@@ -107,4 +107,4 @@ Limits can change and exceeding free limits can cause requests/operations to fai
 - Durable Objects pricing: https://developers.cloudflare.com/durable-objects/platform/pricing/
 - Durable Objects limits: https://developers.cloudflare.com/durable-objects/platform/limits/
 - Durable Objects WebSockets: https://developers.cloudflare.com/durable-objects/best-practices/websockets/
-- R2 pricing: https://developers.cloudflare.com/r2/pricing/
+- ImageKit pricing: https://imagekit.io/plans/

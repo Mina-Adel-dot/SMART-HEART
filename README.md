@@ -4,27 +4,27 @@ A two-way connected desk companion combining a landscape touchscreen, ambient he
 
 ## Current engineering status — 29 December 2026
 
-**Release decision: NOT PRODUCTION-READY.** The main branch now contains the lighting telemetry/R2 media integration, protected credential-store adapter, gated Wi-Fi/SNTP/WebSocket startup, and touch-driven microSD photo gallery. Automated builds pass for the gallery source, but the current Cloudflare Worker has not been updated to this source and the physical device has not been securely provisioned.
+**Release decision: NOT PRODUCTION-READY.** The main branch now contains the lighting telemetry/private ImageKit media integration, protected credential-store adapter, gated Wi-Fi/SNTP/WebSocket startup, and touch-driven microSD photo gallery. Automated builds pass for the gallery source, but the current Cloudflare Worker has not been updated to this source and the physical device has not been securely provisioned.
 
 See the [current engineering status and release gates](docs/implementation/CURRENT-STATUS-2026-12-29.md).
 
 | Subsystem | Source status | Verified boundary / remaining work |
 |---|---|---|
-| Cloud Worker/API | Implemented source | Owner/device authorization, messages, reactions, Time Capsules, versioned configuration, DeviceRoom WebSockets, private R2 photo upload, durable media queue/status, and lighting telemetry exist in source. Current deployed Worker is older than main; R2 bucket activation/binding and live acceptance remain. |
+| Cloud Worker/API | Implemented source | Owner/device authorization, messages, reactions, Time Capsules, versioned configuration, DeviceRoom WebSockets, private ImageKit photo upload, durable media queue/status, and lighting telemetry exist in source. Current deployed Worker is older than main; ImageKit secret configuration and live acceptance remain. |
 | Owner dashboard | Implemented source; Vercel static build deployed | Device management, owner message composer/history, reactions, Time Capsules, Memory Timeline search/filters, lighting/configuration, Device Health, private photo upload/gallery/preview. The Vercel static deployment returns HTTP 200 for the page but its `/api/v1/auth/me` path returns 404; use the Cloudflare Worker same-origin app after its deployment is updated. |
 | Firmware message/quick-action core | Implemented source; native tests pass | Bounded protocol parsing, message persistence/ACK, and durable quick-action outbox exist. End-to-end operation requires secure provisioning and a live device session. |
 | Firmware networking | **PARTIAL — protected startup gate integrated** | Wi-Fi station startup runs only after the encrypted-NVS store reports `ProtectedReady` and a valid connection config is loaded. Arduino Wi-Fi persistence is disabled; SNTP starts; CA-pinned WebSocket startup waits for trusted UTC. The current default board build remains fail-closed because secure NVS prerequisites and authenticated provisioning are not yet present. |
 | Firmware media/gallery | **SOURCE IMPLEMENTED; PHYSICAL ACCEPTANCE PENDING** | The conditional media handler performs bounded HTTPS transfer, SHA-256 verification, SD storage and display. The More → Photo Gallery screen lists up to 64 saved JPEGs and supports previous/next touch navigation; touching a full-screen photo returns to the gallery. Cloud delivery/ACK and on-board display/SD acceptance remain unverified. |
 | Lighting synchronization | **SOURCE IMPLEMENTED; LIVE ACCEPTANCE PENDING** | Firmware reports RGB PWM command values to the Worker; the Worker validates/persists the report and the dashboard displays it separately from desired settings. These values are not optical feedback. |
 | Production D1 | Migrations applied | Direct SQL confirms migrations `0001`–`0006`, one owner account, and one owner credential. There are currently zero active devices and zero media records. |
-| Media object storage | R2 source integration added; account activation pending | New uploads use private R2 via `MEDIA_BUCKET`; legacy ImageKit reads remain for compatibility. Cloudflare currently requires R2 to be enabled from the Dashboard before the private bucket can be created. |
+| Media object storage | Private ImageKit integration in source | New uploads are sent server-side to ImageKit as private files; D1 stores the ImageKit file path and media integrity metadata. Owner/device reads use short-lived signed URLs. No R2 binding or bucket is required. |
 | Display/touch/RGB/SD | Hardware baseline known; release acceptance pending | CYD board, ILI9341, XPT2046, active-low RGB, and SDHC slot were previously bench-observed. The gallery and new network path still need physical tests. |
 | Privacy PIN/Secret Messages | Incomplete | A privacy preview preference is not a PIN verifier, encryption, or secure secret-message storage. |
 | Secure OTA | Not implemented | Signed image/manifest verification, authorization, rollback, anti-rollback, and recovery remain required. |
 
 ## Latest GitHub and CI evidence — 29 December 2026
 
-- [PR #81](https://github.com/Mina-Adel-dot/SMART-HEART/pull/81) merged: lighting telemetry, private R2 media path, encrypted-NVS adapter, and conditional device media handler.
+- [PR #81](https://github.com/Mina-Adel-dot/SMART-HEART/pull/81) merged: lighting telemetry, private ImageKit media path, encrypted-NVS adapter, and conditional device media handler.
 - [PR #83](https://github.com/Mina-Adel-dot/SMART-HEART/pull/83) merged: protected Wi-Fi/SNTP/WebSocket startup gate. Firmware Core Validation, Firmware Native Core Tests, and ESP32 PlatformIO Build passed.
 - [PR #84](https://github.com/Mina-Adel-dot/SMART-HEART/pull/84) merged: touch-driven microSD gallery. Firmware Core Validation, Firmware Native Core Tests, and ESP32 PlatformIO Build passed for the gallery source commit.
 - Earlier lighting telemetry source also passed Cloud Worker Validation. No firmware upload was performed by CI.
@@ -33,10 +33,10 @@ See the [current engineering status and release gates](docs/implementation/CURRE
 
 ## Deployment state
 
-- Canonical same-origin app/API target: `https://smart-heart-api.smartheart.workers.dev`. The workers.dev subdomain is enabled, but the deployed Worker is still version 10 from 2026-12-26 and does not have the new R2 binding.
+- Canonical same-origin app/API target: `https://smart-heart-api.smartheart.workers.dev`. The workers.dev subdomain is enabled, but the deployed Worker is still version 10 from 2026-12-26 and does not contain the latest merged source.
 - Vercel production static page is deployed and returns HTTP 200. Its API route currently returns 404 because no API/WebSocket proxy is configured; it is not the connected production app.
 - Cloudflare D1 migrations are present and owner login records exist. No device is registered yet.
-- R2 is not enabled for this Cloudflare account. The API returns error `10042` instructing that R2 must first be enabled from the Cloudflare Dashboard.
+- R2 is not used by the current architecture. The Worker requires `IMAGEKIT_PRIVATE_KEY` as a secret and `IMAGEKIT_URL_ENDPOINT` as a non-secret variable.
 
 ## Current board baseline
 
@@ -48,7 +48,7 @@ The uploaded Revision 1.0 project spec describes an earlier ESP32 DevKit V1 / ST
 
 - Owner-authored messages and fixed device quick actions: source exists; end-to-end delivery requires secure provisioning and a live device session.
 - Remote lighting settings and device-reported PWM telemetry: source exists; live two-way synchronization requires the current Worker deployment, provisioning, and physical acceptance.
-- Photo memories: new uploads use private R2; legacy ImageKit reads remain. Device media transfer, checksum validation, SD storage/display, and local gallery browsing are implemented in source; cloud delivery and physical acceptance remain open.
+- Photo memories: new uploads use private ImageKit files; older ImageKit files remain compatible. Device media transfer, checksum validation, SD storage/display, and local gallery browsing are implemented in source; cloud delivery and physical acceptance remain open.
 - Local message archive: SD hardware was previously tested; sustained writes and power-loss recovery still require board validation.
 - Privacy PIN/Secret Messages and secure OTA: incomplete. A PIN preview preference is not encryption.
 - Private owner access and per-device credentials are intended; no public unauthenticated access to personal memories is intended.
@@ -58,14 +58,14 @@ The uploaded Revision 1.0 project spec describes an earlier ESP32 DevKit V1 / ST
 - Do not hardcode credentials, commit secrets, print secrets to Serial, or store long-lived device secrets in ordinary unencrypted NVS.
 - The encrypted-NVS adapter reports readiness only when NVS encryption is configured, an NVS keys partition exists, and Flash Encryption release-mode checks pass. It does not enable encryption or burn eFuses.
 - Do not enable Flash Encryption, Secure Boot, eFuses, repartition flash, erase storage, or format the SD card as an unattended step. These operations require an explicit owner-approved, board-specific recovery plan.
-- Keep the R2 bucket private; legacy ImageKit objects remain private and use short-lived signed reads.
+- Keep all ImageKit media private and use short-lived signed reads.
 - Do not treat source implementation, compile, or CI as proof of physical-device operation or current production deployment.
 - Do not flash final firmware until secure provisioning, Cloud setup, build validation, and physical peripheral tests are complete.
 
 ## Remaining release gates
 
-1. Enable R2 in the Cloudflare Dashboard, create the private `smart-heart-media` bucket, and bind it as `MEDIA_BUCKET`.
-2. Deploy merged main Worker/web assets to `smart-heart-api`; verify health, login, owner/device APIs, WebSocket, message, media, and lighting routes against the exact deployed source.
+1. Verify `IMAGEKIT_PRIVATE_KEY` is configured as a Cloudflare Worker secret and `IMAGEKIT_URL_ENDPOINT` matches the existing ImageKit account.
+2. Deploy merged Worker/web assets to `smart-heart-api`; verify health, login, owner/device APIs, WebSocket, message, ImageKit private upload/signed preview/device download, and lighting routes against the exact deployed source.
 3. Fix or retire the Vercel static mirror's API 404; keep the Cloudflare Worker origin as canonical until a same-origin proxy and WebSocket path are validated.
 4. Register the first device from the owner dashboard and implement/review an authenticated provisioning/reset/recovery transport that writes only through the protected store.
 5. Prepare a separate secure PlatformIO environment and board-specific partition/recovery plan. Review root-of-trust and flash-security choices before any irreversible fuse operation.

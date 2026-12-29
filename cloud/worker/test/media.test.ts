@@ -1,6 +1,5 @@
 import { exports } from "cloudflare:workers";
-import { env } from "cloudflare:test";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ownerHeaders, seedDevice, seedOwner } from "./test-helpers";
 
 function jpegFixture(): Uint8Array {
@@ -31,17 +30,20 @@ describe("private image media API", () => {
       deviceId, state: "queued", mimeType: "image/jpeg", sizeBytes: jpegFixture().length,
     });
     expect(created.deliveryQueued).toBe(true);
-    const storedObject = await env.MEDIA_BUCKET.get(
-      "devices/" + deviceId + "/media/" + created.media.mediaId + ".jpg",
+    const uploadCall = [...vi.mocked(globalThis.fetch).mock.calls].reverse().find(
+      ([input]) => String(input) === "https://upload.imagekit.io/api/v1/files/upload",
     );
-    expect(storedObject).not.toBeNull();
-    expect(storedObject?.size).toBe(jpegFixture().length);
-    expect(storedObject?.httpMetadata?.contentType).toBe("image/jpeg");
-    expect(storedObject?.customMetadata).toMatchObject({
-      mediaId: created.media.mediaId,
-      deviceId,
-      sha256: created.media.sha256,
-    });
+    expect(uploadCall).toBeDefined();
+    const uploadInit = uploadCall?.[1];
+    const uploadHeaders = new Headers(uploadInit?.headers);
+    expect(uploadHeaders.get("Authorization")).toBe(
+      "Basic " + btoa("smart-heart-test-private-key:"),
+    );
+    expect(uploadInit?.body).toBeInstanceOf(FormData);
+    const uploadForm = uploadInit?.body as FormData;
+    expect(uploadForm.get("folder")).toBe("/smart-heart/" + deviceId);
+    expect(uploadForm.get("isPrivateFile")).toBe("true");
+    expect(uploadForm.get("fileName")).toBe(created.media.mediaId + ".jpg");
     const list = await exports.default.fetch(
       "http://localhost/api/v1/devices/" + deviceId + "/media",
       { headers: await ownerHeaders() },
@@ -66,6 +68,29 @@ describe("private image media API", () => {
     expect(download.status).toBe(200);
     expect(download.headers.get("X-SH-Media-SHA256")).toMatch(/^[a-f0-9]{64}$/);
     expect(new Uint8Array(await download.arrayBuffer())).toEqual(jpegFixture());
+  });
+
+  it("does not create a D1 media record when ImageKit is unavailable", async () => {
+    await seedOwner();
+    const deviceId = "media-upstream-" + crypto.randomUUID();
+    await seedDevice(deviceId);
+    vi.mocked(globalThis.fetch).mockImplementationOnce(async () =>
+      Response.json({ error: "upstream_unavailable" }, { status: 503 }),
+    );
+    const form = new FormData();
+    form.append("file", new File([jpegFixture()], "owner-photo.jpg", { type: "image/jpeg" }));
+    const upload = await exports.default.fetch(
+      "http://localhost/api/v1/devices/" + deviceId + "/media",
+      { method: "POST", headers: await ownerHeaders(), body: form },
+    );
+    expect(upload.status).toBe(502);
+    expect(await upload.json()).toEqual({ error: "media_storage_unavailable" });
+    const list = await exports.default.fetch(
+      "http://localhost/api/v1/devices/" + deviceId + "/media",
+      { headers: await ownerHeaders() },
+    );
+    expect(list.status).toBe(200);
+    expect((await list.json() as { media: unknown[] }).media).toHaveLength(0);
   });
 
   it("rejects a non-JPEG upload before writing an object", async () => {
