@@ -9,7 +9,7 @@
 
 The adapter is deliberately fail-closed. Before opening the credential namespace it requires:
 - hardware Flash Encryption to already be enabled in verified release mode; and
-- the initialized default NVS partition to report NVS encryption enabled through `nvs_flash_partition_is_encrypted("nvs", ...)`.
+- the firmware to be compiled with `CONFIG_NVS_ENCRYPTION` and the partition table to contain the `nvs_keys` data partition. The ESP-IDF default NVS initialization path then applies NVS encryption; the adapter checks the build-time gate and key-partition presence.
 
 It never initializes Flash Encryption, generates NVS keys, burns or changes eFuses, erases a partition, changes the partition table, or formats storage. If either encryption check fails, load/save return `IoFailure` and credentials are not written.
 
