@@ -1,0 +1,19 @@
+; SMART HEART firmware PlatformIO project
+; ESP32-2432S024R CYD uses a standard ESP32-WROOM-32 class target.
+; Keep this generic until the exact board revision and exposed pins are verified.
+
+[env:esp32dev]
+platform = espressif32@9.0.0
+board = esp32dev
+framework = arduino
+monitor_speed = 115200
+upload_speed = 460800
+lib_deps =
+    links2004/WebSockets@2.4.1
+    moononournation/GFX Library for Arduino@1.7.0
+    https://github.com/PaulStoffregen/XPT2046_Touchscreen.git#v1.4
+    bodmer/TJpg_Decoder@1.1.0
+
+; The CYD adapter is integrated into the runtime. Its candidate pin map,
+; touch calibration, and shared-SPI behavior still require physical validation.
+; Do not upload the display-enabled release until the final hardware phase.
