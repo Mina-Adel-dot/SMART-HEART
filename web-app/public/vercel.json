@@ -1,0 +1,9 @@
+{
+  "redirects": [
+    {
+      "source": "/:path*",
+      "destination": "https://smart-heart-api.smartheart.workers.dev/:path*",
+      "permanent": false
+    }
+  ]
+}
