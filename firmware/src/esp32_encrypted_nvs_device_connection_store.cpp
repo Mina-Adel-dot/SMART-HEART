@@ -8,6 +8,8 @@
 #include <cstdint>
 #include <cstring>
 #include <limits>
+#include <memory>
+#include <new>
 #include <string>
 
 namespace smart_heart {
@@ -45,7 +47,7 @@ enum class SlotStatus { Valid, Missing, Corrupt, Unsupported };
 
 struct SlotValue {
     SlotStatus status = SlotStatus::Missing;
-    StoredConnectionRecord record{};
+    std::uint32_t generation = 0;
     core::DeviceConnectionConfig config;
 };
 
@@ -148,11 +150,17 @@ SlotValue readSlot(Preferences& preferences, const char* key) {
         slot.status = SlotStatus::Corrupt;
         return slot;
     }
-    if (preferences.getBytes(key, &slot.record, sizeof(slot.record)) != sizeof(slot.record)) {
+    std::unique_ptr<StoredConnectionRecord> record(new (std::nothrow) StoredConnectionRecord{});
+    if (!record) {
         slot.status = SlotStatus::Corrupt;
         return slot;
     }
-    decodeRecord(slot.record, slot.config, slot.status);
+    if (preferences.getBytes(key, record.get(), sizeof(*record)) != sizeof(*record)) {
+        slot.status = SlotStatus::Corrupt;
+        return slot;
+    }
+    decodeRecord(*record, slot.config, slot.status);
+    if (slot.status == SlotStatus::Valid) slot.generation = record->generation;
     return slot;
 }
 
@@ -198,7 +206,7 @@ core::ConnectionStorageStatus Esp32EncryptedNvsDeviceConnectionStore::load(
     }
 
     const SlotValue& selected = (!oneValid ||
-        (zeroValid && zero.record.generation >= one.record.generation)) ? zero : one;
+        (zeroValid && zero.generation >= one.generation)) ? zero : one;
     config = selected.config;
     return core::ConnectionStorageStatus::ProtectedReady;
 }
@@ -217,11 +225,11 @@ core::ConnectionStorageStatus Esp32EncryptedNvsDeviceConnectionStore::save(
 
     std::uint32_t currentGeneration = 0;
     int activeSlot = -1;
-    if (zeroValid && (!oneValid || zero.record.generation >= one.record.generation)) {
-        currentGeneration = zero.record.generation;
+    if (zeroValid && (!oneValid || zero.generation >= one.generation)) {
+        currentGeneration = zero.generation;
         activeSlot = 0;
     } else if (oneValid) {
-        currentGeneration = one.record.generation;
+        currentGeneration = one.generation;
         activeSlot = 1;
     } else if (zero.status != SlotStatus::Missing || one.status != SlotStatus::Missing) {
         preferences.end();
@@ -237,25 +245,25 @@ core::ConnectionStorageStatus Esp32EncryptedNvsDeviceConnectionStore::save(
     const std::uint32_t nextGeneration = currentGeneration + 1;
     const int targetSlot = activeSlot == 0 ? 1 : 0;
     const char* targetKey = targetSlot == 0 ? kSlotZero : kSlotOne;
-    StoredConnectionRecord candidate{};
-    if (!encodeRecord(config, nextGeneration, candidate)) {
+    std::unique_ptr<StoredConnectionRecord> candidate(new (std::nothrow) StoredConnectionRecord{});
+    if (!candidate || !encodeRecord(config, nextGeneration, *candidate)) {
         preferences.end();
         return core::ConnectionStorageStatus::UnsupportedSchema;
     }
 
-    const std::size_t written = preferences.putBytes(targetKey, &candidate, sizeof(candidate));
-    StoredConnectionRecord readback{};
-    const std::size_t read = written == sizeof(candidate)
-        ? preferences.getBytes(targetKey, &readback, sizeof(readback)) : 0;
+    const std::size_t written = preferences.putBytes(targetKey, candidate.get(), sizeof(*candidate));
+    std::unique_ptr<StoredConnectionRecord> readback(new (std::nothrow) StoredConnectionRecord{});
+    const std::size_t read = written == sizeof(*candidate) && readback
+        ? preferences.getBytes(targetKey, readback.get(), sizeof(*readback)) : 0;
     preferences.end();
-    if (written != sizeof(candidate) || read != sizeof(readback) ||
-        std::memcmp(&candidate, &readback, sizeof(candidate)) != 0) {
+    if (written != sizeof(*candidate) || !readback || read != sizeof(*readback) ||
+        std::memcmp(candidate.get(), readback.get(), sizeof(*candidate)) != 0) {
         return core::ConnectionStorageStatus::IoFailure;
     }
 
     core::DeviceConnectionConfig verified;
     SlotStatus decodeStatus = SlotStatus::Corrupt;
-    if (!decodeRecord(readback, verified, decodeStatus) ||
+    if (!decodeRecord(*readback, verified, decodeStatus) ||
         !sameConfig(config, verified)) {
         return core::ConnectionStorageStatus::IntegrityFailure;
     }
