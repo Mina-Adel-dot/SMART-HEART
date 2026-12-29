@@ -104,7 +104,9 @@ async function uploadPrivateImageKitFile(
   const fileName = mediaId + ".jpg";
   const folder = "/smart-heart/" + deviceId;
   const form = new FormData();
-  form.append("file", new Blob([bytes], { type: "image/jpeg" }), fileName);
+  const imageBuffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(imageBuffer).set(bytes);
+  form.append("file", new Blob([imageBuffer], { type: "image/jpeg" }), fileName);
   form.append("fileName", fileName);
   form.append("folder", folder);
   form.append("isPrivateFile", "true");
