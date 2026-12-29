@@ -31,7 +31,8 @@ enum class Screen : std::uint8_t {
     Inbox,
     QuickActions,
     Lighting,
-    More
+    More,
+    Gallery
 };
 
 enum class QuickActionItem : std::uint8_t {
@@ -79,6 +80,9 @@ public:
 
     // Returns true when Back leaves a non-Home screen.
     bool goHome();
+
+    // Opens the local photo gallery from the More screen.
+    bool openGallery();
 
     // Handles a logical landscape tap on the bottom navigation bar.
     bool handleTouch(Point point);
