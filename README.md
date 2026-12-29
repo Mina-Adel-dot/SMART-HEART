@@ -4,63 +4,75 @@ A two-way connected desk companion combining a landscape touchscreen, ambient he
 
 ## Current engineering status — 29 December 2026
 
-**Release decision: NOT PRODUCTION-READY.** Source code exists for substantial Cloud Worker, owner dashboard, protocol, and ESP32 subsystems, but the connected runtime is not yet end-to-end operational. See the [29 December engineering status and release gates](docs/implementation/CURRENT-STATUS-2026-12-29.md). No production deployment of this current feature branch or final firmware upload is claimed.
+**Release decision: NOT PRODUCTION-READY.** The main branch now contains the lighting telemetry/R2 media integration, protected credential-store adapter, gated Wi-Fi/SNTP/WebSocket startup, and touch-driven microSD photo gallery. Automated builds pass for the gallery source, but the current Cloudflare Worker has not been updated to this source and the physical device has not been securely provisioned.
+
+See the [current engineering status and release gates](docs/implementation/CURRENT-STATUS-2026-12-29.md).
 
 | Subsystem | Source status | Verified boundary / remaining work |
 |---|---|---|
-| Cloud Worker | Implemented source | Owner/device authorization, messages, reactions, Time Capsules, versioned configuration, Device Room WebSockets, private R2 photo upload, durable media command queue, and media ACK state handling. Remote D1/Worker secrets, private R2 bucket configuration, owner bootstrap/session setup, and live authorization tests remain. |
-| Owner dashboard | Implemented source | Device management, message composer/history, reactions, Time Capsules, Memory Timeline search/filters, lighting/configuration, Device Health, private photo upload/gallery/preview. Browser acceptance against the deployed Worker remains. |
-| Media delivery to screen | **PARTIAL — runtime handler wired conditionally** | `Esp32DeviceMediaCommandHandler` now bridges validated `command.media` to bounded HTTPS, SHA-256 verification, SD storage and image display; `main.cpp` only creates it when encrypted NVS credentials load and SD is mounted. A received image stays visible until touch dismissal. Cloud delivery/ACK and gallery browsing are not physically verified because secure network startup remains blocked. |
-| Firmware protocol/core | Implemented source | Message persistence/ACK handling, durable quick-action outbox, configuration parsing/application, touch/display models and hardware adapters exist. |
-| Firmware networking | **BLOCKED — encrypted store adapter added** | `Esp32EncryptedNvsDeviceConnectionStore` implements alternating, readback-verified NVS records, but only reports `ProtectedReady` when Flash Encryption release-mode checks and NVS encryption are already active. The current partition/build has no NVS key partition, and authenticated provisioning/reset/recovery plus a lifecycle verifier are still missing. Wi-Fi/WSS remains fail-closed. See [credential-storage boundary](docs/security/ESP32-DEVICE-CREDENTIAL-STORAGE.md). |
-| Lighting synchronization | **PARTIAL — telemetry source added in PR #81** | Firmware reports the RGB PWM command values to the Worker when an authenticated WebSocket is connected and trusted UTC is available; the Worker validates/persists the report and the dashboard displays it. The firmware/Worker code commit passed all four CI workflows. This is not optical feedback, does not enable network startup, and is not end-to-end until secure provisioning and physical acceptance pass. |
-| Device display/touch | Hardware pending | CYD adapters exist, but board pin map, panel, touch calibration, and physical behavior require validation. |
-| microSD | Partial hardware/source | The integrated SD slot was previously mounted and identified as SDHC on this board. Message archive runtime and photo gallery integration still require final storage and power-loss testing. |
-| Secure OTA | Not implemented | Signed image/manifest verification, authorization, rollback, and recovery remain required. |
-| Cloud deployment | Not deployed | D1 migrations, Worker secrets, R2 bucket creation/binding, owner bootstrap/session setup, and live tests require the owner's Cloudflare account. |
+| Cloud Worker/API | Implemented source | Owner/device authorization, messages, reactions, Time Capsules, versioned configuration, DeviceRoom WebSockets, private R2 photo upload, durable media queue/status, and lighting telemetry exist in source. Current deployed Worker is older than main; R2 bucket activation/binding and live acceptance remain. |
+| Owner dashboard | Implemented source; Vercel static build deployed | Device management, owner message composer/history, reactions, Time Capsules, Memory Timeline search/filters, lighting/configuration, Device Health, private photo upload/gallery/preview. The Vercel static deployment returns HTTP 200 for the page but its `/api/v1/auth/me` path returns 404; use the Cloudflare Worker same-origin app after its deployment is updated. |
+| Firmware message/quick-action core | Implemented source; native tests pass | Bounded protocol parsing, message persistence/ACK, and durable quick-action outbox exist. End-to-end operation requires secure provisioning and a live device session. |
+| Firmware networking | **PARTIAL — protected startup gate integrated** | Wi-Fi station startup runs only after the encrypted-NVS store reports `ProtectedReady` and a valid connection config is loaded. Arduino Wi-Fi persistence is disabled; SNTP starts; CA-pinned WebSocket startup waits for trusted UTC. The current default board build remains fail-closed because secure NVS prerequisites and authenticated provisioning are not yet present. |
+| Firmware media/gallery | **SOURCE IMPLEMENTED; PHYSICAL ACCEPTANCE PENDING** | The conditional media handler performs bounded HTTPS transfer, SHA-256 verification, SD storage and display. The More → Photo Gallery screen lists up to 64 saved JPEGs and supports previous/next touch navigation; touching a full-screen photo returns to the gallery. Cloud delivery/ACK and on-board display/SD acceptance remain unverified. |
+| Lighting synchronization | **SOURCE IMPLEMENTED; LIVE ACCEPTANCE PENDING** | Firmware reports RGB PWM command values to the Worker; the Worker validates/persists the report and the dashboard displays it separately from desired settings. These values are not optical feedback. |
+| Production D1 | Migrations applied | Direct SQL confirms migrations `0001`–`0006`, one owner account, and one owner credential. There are currently zero active devices and zero media records. |
+| Media object storage | R2 source integration added; account activation pending | New uploads use private R2 via `MEDIA_BUCKET`; legacy ImageKit reads remain for compatibility. Cloudflare currently requires R2 to be enabled from the Dashboard before the private bucket can be created. |
+| Display/touch/RGB/SD | Hardware baseline known; release acceptance pending | CYD board, ILI9341, XPT2046, active-low RGB, and SDHC slot were previously bench-observed. The gallery and new network path still need physical tests. |
+| Privacy PIN/Secret Messages | Incomplete | A privacy preview preference is not a PIN verifier, encryption, or secure secret-message storage. |
+| Secure OTA | Not implemented | Signed image/manifest verification, authorization, rollback, anti-rollback, and recovery remain required. |
 
+## Latest GitHub and CI evidence — 29 December 2026
 
-## Latest CI evidence — 29 December 2026
+- [PR #81](https://github.com/Mina-Adel-dot/SMART-HEART/pull/81) merged: lighting telemetry, private R2 media path, encrypted-NVS adapter, and conditional device media handler.
+- [PR #83](https://github.com/Mina-Adel-dot/SMART-HEART/pull/83) merged: protected Wi-Fi/SNTP/WebSocket startup gate. Firmware Core Validation, Firmware Native Core Tests, and ESP32 PlatformIO Build passed.
+- [PR #84](https://github.com/Mina-Adel-dot/SMART-HEART/pull/84) merged: touch-driven microSD gallery. Firmware Core Validation, Firmware Native Core Tests, and ESP32 PlatformIO Build passed for the gallery source commit.
+- Earlier lighting telemetry source also passed Cloud Worker Validation. No firmware upload was performed by CI.
 
-The lighting telemetry code commit `2ff2a029fdbe5eb6e7a1aeab2902898e67db0f3e` passed all four GitHub Actions workflows. The R2 media-source commit also passed Cloud Worker Validation, Firmware Core Validation, and Firmware Native Core Tests. The latest PlatformIO build for the encrypted-NVS adapter and conditional media-handler wiring is still being validated.
-- Firmware Core Validation — passed.
-- Firmware Native Core Tests — passed.
-- ESP32 PlatformIO Build — passed (compile only; no flash).
-- Cloud Worker Validation — passed.
+**CI success is compile/test evidence only.** It does not prove secure provisioning, cloud deployment of the latest Worker, or physical-device behavior.
 
-The change is proposed in [PR #81](https://github.com/Mina-Adel-dot/SMART-HEART/pull/81), which remains open and unmerged. CI success does not remove the secure-provisioning, cloud-account setup, or hardware acceptance gates.
+## Deployment state
+
+- Canonical same-origin app/API target: `https://smart-heart-api.smartheart.workers.dev`. The workers.dev subdomain is enabled, but the deployed Worker is still version 10 from 2026-12-26 and does not have the new R2 binding.
+- Vercel production static page is deployed and returns HTTP 200. Its API route currently returns 404 because no API/WebSocket proxy is configured; it is not the connected production app.
+- Cloudflare D1 migrations are present and owner login records exist. No device is registered yet.
+- R2 is not enabled for this Cloudflare account. The API returns error `10042` instructing that R2 must first be enabled from the Cloudflare Dashboard.
 
 ## Current board baseline
 
-The current hardware baseline is the **ESP32-2432S024R HW-950 CYD**, ESP32-D0WD-V3 rev 3.1, 4 MB flash, no PSRAM, ILI9341 display controller, and XPT2046 resistive touch. The integrated microSD slot was successfully tested using SPI CS=GPIO5, MOSI=GPIO23, MISO=GPIO19, SCK=GPIO18 and identified as SDHC. Onboard RGB channels were observed active-low on GPIO4/16/17; LDR input is GPIO34.
+The current hardware baseline is the **ESP32-2432S024R HW-950 CYD**, ESP32-D0WD-V3 rev 3.1, 4 MB flash, no PSRAM, ILI9341 display controller, and XPT2046 resistive touch. The integrated microSD slot was previously tested using SPI CS=GPIO5, MOSI=GPIO23, MISO=GPIO19, SCK=GPIO18 and identified as SDHC. Onboard RGB channels were observed active-low on GPIO4/16/17; LDR input is GPIO34.
 
 The uploaded Revision 1.0 project spec describes an earlier ESP32 DevKit V1 / ST7789 / potentiometer concept. It is historical reference and must not override the current CYD hardware baseline.
 
 ## Product capabilities and implementation boundaries
 
-- Owner-authored messages and fixed device quick actions: cloud/dashboard/core source exists; end-to-end delivery requires secure provisioning and a live device session.
-- Remote lighting settings: dashboard and firmware configuration handling exist. PR #81 adds a cloud/dashboard path for device-reported PWM output, but live two-way synchronization remains blocked by secure provisioning and physical acceptance.
-- Photo memories: new uploads use private R2; legacy ImageKit reads remain for compatibility. The device media handler is conditionally wired to protected credentials and mounted SD, but cloud delivery/ACK, gallery browsing, and physical acceptance remain incomplete.
-- Local message archive: SD hardware was tested, but the current runtime archive wrapper still uses a fallback strategy and needs sustained hardware/power-loss validation.
+- Owner-authored messages and fixed device quick actions: source exists; end-to-end delivery requires secure provisioning and a live device session.
+- Remote lighting settings and device-reported PWM telemetry: source exists; live two-way synchronization requires the current Worker deployment, provisioning, and physical acceptance.
+- Photo memories: new uploads use private R2; legacy ImageKit reads remain. Device media transfer, checksum validation, SD storage/display, and local gallery browsing are implemented in source; cloud delivery and physical acceptance remain open.
+- Local message archive: SD hardware was previously tested; sustained writes and power-loss recovery still require board validation.
 - Privacy PIN/Secret Messages and secure OTA: incomplete. A PIN preview preference is not encryption.
-- No public unauthenticated access to private memories is intended. The owner dashboard uses the single-owner Worker password/session flow; Cloudflare Access identity is used for owner bootstrap. Device endpoints use per-device credentials.
+- Private owner access and per-device credentials are intended; no public unauthenticated access to personal memories is intended.
 
 ## Security and release constraints
 
 - Do not hardcode credentials, commit secrets, print secrets to Serial, or store long-lived device secrets in ordinary unencrypted NVS.
-- Do not enable Flash Encryption, Secure Boot, eFuses, repartition flash, erase storage, or format the SD card as an unattended step. These operations require an explicit approval and a board-specific recovery plan.
-- Keep the R2 bucket private; legacy ImageKit objects remain private and are read only during migration. Never expose public object URLs for personal photos.
-- Do not treat a source implementation, compile, or CI job as proof of physical-device operation or public deployment.
-- Do not upload the final display-enabled firmware until secure provisioning, Cloud setup, build validation, and physical peripheral tests are complete.
+- The encrypted-NVS adapter reports readiness only when NVS encryption is configured, an NVS keys partition exists, and Flash Encryption release-mode checks pass. It does not enable encryption or burn eFuses.
+- Do not enable Flash Encryption, Secure Boot, eFuses, repartition flash, erase storage, or format the SD card as an unattended step. These operations require an explicit owner-approved, board-specific recovery plan.
+- Keep the R2 bucket private; legacy ImageKit objects remain private and use short-lived signed reads.
+- Do not treat source implementation, compile, or CI as proof of physical-device operation or current production deployment.
+- Do not flash final firmware until secure provisioning, Cloud setup, build validation, and physical peripheral tests are complete.
 
-## Release gates
+## Remaining release gates
 
-1. Complete the separate secure PlatformIO environment/NVS key partition, approved board-specific recovery plan, authenticated provisioning/reset/recovery transport, and lifecycle verification; the fail-closed encrypted-NVS adapter is present but not enabled.
-2. Integrate Wi-Fi, TLS WebSocket, reconnect, configuration synchronization, and device telemetry.
-3. Complete gallery browsing, image navigation, media retry/replay and monotonic ACK behavior; the bounded transfer and conditional runtime handler are now wired but cannot receive cloud commands until secure networking is enabled.
-4. Complete live message, quick-action, lighting, and status synchronization tests in both directions.
-5. Configure Cloudflare D1, Worker secrets, private R2 bucket binding, owner bootstrap/password sessions, and device provisioning.
-6. Obtain successful current CI/typecheck/tests/firmware compile and complete physical board acceptance.
-7. Perform the final firmware upload only after explicit owner approval.
+1. Enable R2 in the Cloudflare Dashboard, create the private `smart-heart-media` bucket, and bind it as `MEDIA_BUCKET`.
+2. Deploy merged main Worker/web assets to `smart-heart-api`; verify health, login, owner/device APIs, WebSocket, message, media, and lighting routes against the exact deployed source.
+3. Fix or retire the Vercel static mirror's API 404; keep the Cloudflare Worker origin as canonical until a same-origin proxy and WebSocket path are validated.
+4. Register the first device from the owner dashboard and implement/review an authenticated provisioning/reset/recovery transport that writes only through the protected store.
+5. Prepare a separate secure PlatformIO environment and board-specific partition/recovery plan. Review root-of-trust and flash-security choices before any irreversible fuse operation.
+6. After physical security prerequisites are verified, provision Wi-Fi credentials, device ID/token, and root CA; then verify Wi-Fi reconnect, trusted time, TLS/WSS reconnect, durable command replay, and ACKs.
+7. Complete physical acceptance for display, touch, gallery browsing, photo transfer/checksum, SD archive recovery, RGB, power, and SPI coexistence.
+8. Complete end-to-end owner↔device tests for messages, quick actions, configuration, lighting telemetry, photos, and gallery.
+9. Implement Privacy PIN/Secret Messages and signed secure OTA with rollback/recovery.
+10. Run full CI, browser/Worker integration tests, security review, and physical acceptance before production release.
 
 The project is complete only when implementation, tests, evidence, deployment, and physical acceptance all pass—not when the source files merely exist.
