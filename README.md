@@ -8,7 +8,7 @@ A two-way connected desk companion combining a landscape touchscreen, ambient he
 
 | Subsystem | Source status | Verified boundary / remaining work |
 |---|---|---|
-| Cloud Worker | Implemented source | Owner/device authorization, messages, reactions, Time Capsules, versioned configuration, Device Room WebSockets, private R2 photo upload, durable media command queue, and media ACK state handling. Remote D1/R2/Access setup and live authorization tests remain. |
+| Cloud Worker | Implemented source | Owner/device authorization, messages, reactions, Time Capsules, versioned configuration, Device Room WebSockets, private ImageKit-file photo upload, durable media command queue, and media ACK state handling. Remote D1/Worker secrets, private ImageKit configuration, owner bootstrap/session setup, and live authorization tests remain. |
 | Owner dashboard | Implemented source | Device management, message composer/history, reactions, Time Capsules, Memory Timeline search/filters, lighting/configuration, Device Health, private photo upload/gallery/preview. Browser acceptance against the deployed Worker remains. |
 | Media delivery to screen | **NOT END-TO-END** | Firmware validates `command.media` and exposes a media-handler/ACK contract; bounded HTTPS download, SHA-256 verification, and non-overwriting filesystem storage classes exist. The concrete runtime handler is not wired into `main.cpp`, so no verified device download/display/ACK path or connected gallery UI exists yet. |
 | Firmware protocol/core | Implemented source | Message persistence/ACK handling, durable quick-action outbox, configuration parsing/application, touch/display models and hardware adapters exist. |
@@ -17,12 +17,12 @@ A two-way connected desk companion combining a landscape touchscreen, ambient he
 | Device display/touch | Hardware pending | CYD adapters exist, but board pin map, panel, touch calibration, and physical behavior require validation. |
 | microSD | Partial hardware/source | The integrated SD slot was previously mounted and identified as SDHC on this board. Message archive runtime and photo gallery integration still require final storage and power-loss testing. |
 | Secure OTA | Not implemented | Signed image/manifest verification, authorization, rollback, and recovery remain required. |
-| Cloud deployment | Not deployed | D1 ID/migrations, private R2 bucket, Access AUD/domain, Worker secrets, owner bootstrap, and live tests require the owner's Cloudflare account. |
+| Cloud deployment | Not deployed | D1 migrations, Worker secrets, private ImageKit configuration, owner bootstrap/session setup, and live tests require the owner's Cloudflare account. |
 
 
 ## Latest CI evidence — 29 December 2026
 
-The lighting telemetry feature branch `feature/lighting-status-telemetry-20261226` has four successful GitHub Actions workflows on commit `2ff2a029fdbe5eb6e7a1aeab2902898e67db0f3e`:
+The lighting telemetry code commit `2ff2a029fdbe5eb6e7a1aeab2902898e67db0f3e` passed all four GitHub Actions workflows. Later commits on this PR update documentation only.
 - Firmware Core Validation — passed.
 - Firmware Native Core Tests — passed.
 - ESP32 PlatformIO Build — passed (compile only; no flash).
