@@ -28,6 +28,13 @@ Use the following Cloudflare services for the MVP:
 
 The application will use HTTPS for durable command creation and retrieval. WebSockets provide low-latency notification and acknowledgement; they are not the only source of truth. A command is persisted before delivery is attempted.
 
+
+## Implementation status note — 29 December 2026
+
+The accepted decision above describes R2 as the target media store, but the current Worker implementation in `cloud/worker/src/media.ts` uses ImageKit private files, signed retrieval URLs, and D1 metadata. The current `wrangler.toml` has no R2 binding. This is an implementation deviation, not an implicit amendment of the accepted ADR. Before production release, the owner must either approve ImageKit as the chosen provider (including its current free-tier limits, privacy terms, and cost exposure) or approve and implement an R2 migration. Until then, documentation and deployment checks must describe ImageKit accurately and must not claim R2 is active.
+
+The dashboard currently uses the Worker-owned owner username/password session flow for normal sign-in. Cloudflare Access identity verification is used by the owner bootstrap endpoint; it is not the active dashboard login flow.
+
 ## Logical request flow
 
 1. An authenticated web client submits a message to the Worker over HTTPS.
