@@ -89,7 +89,7 @@ int main() {
     assert(!session.updateTouch(false, galleryOpen, calibration, 570));
     const ui::RawTouchPoint galleryNext{850, 500};
     assert(!session.updateTouch(true, galleryNext, calibration, 580));
-    assert(session.updateTouch(true, galleryNext, calibration, 610));
+    assert(!session.updateTouch(true, galleryNext, calibration, 610));
     assert(session.takeGalleryDelta() == 1);
     assert(session.takeGalleryDelta() == 0);
     assert(!session.updateTouch(false, galleryNext, calibration, 620));
