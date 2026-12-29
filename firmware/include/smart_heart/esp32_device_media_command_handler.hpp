@@ -3,6 +3,10 @@
 #include "smart_heart/device_protocol_dispatcher.hpp"
 #include "smart_heart/esp32_media_transfer.hpp"
 
+#include <cstddef>
+#include <string>
+#include <vector>
+
 namespace smart_heart {
 namespace platform {
 
@@ -22,6 +26,9 @@ public:
 
     bool isShowingMedia() const;
     void dismissMedia();
+    bool showGalleryItem(std::size_t index);
+    std::size_t galleryCount();
+    std::size_t galleryIndex() const;
 
 private:
     const core::DeviceConnectionConfig& config_;
@@ -29,6 +36,11 @@ private:
     Esp32CydDisplaySurface& display_;
     Esp32MediaTransfer transfer_;
     bool showingMedia_ = false;
+    bool galleryLoaded_ = false;
+    std::size_t galleryIndex_ = 0;
+    std::vector<std::string> galleryPaths_;
+
+    bool refreshGallery();
 };
 
 }  // namespace platform
