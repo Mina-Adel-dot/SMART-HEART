@@ -28,6 +28,7 @@ core::MediaCommandResult Esp32DeviceMediaCommandHandler::handle(
 
     switch (status) {
         case MediaTransferStatus::Displayed:
+            showingMedia_ = true;
             return core::MediaCommandResult::Displayed;
         case MediaTransferStatus::SecureTransportUnavailable:
         case MediaTransferStatus::StorageFailure:
@@ -41,6 +42,14 @@ core::MediaCommandResult Esp32DeviceMediaCommandHandler::handle(
         default:
             return core::MediaCommandResult::Failed;
     }
+}
+
+bool Esp32DeviceMediaCommandHandler::isShowingMedia() const {
+    return showingMedia_;
+}
+
+void Esp32DeviceMediaCommandHandler::dismissMedia() {
+    showingMedia_ = false;
 }
 
 }  // namespace platform
