@@ -8,7 +8,7 @@ A two-way connected desk companion combining a landscape touchscreen, ambient he
 
 | Subsystem | Source status | Verified boundary / remaining work |
 |---|---|---|
-| Cloud Worker | Implemented source | Owner/device authorization, messages, reactions, Time Capsules, versioned configuration, Device Room WebSockets, private ImageKit-file photo upload, durable media command queue, and media ACK state handling. Remote D1/Worker secrets, private ImageKit configuration, owner bootstrap/session setup, and live authorization tests remain. |
+| Cloud Worker | Implemented source | Owner/device authorization, messages, reactions, Time Capsules, versioned configuration, Device Room WebSockets, private R2 photo upload, durable media command queue, and media ACK state handling. Remote D1/Worker secrets, private R2 bucket configuration, owner bootstrap/session setup, and live authorization tests remain. |
 | Owner dashboard | Implemented source | Device management, message composer/history, reactions, Time Capsules, Memory Timeline search/filters, lighting/configuration, Device Health, private photo upload/gallery/preview. Browser acceptance against the deployed Worker remains. |
 | Media delivery to screen | **NOT END-TO-END** | Firmware validates `command.media` and exposes a media-handler/ACK contract; bounded HTTPS download, SHA-256 verification, and non-overwriting filesystem storage classes exist. The concrete runtime handler is not wired into `main.cpp`, so no verified device download/display/ACK path or connected gallery UI exists yet. |
 | Firmware protocol/core | Implemented source | Message persistence/ACK handling, durable quick-action outbox, configuration parsing/application, touch/display models and hardware adapters exist. |
@@ -49,7 +49,7 @@ The uploaded Revision 1.0 project spec describes an earlier ESP32 DevKit V1 / ST
 
 - Do not hardcode credentials, commit secrets, print secrets to Serial, or store long-lived device secrets in ordinary unencrypted NVS.
 - Do not enable Flash Encryption, Secure Boot, eFuses, repartition flash, erase storage, or format the SD card as an unattended step. These operations require an explicit approval and a board-specific recovery plan.
-- Keep private ImageKit media private (or the approved future R2 bucket private). Never expose public object URLs for personal photos.
+- Keep the R2 bucket private; legacy ImageKit objects remain private and are read only during migration. Never expose public object URLs for personal photos.
 - Do not treat a source implementation, compile, or CI job as proof of physical-device operation or public deployment.
 - Do not upload the final display-enabled firmware until secure provisioning, Cloud setup, build validation, and physical peripheral tests are complete.
 
@@ -59,7 +59,7 @@ The uploaded Revision 1.0 project spec describes an earlier ESP32 DevKit V1 / ST
 2. Integrate Wi-Fi, TLS WebSocket, reconnect, configuration synchronization, and device telemetry.
 3. Integrate media command parsing, authenticated HTTPS transfer, SHA-256 verification, non-overwriting SD gallery storage, image browsing/rendering, and monotonic media ACKs.
 4. Complete live message, quick-action, lighting, and status synchronization tests in both directions.
-5. Configure Cloudflare D1, Worker secrets, private ImageKit credentials (or the approved R2 migration), owner bootstrap/password sessions, and device provisioning.
+5. Configure Cloudflare D1, Worker secrets, private R2 bucket binding, owner bootstrap/password sessions, and device provisioning.
 6. Obtain successful current CI/typecheck/tests/firmware compile and complete physical board acceptance.
 7. Perform the final firmware upload only after explicit owner approval.
 
