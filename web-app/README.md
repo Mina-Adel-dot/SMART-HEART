@@ -29,14 +29,14 @@ The Worker asset binding points to `web-app/public`. The dashboard has no client
 
 ## Authentication
 
-Cloudflare Access protects the dashboard root path, owner API paths, and owner WebSocket path using path-scoped applications with the same single-owner Email OTP policy. Their exact AUD values are configured as a comma-separated `ACCESS_AUD` Worker setting.
+The current dashboard login uses the Worker-owned single-owner username/password flow. The password is stored as a PBKDF2-SHA-256 verifier in D1 (310,000 iterations by default); successful login creates a random 12-hour session token, stores only its SHA-256 hash, and sends the token in a `Secure`, `HttpOnly`, `SameSite=Strict` cookie. Owner bootstrap still verifies Cloudflare Access identity plus the one-time bootstrap secret. The Worker separately authenticates device API/WebSocket requests using each device's individual bearer credential.
 
-The device API and device WebSocket paths must not be placed behind interactive Access login. They are protected by the Worker using each device's individual bearer credential.
+Do not describe Cloudflare Access as the active dashboard login path; Access is used for the bootstrap identity verification path.
 
 ## Remaining limitations
 
 - No logout control yet; Access session lifecycle is managed by Cloudflare Access.
-- Dashboard photo upload, private R2 storage, queue state, and preview do not mean the photo reaches the physical screen. ESP32 command parsing, authenticated transfer integration, SD gallery browsing/rendering, and media ACKs remain incomplete.
+- Dashboard photo upload, private ImageKit storage, queue state, and preview do not mean the photo reaches the physical screen. ESP32 command parsing, authenticated transfer integration, SD gallery browsing/rendering, and media ACKs remain incomplete.
 - No privacy PIN enrollment UI or OTA management UI yet. Lighting and Device Health controls are present, but require live Cloud/device acceptance tests.
 - Privacy PIN enrollment remains local to the device; the dashboard does not collect or store the PIN.
 - Device online status is based on live WebSocket count plus last-seen telemetry; it is not a full hardware health signal.
@@ -50,4 +50,4 @@ Run JavaScript syntax validation:
 node --check .\web-app\public\app.js
 ```
 
-Cloud Worker tests include a dashboard asset smoke test. Full end-to-end verification still requires configured Cloudflare Access, D1, private R2, a provisioned physical device, and the completed secure firmware runtime.
+Cloud Worker tests include a dashboard asset smoke test. Full end-to-end verification still requires configured Worker secrets, D1 migrations, private ImageKit credentials, owner bootstrap/password initialization, a provisioned physical device, and the completed secure firmware runtime.
