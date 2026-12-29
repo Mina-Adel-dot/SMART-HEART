@@ -10,9 +10,9 @@ A two-way connected desk companion combining a landscape touchscreen, ambient he
 |---|---|---|
 | Cloud Worker | Implemented source | Owner/device authorization, messages, reactions, Time Capsules, versioned configuration, Device Room WebSockets, private R2 photo upload, durable media command queue, and media ACK state handling. Remote D1/Worker secrets, private R2 bucket configuration, owner bootstrap/session setup, and live authorization tests remain. |
 | Owner dashboard | Implemented source | Device management, message composer/history, reactions, Time Capsules, Memory Timeline search/filters, lighting/configuration, Device Health, private photo upload/gallery/preview. Browser acceptance against the deployed Worker remains. |
-| Media delivery to screen | **NOT END-TO-END** | Firmware validates `command.media` and exposes a media-handler/ACK contract; bounded HTTPS download, SHA-256 verification, and non-overwriting filesystem storage classes exist. The concrete runtime handler is not wired into `main.cpp`, so no verified device download/display/ACK path or connected gallery UI exists yet. |
+| Media delivery to screen | **PARTIAL — runtime handler wired conditionally** | `Esp32DeviceMediaCommandHandler` now bridges validated `command.media` to bounded HTTPS, SHA-256 verification, SD storage and image display; `main.cpp` only creates it when encrypted NVS credentials load and SD is mounted. A received image stays visible until touch dismissal. Cloud delivery/ACK and gallery browsing are not physically verified because secure network startup remains blocked. |
 | Firmware protocol/core | Implemented source | Message persistence/ACK handling, durable quick-action outbox, configuration parsing/application, touch/display models and hardware adapters exist. |
-| Firmware networking | **BLOCKED** | Wi-Fi and WSS startup remain disabled. There is no concrete protected credential store or approved persistent provisioning path for Wi-Fi credentials, device token, endpoint, and CA trust. |
+| Firmware networking | **BLOCKED — encrypted store adapter added** | `Esp32EncryptedNvsDeviceConnectionStore` implements alternating, readback-verified NVS records, but only reports `ProtectedReady` when Flash Encryption release-mode checks and NVS encryption are already active. The current partition/build has no NVS key partition, and authenticated provisioning/reset/recovery plus a lifecycle verifier are still missing. Wi-Fi/WSS remains fail-closed. See [credential-storage boundary](docs/security/ESP32-DEVICE-CREDENTIAL-STORAGE.md). |
 | Lighting synchronization | **PARTIAL — telemetry source added in PR #81** | Firmware reports the RGB PWM command values to the Worker when an authenticated WebSocket is connected and trusted UTC is available; the Worker validates/persists the report and the dashboard displays it. The firmware/Worker code commit passed all four CI workflows. This is not optical feedback, does not enable network startup, and is not end-to-end until secure provisioning and physical acceptance pass. |
 | Device display/touch | Hardware pending | CYD adapters exist, but board pin map, panel, touch calibration, and physical behavior require validation. |
 | microSD | Partial hardware/source | The integrated SD slot was previously mounted and identified as SDHC on this board. Message archive runtime and photo gallery integration still require final storage and power-loss testing. |
@@ -22,7 +22,7 @@ A two-way connected desk companion combining a landscape touchscreen, ambient he
 
 ## Latest CI evidence — 29 December 2026
 
-The lighting telemetry code commit `2ff2a029fdbe5eb6e7a1aeab2902898e67db0f3e` passed all four GitHub Actions workflows. Later commits on this PR update documentation only.
+The lighting telemetry code commit `2ff2a029fdbe5eb6e7a1aeab2902898e67db0f3e` passed all four GitHub Actions workflows. The R2 media-source commit also passed Cloud Worker Validation, Firmware Core Validation, and Firmware Native Core Tests. The latest PlatformIO build for the encrypted-NVS adapter and conditional media-handler wiring is still being validated.
 - Firmware Core Validation — passed.
 - Firmware Native Core Tests — passed.
 - ESP32 PlatformIO Build — passed (compile only; no flash).
@@ -40,7 +40,7 @@ The uploaded Revision 1.0 project spec describes an earlier ESP32 DevKit V1 / ST
 
 - Owner-authored messages and fixed device quick actions: cloud/dashboard/core source exists; end-to-end delivery requires secure provisioning and a live device session.
 - Remote lighting settings: dashboard and firmware configuration handling exist. PR #81 adds a cloud/dashboard path for device-reported PWM output, but live two-way synchronization remains blocked by secure provisioning and physical acceptance.
-- Photo memories: private upload, owner preview, device-only download endpoint, durable command queue, and ACK-state infrastructure exist cloud-side. Physical screen delivery, SD gallery browsing, and ACK emission are not yet integrated.
+- Photo memories: new uploads use private R2; legacy ImageKit reads remain for compatibility. The device media handler is conditionally wired to protected credentials and mounted SD, but cloud delivery/ACK, gallery browsing, and physical acceptance remain incomplete.
 - Local message archive: SD hardware was tested, but the current runtime archive wrapper still uses a fallback strategy and needs sustained hardware/power-loss validation.
 - Privacy PIN/Secret Messages and secure OTA: incomplete. A PIN preview preference is not encryption.
 - No public unauthenticated access to private memories is intended. The owner dashboard uses the single-owner Worker password/session flow; Cloudflare Access identity is used for owner bootstrap. Device endpoints use per-device credentials.
@@ -55,9 +55,9 @@ The uploaded Revision 1.0 project spec describes an earlier ESP32 DevKit V1 / ST
 
 ## Release gates
 
-1. Implement and review protected device credential storage and an approved provisioning/reset/recovery flow.
+1. Complete the separate secure PlatformIO environment/NVS key partition, approved board-specific recovery plan, authenticated provisioning/reset/recovery transport, and lifecycle verification; the fail-closed encrypted-NVS adapter is present but not enabled.
 2. Integrate Wi-Fi, TLS WebSocket, reconnect, configuration synchronization, and device telemetry.
-3. Integrate media command parsing, authenticated HTTPS transfer, SHA-256 verification, non-overwriting SD gallery storage, image browsing/rendering, and monotonic media ACKs.
+3. Complete gallery browsing, image navigation, media retry/replay and monotonic ACK behavior; the bounded transfer and conditional runtime handler are now wired but cannot receive cloud commands until secure networking is enabled.
 4. Complete live message, quick-action, lighting, and status synchronization tests in both directions.
 5. Configure Cloudflare D1, Worker secrets, private R2 bucket binding, owner bootstrap/password sessions, and device provisioning.
 6. Obtain successful current CI/typecheck/tests/firmware compile and complete physical board acceptance.
