@@ -31,7 +31,7 @@ The application will use HTTPS for durable command creation and retrieval. WebSo
 
 ## Implementation status note — 29 December 2026
 
-The accepted decision above describes R2 as the target media store, but the current Worker implementation in `cloud/worker/src/media.ts` uses ImageKit private files, signed retrieval URLs, and D1 metadata. The current `wrangler.toml` has no R2 binding. This is an implementation deviation, not an implicit amendment of the accepted ADR. Before production release, the owner must either approve ImageKit as the chosen provider (including its current free-tier limits, privacy terms, and cost exposure) or approve and implement an R2 migration. Until then, documentation and deployment checks must describe ImageKit accurately and must not claim R2 is active.
+Implementation now follows this ADR for new uploads: the Worker writes private objects to the `MEDIA_BUCKET` R2 binding and stores object keys plus metadata in D1. Existing ImageKit object keys remain readable through the legacy signed-read path so an existing archive is not broken during migration. No public bucket is configured. Before deployment, create the `smart-heart-media` bucket and bind it to the Worker; existing ImageKit objects may be migrated separately after verifying their metadata and checksums.
 
 The dashboard currently uses the Worker-owned owner username/password session flow for normal sign-in. Cloudflare Access identity verification is used by the owner bootstrap endpoint; it is not the active dashboard login flow.
 
