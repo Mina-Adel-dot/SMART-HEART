@@ -96,7 +96,7 @@ int main() {
     assert(!session.updateTouch(false, galleryNext, calibration, 650));
     const ui::RawTouchPoint galleryPrevious{300, 500};
     assert(!session.updateTouch(true, galleryPrevious, calibration, 660));
-    assert(session.updateTouch(true, galleryPrevious, calibration, 690));
+    assert(!session.updateTouch(true, galleryPrevious, calibration, 690));
     assert(session.takeGalleryDelta() == -1);
 
     // Invalid calibration samples cannot activate a stale coordinate.
