@@ -49,6 +49,7 @@ bool calibrationSaveFailed = false;
 bool awaitingCalibrationRelease = false;
 bool lastTouchPressed = false;
 ui::TouchPressDebouncer calibrationTouchDebouncer(40);
+ui::TouchPressDebouncer mediaDismissDebouncer(40);
 bool lightingConfigApplied = false;
 bool lastQuietHoursActive = false;
 std::uint32_t appliedConfigurationVersion = 0;
@@ -302,6 +303,16 @@ void serviceTouchAndDisplay(std::uint32_t nowMs) {
             renderTouchCalibrationScreen(false);
             lastUiRenderAtMs = nowMs;
         }
+        return;
+    }
+
+    if (mediaCommandHandler && mediaCommandHandler->isShowingMedia()) {
+        const bool galleryStateChanged = mediaDismissDebouncer.update(pressed, nowMs);
+        if (galleryStateChanged && mediaDismissDebouncer.isPressed()) {
+            mediaCommandHandler->dismissMedia();
+            lastUiRenderAtMs = 0;
+        }
+        lastTouchPressed = pressed;
         return;
     }
 
