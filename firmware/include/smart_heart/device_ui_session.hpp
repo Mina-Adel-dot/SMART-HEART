@@ -21,9 +21,13 @@ public:
     void render(const core::MessageArchive& archive,
                 const core::LightingConfig& lighting,
                 bool connected, TextSpan clockText,
-                IDisplaySurface& display) const;
+                IDisplaySurface& display,
+                std::uint16_t galleryCount = 0,
+                std::uint16_t galleryIndex = 0) const;
 
     QuickActionItem takeQuickAction();
+    bool takeGalleryOpenRequest();
+    std::int8_t takeGalleryDelta();
 
     NavigationState& navigation();
     const NavigationState& navigation() const;
@@ -36,6 +40,8 @@ private:
     DeviceUiRenderer renderer_;
     Point lastLogicalPoint_;
     QuickActionItem pendingQuickAction_;
+    bool pendingGalleryOpen_;
+    std::int8_t pendingGalleryDelta_;
 };
 
 }  // namespace ui

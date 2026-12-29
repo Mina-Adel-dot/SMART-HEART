@@ -25,6 +25,8 @@ struct UiSnapshot {
     bool inboxUnread[kInboxPreviewCount] = {};
     std::uint8_t inboxCount = 0;
     std::uint16_t unreadCount = 0;
+    std::uint16_t galleryCount = 0;
+    std::uint16_t galleryIndex = 0;
     std::uint8_t brightnessPercent = 65;
     bool hasLatestMessage = false;
     bool isConnected = false;

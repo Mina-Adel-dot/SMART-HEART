@@ -371,6 +371,24 @@ void serviceTouchAndDisplay(std::uint32_t nowMs) {
     }
 
     deviceUiSession.updateTouch(pressed, raw, touchCalibration, nowMs);
+    if (deviceUiSession.takeGalleryOpenRequest()) {
+        if (!mediaCommandHandler || !mediaCommandHandler->showGalleryItem(0)) {
+            Serial.println("Photo gallery: no saved JPEG files available");
+        }
+    }
+    const std::int8_t galleryDelta = deviceUiSession.takeGalleryDelta();
+    if (galleryDelta != 0 && mediaCommandHandler) {
+        const std::size_t count = mediaCommandHandler->galleryCount();
+        if (count > 0) {
+            const std::size_t current = mediaCommandHandler->galleryIndex();
+            const std::size_t next = galleryDelta < 0
+                ? (current + count - 1) % count
+                : (current + 1) % count;
+            if (!mediaCommandHandler->showGalleryItem(next)) {
+                Serial.println("Photo gallery: unable to render selected file");
+            }
+        }
+    }
     lastTouchPressed = pressed;
 
     if (nowMs - lastUiRenderAtMs >= 200) {
@@ -383,8 +401,20 @@ void serviceTouchAndDisplay(std::uint32_t nowMs) {
                     local.tm_hour, local.tm_min);
             }
         }
+        std::uint16_t galleryCount = 0;
+        std::uint16_t galleryIndex = 0;
+        if (mediaCommandHandler &&
+            deviceUiSession.navigation().currentScreen() == ui::Screen::Gallery) {
+            const std::size_t count = mediaCommandHandler->galleryCount();
+            galleryCount = static_cast<std::uint16_t>(
+                count > 65535U ? 65535U : count);
+            galleryIndex = static_cast<std::uint16_t>(
+                mediaCommandHandler->galleryIndex() > 65535U
+                    ? 65535U : mediaCommandHandler->galleryIndex());
+        }
         deviceUiSession.render(messageStore.archive(), activeLightingConfig,
-            websocketTransport.isConnected(), textSpan(clock), displaySurface);
+            websocketTransport.isConnected(), textSpan(clock), displaySurface,
+            galleryCount, galleryIndex);
         lastUiRenderAtMs = nowMs;
     }
 }

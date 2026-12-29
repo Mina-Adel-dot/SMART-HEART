@@ -106,5 +106,20 @@ int main() {
     assert(more.began && more.ended);
     assert(more.texts >= 8);
 
+    assert(navigation.openGallery());
+    snapshot.galleryCount = 3;
+    snapshot.galleryIndex = 1;
+    FakeDisplay gallery;
+    renderer.render(navigation, snapshot, gallery);
+    assert(gallery.began && gallery.ended);
+    assert(gallery.fills >= 6);
+    assert(gallery.texts >= 7);
+
+    snapshot.galleryCount = 0;
+    FakeDisplay emptyGallery;
+    renderer.render(navigation, snapshot, emptyGallery);
+    assert(emptyGallery.began && emptyGallery.ended);
+    assert(emptyGallery.texts >= 7);
+
     return 0;
 }
