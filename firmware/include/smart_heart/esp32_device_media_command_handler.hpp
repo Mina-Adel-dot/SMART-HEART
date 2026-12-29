@@ -20,11 +20,15 @@ public:
         const core::DeviceMediaCommand& command,
         const std::string& receivedAt) override;
 
+    bool isShowingMedia() const;
+    void dismissMedia();
+
 private:
     const core::DeviceConnectionConfig& config_;
     fs::FS& filesystem_;
     Esp32CydDisplaySurface& display_;
     Esp32MediaTransfer transfer_;
+    bool showingMedia_ = false;
 };
 
 }  // namespace platform
