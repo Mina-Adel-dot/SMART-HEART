@@ -113,6 +113,7 @@ NavigationItem NavigationState::activeNavigationItem() const {
         case Screen::Lighting:
             return NavigationItem::Lighting;
         case Screen::More:
+        case Screen::Gallery:
             return NavigationItem::More;
         case Screen::Home:
         default:
@@ -131,6 +132,12 @@ bool NavigationState::navigate(NavigationItem item) {
     }
 
     currentScreen_ = nextScreen;
+    return true;
+}
+
+bool NavigationState::openGallery() {
+    if (currentScreen_ == Screen::Gallery) return false;
+    currentScreen_ = Screen::Gallery;
     return true;
 }
 
