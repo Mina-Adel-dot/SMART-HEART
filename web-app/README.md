@@ -36,7 +36,7 @@ Do not describe Cloudflare Access as the active dashboard login path; Access is 
 ## Remaining limitations
 
 - The dashboard includes a logout control that revokes the owner session and clears the local UI state.
-- Dashboard photo upload, private ImageKit storage, queue state, and preview do not mean the photo reaches the physical screen. ESP32 command parsing, authenticated transfer integration, SD gallery browsing/rendering, and media ACKs remain incomplete.
+- Dashboard photo upload, private R2 storage, queue state, and preview do not mean the photo reaches the physical screen. ESP32 command parsing, authenticated transfer integration, SD gallery browsing/rendering, and media ACKs remain incomplete.
 - No privacy PIN enrollment UI or OTA management UI yet. Lighting and Device Health controls are present, but require live Cloud/device acceptance tests.
 - Privacy PIN enrollment and verifier are not implemented; the dashboard does not collect or store a PIN.
 - Device online status is based on live WebSocket count plus last-seen telemetry; it is not a full hardware health signal.
@@ -50,4 +50,4 @@ Run JavaScript syntax validation:
 node --check .\web-app\public\app.js
 ```
 
-Cloud Worker tests include a dashboard asset smoke test. Full end-to-end verification still requires configured Worker secrets, D1 migrations, private ImageKit credentials, owner bootstrap/password initialization, a provisioned physical device, and the completed secure firmware runtime.
+Cloud Worker tests include a dashboard asset smoke test. Full end-to-end verification still requires configured Worker secrets, D1 migrations, R2 bucket binding, owner bootstrap/password initialization, a provisioned physical device, and the completed secure firmware runtime.
