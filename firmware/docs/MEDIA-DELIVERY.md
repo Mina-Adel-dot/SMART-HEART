@@ -3,7 +3,7 @@
 ## Current implementation
 
 - The owner dashboard accepts a phone photo, normalizes it to JPEG, and uploads it through the authenticated Worker API.
-- Cloudflare R2 remains private. D1 stores media metadata and lifecycle state.
+- ImageKit stores each uploaded JPEG as a private file. D1 stores its ImageKit file path, integrity metadata, and lifecycle state.
 - Worker upload attempts to enqueue a command.media message into the device's Durable Object.
 - Durable Object persists commands, sends to connected device sockets, and replays pending commands after reconnect.
 - Device media.ack frames are validated and lifecycle transitions are persisted and broadcast to the dashboard.
@@ -11,7 +11,7 @@
 
 ## Firmware integration still pending
 
-The SD writer is deliberately not mounted or called from main.cpp yet. A separate transfer coordinator now validates the command identity and canonical relative path, reuses an already verified image on command replay, uses the provisioned root CA and bearer credential for HTTPS, disables redirects, requires HTTP 200 plus exact Content-Length and image/jpeg, streams in 2 KiB chunks into the SD writer, and renders the committed file through the JPEG display method. It does not start Wi-Fi and is not yet called by main.cpp. The production runtime must first complete:
+The Worker streams the private ImageKit asset only after device bearer authentication; the SD writer is deliberately not mounted or called from main.cpp yet. A separate transfer coordinator now validates the command identity and canonical relative path, reuses an already verified image on command replay, uses the provisioned root CA and bearer credential for HTTPS, disables redirects, requires HTTP 200 plus exact Content-Length and image/jpeg, streams in 2 KiB chunks into the SD writer, and renders the committed file through the JPEG display method. It does not start Wi-Fi and is not yet called by main.cpp. The production runtime must first complete:
 
 1. Protected credential provisioning and fail-closed network readiness.
 2. A bounded command.media parser in DeviceProtocolDispatcher.
