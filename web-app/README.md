@@ -1,6 +1,6 @@
 # SMART HEART Owner Dashboard
 
-**Status:** The owner dashboard source includes device management, messages, reactions, Time Capsules, Memory Timeline search/filters, remote configuration, Device Health, and private photo upload/gallery UI. Full production integration and physical device acceptance remain incomplete. See [current engineering status](../docs/implementation/CURRENT-STATUS-2026-12-22.md).
+**Status:** The owner dashboard source includes device management, messages, reactions, Time Capsules, Memory Timeline search/filters, remote configuration, Device Health, and private photo upload/gallery UI. Full production integration and physical device acceptance remain incomplete. See [current engineering status](../docs/implementation/CURRENT-STATUS-2026-12-29.md).
 
 ## Deployment model
 
