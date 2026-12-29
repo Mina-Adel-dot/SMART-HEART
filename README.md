@@ -17,7 +17,7 @@ A two-way connected desk companion combining a landscape touchscreen, ambient he
 | Device display/touch | Hardware pending | CYD adapters exist, but board pin map, panel, touch calibration, and physical behavior require validation. |
 | microSD | Partial hardware/source | The integrated SD slot was previously mounted and identified as SDHC on this board. Message archive runtime and photo gallery integration still require final storage and power-loss testing. |
 | Secure OTA | Not implemented | Signed image/manifest verification, authorization, rollback, and recovery remain required. |
-| Cloud deployment | Not deployed | D1 migrations, Worker secrets, private ImageKit configuration, owner bootstrap/session setup, and live tests require the owner's Cloudflare account. |
+| Cloud deployment | Not deployed | D1 migrations, Worker secrets, R2 bucket creation/binding, owner bootstrap/session setup, and live tests require the owner's Cloudflare account. |
 
 
 ## Latest CI evidence — 29 December 2026
