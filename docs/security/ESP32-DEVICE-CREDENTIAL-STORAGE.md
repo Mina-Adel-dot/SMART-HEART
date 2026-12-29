@@ -8,7 +8,7 @@
 `Esp32EncryptedNvsDeviceConnectionStore` implements `IProtectedDeviceConnectionStore` using two alternating, generation-numbered NVS records. Each record includes schema validation and CRC integrity checking. Writes are read back and verified before the store reports `ProtectedReady`.
 
 The adapter is deliberately fail-closed. Before opening the credential namespace it requires:
-- hardware Flash Encryption to already be enabled; and
+- hardware Flash Encryption to already be enabled in verified release mode; and
 - the initialized default NVS partition to report NVS encryption enabled through `nvs_flash_partition_is_encrypted("nvs", ...)`.
 
 It never initializes Flash Encryption, generates NVS keys, burns or changes eFuses, erases a partition, changes the partition table, or formats storage. If either encryption check fails, load/save return `IoFailure` and credentials are not written.
@@ -33,7 +33,7 @@ Espressif documents that NVS encryption uses XTS-AES and, in the Flash-Encryptio
 
 ## Security properties and limits
 
-- The adapter protects credentials at rest only when both hardware Flash Encryption and NVS encryption are already active.
+- The adapter protects credentials at rest only when both hardware Flash Encryption is active in verified release mode and NVS encryption is already active.
 - CRC32 is an integrity/error-detection check for the record format, not a cryptographic authenticator.
 - The adapter does not provide provisioning-channel confidentiality, owner authorization, Secure Boot verification, anti-rollback, or physical tamper resistance.
 - Do not mark `SecurityLifecycleStatus::Verified` merely because the adapter can read a credential record.
