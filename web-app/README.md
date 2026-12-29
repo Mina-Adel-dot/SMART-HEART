@@ -38,7 +38,7 @@ Do not describe Cloudflare Access as the active dashboard login path; Access is 
 - The dashboard includes a logout control that revokes the owner session and clears the local UI state.
 - Dashboard photo upload, private ImageKit storage, queue state, and preview do not mean the photo reaches the physical screen. ESP32 command parsing, authenticated transfer integration, SD gallery browsing/rendering, and media ACKs remain incomplete.
 - No privacy PIN enrollment UI or OTA management UI yet. Lighting and Device Health controls are present, but require live Cloud/device acceptance tests.
-- Privacy PIN enrollment remains local to the device; the dashboard does not collect or store the PIN.
+- Privacy PIN enrollment and verifier are not implemented; the dashboard does not collect or store a PIN.
 - Device online status is based on live WebSocket count plus last-seen telemetry; it is not a full hardware health signal.
 - Live browser acceptance against the configured Worker, D1 database, owner session flow, and private ImageKit credentials remains a release gate. Cloudflare Access is used for owner bootstrap identity verification, not normal dashboard sign-in.
 
