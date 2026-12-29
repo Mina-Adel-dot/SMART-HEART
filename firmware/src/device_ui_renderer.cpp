@@ -1,6 +1,7 @@
 #include "smart_heart/device_ui_renderer.hpp"
 
 #include <cstdio>
+#include <cstring>
 
 namespace smart_heart {
 namespace ui {
