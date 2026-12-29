@@ -18,7 +18,7 @@
 | Cloud Worker/API | Implemented source; CI-tested | D1 schema, owner/device authorization, messages, reactions, Time Capsules, configuration, DeviceRoom WebSockets, media queue and status handling exist. Live deployment acceptance against the current source is still required. |
 | Owner dashboard | Implemented source | Device management, owner messages, timeline/search, reactions, capsules, lighting settings, Device Health, and private photo upload/gallery UI exist. Browser acceptance against configured services is pending. |
 | Owner authentication | Implemented source | Worker-owned single-owner username/password login uses PBKDF2-SHA-256 (310,000 iterations by default), random 12-hour session tokens, SHA-256 token hashes in D1, and Secure/HttpOnly/SameSite=Strict cookies. Cloudflare Access identity is used by the bootstrap endpoint, not normal dashboard sign-in. |
-| Media object storage | Implemented with provider deviation | Current Worker uses ImageKit private files, short-lived signed retrieval URLs, and D1 metadata. ADR-001 originally selected R2, but no R2 binding is configured. Owner approval is required to accept ImageKit as the production provider or migrate to R2. |
+| Media object storage | R2 source integration added; account setup pending | New uploads use private R2 objects via `MEDIA_BUCKET`, with D1 metadata and checksum/device-scoped object metadata. Legacy ImageKit reads remain for backwards compatibility; no ImageKit uploads are created. The R2 bucket must be created and bound before deployment. |
 | Firmware message/quick-action core | Implemented source; native tests pass | Bounded protocol parsing, message persistence/ACK, and durable quick-action outbox exist. End-to-end operation is blocked by disabled network startup. |
 | Firmware configuration/lighting | Partial | Versioned configuration parsing/application and RGB output exist. PR #81 adds device-reported PWM telemetry in source. Live two-way operation is blocked by secure provisioning and physical acceptance. PWM command values are not optical feedback. |
 | Firmware media | Partial | Dispatcher validates `command.media` and supports a media-handler/ACK interface. Bounded HTTPS transfer, SHA-256 verification, and non-overwriting filesystem storage classes exist. A concrete runtime media handler is not wired into `main.cpp`; therefore device download/display/ACK is not end-to-end. |
@@ -27,20 +27,20 @@
 | Secure device provisioning/network | BLOCKED | No concrete protected credential-store implementation or approved persistent provisioning/reset/recovery path exists. Wi-Fi and WSS startup intentionally remain fail-closed. A codec or readiness interface alone is not secure provisioning. |
 | Privacy PIN/Secret Messages | Incomplete | Configuration flags/privacy preview are not a PIN verifier, encryption, or secure secret-message storage. |
 | Secure OTA | Not implemented | Signed image/manifest verification, authorization, rollback, anti-rollback policy, and recovery remain required. |
-| Cloud production acceptance | Owner/account action required | Current Worker source, D1 migrations, private ImageKit credentials, owner bootstrap/session initialization, domain/routing and live authorization need account-backed acceptance. |
+| Cloud production acceptance | Owner/account action required | Current Worker source, D1 migrations, R2 bucket creation/binding, owner bootstrap/session initialization, domain/routing and live authorization need account-backed acceptance. |
 
 ## Security and release constraints
 
 - Never commit credentials, private keys, device bearer tokens, or service-role keys.
 - Do not store long-lived device secrets in ordinary unencrypted Preferences/NVS.
 - Do not enable Flash Encryption, Secure Boot, eFuses, repartition flash, erase storage, or format the SD card as unattended work. These are irreversible/high-impact operations and require an explicit owner-approved board-specific recovery plan.
-- Keep private media private. Do not publish ImageKit object URLs or bypass signed/scoped retrieval.
+- Keep the R2 bucket private. Legacy ImageKit objects remain private and use short-lived signed reads.
 - Do not treat compile/CI success as evidence of hardware operation, secure provisioning, or public deployment.
 - Do not flash the device or deploy Cloudflare from this PR.
 
 ## Remaining release gates
 
-1. Decide and document the production media provider: approve ImageKit private files or approve an R2 migration, with current plan/cost/privacy checks.
+1. Create the `smart-heart-media` R2 bucket, verify the private binding, and decide whether any legacy ImageKit objects need a checksum-verified backfill.
 2. Select a secure device credential-storage and provisioning design compatible with the actual ESP32-D0WD-V3 board. Review the hardware/root-of-trust and recovery approach before implementing any irreversible fuse configuration.
 3. Implement the concrete protected store and authenticated provisioning/reset/recovery flow; add tests for interrupted writes, readback, rotation, revocation, and recovery.
 4. Only after the store is verified, integrate Wi-Fi/TLS WebSocket startup, reconnect/backoff, time synchronization, and durable state replay.
