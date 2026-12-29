@@ -19,6 +19,8 @@
 #include "smart_heart/esp32_cyd_display_surface.hpp"
 #include "smart_heart/esp32_cyd_rgb_indicator.hpp"
 #include "smart_heart/esp32_websocket_transport.hpp"
+#include "smart_heart/esp32_encrypted_nvs_device_connection_store.hpp"
+#include "smart_heart/esp32_device_media_command_handler.hpp"
 #include "smart_heart/esp32_sd_archive_storage.hpp"
 #include "smart_heart/littlefs_archive_storage.hpp"
 #include "smart_heart/archive_storage.hpp"
@@ -59,6 +61,9 @@ core::DeviceConfigurationManager configurationManager(configurationStorage);
 platform::Esp32PreferencesOutboxStorage outboxStorage;
 core::QuickActionQueue quickActionQueue(outboxStorage);
 platform::Esp32WebSocketTransport websocketTransport;
+platform::Esp32EncryptedNvsDeviceConnectionStore connectionStore;
+core::DeviceConnectionConfig runtimeConnectionConfig;
+std::unique_ptr<platform::Esp32DeviceMediaCommandHandler> mediaCommandHandler;
 core::QuickActionOutbox quickActionOutbox(quickActionQueue, websocketTransport);
 platform::Esp32QuickActionMetadataProvider metadataProvider;
 ui::QuickActionUiBridge quickActionUiBridge(quickActionOutbox);
@@ -139,16 +144,6 @@ std::string runtimeDeviceId;
 std::uint32_t lastLightingReportAtMs = 0;
 std::uint32_t lastRuntimeReportAtMs = 0;
 
-
-bool readProvisionedDeviceId(std::string& deviceId) {
-    Preferences preferences;
-    if (!preferences.begin("sh_identity", true)) return false;
-    const std::string candidate = preferences.getString("device_id", "").c_str();
-    preferences.end();
-    if (candidate.empty() || !core::isValidDeviceId(candidate)) return false;
-    deviceId = candidate;
-    return true;
-}
 
 ui::TextSpan textSpan(const char* value) {
     if (value == nullptr) return {};
@@ -580,13 +575,24 @@ void initialize() {
     initializeMessageArchive();
 
     websocketTransport.onEvent(handleWebSocketEvent);
-    if (readProvisionedDeviceId(runtimeDeviceId)) {
+    const core::ConnectionStorageStatus connectionStatus =
+        connectionStore.load(runtimeConnectionConfig);
+    if (connectionStatus == core::ConnectionStorageStatus::ProtectedReady &&
+        runtimeConnectionConfig.isValid()) {
+        runtimeDeviceId = runtimeConnectionConfig.deviceId;
+        if (archiveStorage.usingSdCard()) {
+            mediaCommandHandler.reset(new platform::Esp32DeviceMediaCommandHandler(
+                runtimeConnectionConfig, SD, displaySurface));
+            Serial.println("Media command handler: protected credentials + mounted SD available");
+        } else {
+            Serial.println("Media command handler: deferred; verified SD filesystem is unavailable");
+        }
         protocolDispatcher.reset(new core::DeviceProtocolDispatcher(
-            runtimeDeviceId, incomingMessageHandler,
-            quickActionOutbox, &configurationManager));
-        Serial.println("Cloud protocol dispatcher: inbound messages/config and strict ACK handling ready");
+            runtimeDeviceId, incomingMessageHandler, quickActionOutbox,
+            &configurationManager, mediaCommandHandler.get()));
+        Serial.println("Cloud protocol dispatcher: protected device identity loaded; network remains fail-closed");
     } else {
-        Serial.println("Cloud protocol dispatcher: waiting for provisioned device identity");
+        Serial.println("Cloud protocol dispatcher: protected encrypted NVS credentials unavailable");
     }
 
     const core::DeviceConfigurationState configurationState =
