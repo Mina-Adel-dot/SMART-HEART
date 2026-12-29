@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <Preferences.h>
+#include <WiFi.h>
 #include <esp_sntp.h>
 
 #include <cstdio>
@@ -144,6 +145,9 @@ std::unique_ptr<core::DeviceProtocolDispatcher> protocolDispatcher;
 std::string runtimeDeviceId;
 std::uint32_t lastLightingReportAtMs = 0;
 std::uint32_t lastRuntimeReportAtMs = 0;
+bool protectedNetworkConfigured = false;
+bool websocketStarted = false;
+std::uint32_t lastWebSocketStartAttemptAtMs = 0;
 
 
 ui::TextSpan textSpan(const char* value) {
@@ -530,6 +534,48 @@ void reportLightingPreview(std::uint32_t nowMs) {
     }
 }
 
+void startProtectedNetwork() {
+    if (runtimeConnectionConfig.wifiSsid.empty() ||
+        runtimeConnectionConfig.wifiPassword.empty()) {
+        Serial.println("Wi-Fi: protected credentials incomplete; startup refused");
+        return;
+    }
+
+    // Prevent Arduino Wi-Fi helpers from copying credentials into ordinary,
+    // unencrypted Preferences/NVS storage.
+    WiFi.persistent(false);
+    WiFi.mode(WIFI_STA);
+    WiFi.setAutoReconnect(true);
+    WiFi.begin(runtimeConnectionConfig.wifiSsid.c_str(),
+               runtimeConnectionConfig.wifiPassword.c_str());
+    configTime(0, 0, "pool.ntp.org", "time.cloudflare.com");
+    protectedNetworkConfigured = true;
+    Serial.println("Wi-Fi: station startup requested from protected credentials");
+}
+
+void serviceProtectedNetwork(std::uint32_t nowMs) {
+    if (!protectedNetworkConfigured || WiFi.status() != WL_CONNECTED ||
+        esp_sntp_get_sync_status() != SNTP_SYNC_STATUS_COMPLETED) {
+        return;
+    }
+
+    constexpr std::uint32_t kWebSocketStartRetryMs = 10000;
+    if (websocketStarted ||
+        nowMs - lastWebSocketStartAttemptAtMs < kWebSocketStartRetryMs) {
+        return;
+    }
+    lastWebSocketStartAttemptAtMs = nowMs;
+
+    // The transport uses the provisioned root CA and bearer token only.
+    // Its own reconnect/heartbeat loop handles subsequent link interruptions.
+    websocketStarted = websocketTransport.begin(runtimeConnectionConfig);
+    if (websocketStarted) {
+        Serial.println("Cloud transport: verified-CA WebSocket startup enabled");
+    } else {
+        Serial.println("Cloud transport: configuration rejected; retry remains gated");
+    }
+}
+
 void serviceQuickActionRuntime(std::uint32_t nowMs) {
     // The UI session emits typed actions. Trusted metadata is generated only
     // after NVS identity provisioning and SNTP synchronization are available.
@@ -601,7 +647,8 @@ void initialize() {
         protocolDispatcher.reset(new core::DeviceProtocolDispatcher(
             runtimeDeviceId, incomingMessageHandler, quickActionOutbox,
             &configurationManager, mediaCommandHandler.get()));
-        Serial.println("Cloud protocol dispatcher: protected device identity loaded; network remains fail-closed");
+        Serial.println("Cloud protocol dispatcher: protected device identity loaded");
+        startProtectedNetwork();
     } else {
         Serial.println("Cloud protocol dispatcher: protected encrypted NVS credentials unavailable");
     }
@@ -638,13 +685,16 @@ void initialize() {
     }
 
     Serial.println("Quick-action runtime: UI -> trusted metadata -> durable outbox orchestrated");
-    Serial.println("Network session remains fail-closed until secure Wi-Fi/device credentials and CA provisioning are implemented");
+    Serial.println(protectedNetworkConfigured
+        ? "Network session: protected Wi-Fi startup enabled; TLS waits for trusted time"
+        : "Network session remains fail-closed: protected Wi-Fi/device credentials unavailable");
     Serial.println("CYD display/touch adapter initialization attempted; physical panel and touch behavior remain unverified");
     Serial.println("RGB output drives only the onboard active-low indicator; external LED array remains separate");
 }
 
 void update() {
     const std::uint32_t nowMs = millis();
+    serviceProtectedNetwork(nowMs);
     serviceQuickActionRuntime(nowMs);
     synchronizeLightingPolicy(nowMs);
     lightingController.update(nowMs);
