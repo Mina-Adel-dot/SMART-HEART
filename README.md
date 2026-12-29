@@ -2,7 +2,7 @@
 
 A two-way connected desk companion combining a landscape touchscreen, ambient heart lighting, remote messages, private photo memories, and a synchronized personal archive.
 
-## Current engineering status — 22 December 2026
+## Current engineering status — 29 December 2026
 
 **Release decision: NOT PRODUCTION-READY.** Source code exists for substantial Cloud Worker, owner dashboard, protocol, and ESP32 subsystems, but the connected runtime is not yet end-to-end operational. No production Cloud deployment or final firmware upload is claimed.
 
@@ -10,14 +10,25 @@ A two-way connected desk companion combining a landscape touchscreen, ambient he
 |---|---|---|
 | Cloud Worker | Implemented source | Owner/device authorization, messages, reactions, Time Capsules, versioned configuration, Device Room WebSockets, private R2 photo upload, durable media command queue, and media ACK state handling. Remote D1/R2/Access setup and live authorization tests remain. |
 | Owner dashboard | Implemented source | Device management, message composer/history, reactions, Time Capsules, Memory Timeline search/filters, lighting/configuration, Device Health, private photo upload/gallery/preview. Browser acceptance against the deployed Worker remains. |
-| Media delivery to screen | **NOT END-TO-END** | Firmware media transfer and SD storage classes exist, but the dispatcher does not handle `command.media`; there is no device-side media ACK path or connected gallery UI integration. |
+| Media delivery to screen | **NOT END-TO-END** | Firmware validates `command.media` and exposes a media-handler/ACK contract; bounded HTTPS download, SHA-256 verification, and non-overwriting filesystem storage classes exist. The concrete runtime handler is not wired into `main.cpp`, so no verified device download/display/ACK path or connected gallery UI exists yet. |
 | Firmware protocol/core | Implemented source | Message persistence/ACK handling, durable quick-action outbox, configuration parsing/application, touch/display models and hardware adapters exist. |
 | Firmware networking | **BLOCKED** | Wi-Fi and WSS startup remain disabled. There is no concrete protected credential store or approved persistent provisioning path for Wi-Fi credentials, device token, endpoint, and CA trust. |
-| Lighting synchronization | Partial source | Firmware can apply persisted device configuration and drive the onboard RGB indicator. Bidirectional live synchronization requires the connected network runtime and physical acceptance tests. |
+| Lighting synchronization | **PARTIAL — telemetry source added in PR #81** | Firmware reports the RGB PWM command values to the Worker when an authenticated WebSocket is connected and trusted UTC is available; the Worker validates/persists the report and the dashboard displays it. CI passed for the PR head. This is not optical feedback, does not enable network startup, and is not end-to-end until secure provisioning and physical acceptance pass. |
 | Device display/touch | Hardware pending | CYD adapters exist, but board pin map, panel, touch calibration, and physical behavior require validation. |
 | microSD | Partial hardware/source | The integrated SD slot was previously mounted and identified as SDHC on this board. Message archive runtime and photo gallery integration still require final storage and power-loss testing. |
 | Secure OTA | Not implemented | Signed image/manifest verification, authorization, rollback, and recovery remain required. |
 | Cloud deployment | Not deployed | D1 ID/migrations, private R2 bucket, Access AUD/domain, Worker secrets, owner bootstrap, and live tests require the owner's Cloudflare account. |
+
+
+## Latest CI evidence — 29 December 2026
+
+The lighting telemetry feature branch `feature/lighting-status-telemetry-20261226` has four successful GitHub Actions workflows on commit `2ff2a029fdbe5eb6e7a1aeab2902898e67db0f3e`:
+- Firmware Core Validation — passed.
+- Firmware Native Core Tests — passed.
+- ESP32 PlatformIO Build — passed (compile only; no flash).
+- Cloud Worker Validation — passed.
+
+The change is proposed in [PR #81](https://github.com/Mina-Adel-dot/SMART-HEART/pull/81), which remains open and unmerged. CI success does not remove the secure-provisioning, cloud-account setup, or hardware acceptance gates.
 
 ## Current board baseline
 
@@ -28,7 +39,7 @@ The uploaded Revision 1.0 project spec describes an earlier ESP32 DevKit V1 / ST
 ## Product capabilities and implementation boundaries
 
 - Owner-authored messages and fixed device quick actions: cloud/dashboard/core source exists; end-to-end delivery requires secure provisioning and a live device session.
-- Remote lighting settings: dashboard and firmware configuration handling exist; live two-way state synchronization is not verified.
+- Remote lighting settings: dashboard and firmware configuration handling exist. PR #81 adds a cloud/dashboard path for device-reported PWM output, but live two-way synchronization remains blocked by secure provisioning and physical acceptance.
 - Photo memories: private upload, owner preview, device-only download endpoint, durable command queue, and ACK-state infrastructure exist cloud-side. Physical screen delivery, SD gallery browsing, and ACK emission are not yet integrated.
 - Local message archive: SD hardware was tested, but the current runtime archive wrapper still uses a fallback strategy and needs sustained hardware/power-loss validation.
 - Privacy PIN/Secret Messages and secure OTA: incomplete. A PIN preview preference is not encryption.
