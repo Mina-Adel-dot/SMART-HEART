@@ -76,6 +76,29 @@ int main() {
     assert(session.updateTouch(true, morePoint, calibration, 450));
     assert(session.navigation().currentScreen() == ui::Screen::More);
 
+    // The More screen opens the local gallery and touch zones browse its images.
+    assert(!session.updateTouch(false, morePoint, calibration, 460));
+    assert(!session.updateTouch(false, morePoint, calibration, 490));
+    const ui::RawTouchPoint galleryOpen{500, 500};
+    assert(!session.updateTouch(true, galleryOpen, calibration, 500));
+    assert(session.updateTouch(true, galleryOpen, calibration, 530));
+    assert(session.navigation().currentScreen() == ui::Screen::Gallery);
+    assert(session.takeGalleryOpenRequest());
+    assert(!session.takeGalleryOpenRequest());
+    assert(!session.updateTouch(false, galleryOpen, calibration, 540));
+    assert(!session.updateTouch(false, galleryOpen, calibration, 570));
+    const ui::RawTouchPoint galleryNext{850, 500};
+    assert(!session.updateTouch(true, galleryNext, calibration, 580));
+    assert(session.updateTouch(true, galleryNext, calibration, 610));
+    assert(session.takeGalleryDelta() == 1);
+    assert(session.takeGalleryDelta() == 0);
+    assert(!session.updateTouch(false, galleryNext, calibration, 620));
+    assert(!session.updateTouch(false, galleryNext, calibration, 650));
+    const ui::RawTouchPoint galleryPrevious{300, 500};
+    assert(!session.updateTouch(true, galleryPrevious, calibration, 660));
+    assert(session.updateTouch(true, galleryPrevious, calibration, 690));
+    assert(session.takeGalleryDelta() == -1);
+
     // Invalid calibration samples cannot activate a stale coordinate.
     const ui::TouchCalibration invalid{
         100, 100, 200, 1000, ui::DisplayRotation::Deg0
