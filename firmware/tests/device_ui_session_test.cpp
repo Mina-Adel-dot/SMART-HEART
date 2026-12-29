@@ -103,8 +103,8 @@ int main() {
     const ui::TouchCalibration invalid{
         100, 100, 200, 1000, ui::DisplayRotation::Deg0
     };
-    assert(!session.updateTouch(true, inboxPoint, invalid, 460));
-    assert(session.navigation().currentScreen() == ui::Screen::More);
+    assert(!session.updateTouch(true, inboxPoint, invalid, 700));
+    assert(session.navigation().currentScreen() == ui::Screen::Gallery);
 
     core::MessageArchive archive;
     core::LightingConfig lighting;
