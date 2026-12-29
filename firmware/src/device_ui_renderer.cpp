@@ -1,5 +1,7 @@
 #include "smart_heart/device_ui_renderer.hpp"
 
+#include <cstdio>
+
 namespace smart_heart {
 namespace ui {
 namespace {
@@ -29,6 +31,7 @@ TextSpan DeviceUiRenderer::screenTitle(Screen screen) {
         case Screen::QuickActions: return literal("QUICK ACTIONS", 13);
         case Screen::Lighting: return literal("LIGHTING STUDIO", 15);
         case Screen::More: return literal("DEVICE", 6);
+        case Screen::Gallery: return literal("PHOTO GALLERY", 13);
         case Screen::Home:
         default: return literal("SMART HEART", 11);
     }
@@ -144,15 +147,43 @@ void DeviceUiRenderer::drawContent(Screen screen, const UiSnapshot& snapshot,
             break;
         }
         case Screen::More:
+            drawLabel(display, 18, 48, "DEVICE HEALTH", 13, color::kAccent);
+            drawLabel(display, 18, 72, "Connection", 10, color::kMuted);
+            display.drawText(126, 72,
+                snapshot.isConnected ? literal("ONLINE", 6) : literal("OFFLINE", 7),
+                snapshot.isConnected ? color::kSuccess : color::kWarning, 1);
+            display.fillRect({14, 104, 292, 66}, color::kSurface);
+            drawLabel(display, 24, 116, "PHOTO GALLERY", 13, color::kAccent);
+            drawLabel(display, 24, 140, "Browse photos saved on microSD", 30, color::kText);
+            break;
+        case Screen::Gallery: {
+            drawLabel(display, 18, 48, "SAVED ON MICROSD", 16, color::kAccent);
+            if (snapshot.galleryCount == 0) {
+                drawLabel(display, 18, 88, "No photos saved yet.", 20, color::kMuted);
+                drawLabel(display, 18, 118, "New photos arrive from the web app.", 35);
+            } else {
+                char position[20] = {};
+                const unsigned int current = snapshot.galleryIndex < snapshot.galleryCount
+                    ? static_cast<unsigned int>(snapshot.galleryIndex + 1) : 1U;
+                std::snprintf(position, sizeof(position), "%u / %u", current,
+                    static_cast<unsigned int>(snapshot.galleryCount));
+                drawLabel(display, 18, 82, "PHOTO", 5, color::kMuted);
+                display.drawText(18, 108, literal(position,
+                    static_cast<std::uint16_t>(std::strlen(position))), color::kText, 2);
+                display.fillRect({14, 138, 136, 38}, color::kSurface);
+                display.fillRect({170, 138, 136, 38}, color::kSurface);
+                drawLabel(display, 34, 152, "PREVIOUS", 8, color::kText);
+                drawLabel(display, 204, 152, "NEXT", 4, color::kText);
+                drawLabel(display, 18, 181, "Touch an opened photo to return here.", 37, color::kMuted);
+            }
+            break;
+        }
         default:
             drawLabel(display, 18, 54, "DEVICE HEALTH", 13, color::kAccent);
             drawLabel(display, 18, 88, "Connection", 10, color::kMuted);
             display.drawText(126, 88,
                 snapshot.isConnected ? literal("ONLINE", 6) : literal("OFFLINE", 7),
                 snapshot.isConnected ? color::kSuccess : color::kWarning, 1);
-            drawLabel(display, 18, 120, "Privacy", 7, color::kMuted);
-            drawLabel(display, 126, 120, "Privacy settings", 16, color::kText);
-            drawLabel(display, 18, 152, "Settings managed remotely", 25, color::kMuted);
             break;
     }
 }
