@@ -109,18 +109,20 @@ beforeAll(async () => {
   const imageKitFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = input instanceof Request ? input.url : String(input);
     if (url === "https://upload.imagekit.io/api/v1/files/upload") {
-      const body = init?.body;
-      if (!(body instanceof FormData)) return Response.json({ error: "multipart_required" }, { status: 400 });
+      const body = init?.body as FormData | undefined;
+      if (!body || typeof body.get !== "function") {
+        return Response.json({ error: "multipart_required" }, { status: 400 });
+      }
       const folder = String(body.get("folder") ?? "");
       const fileName = String(body.get("fileName") ?? "");
-      const file = body.get("file");
-      const size = file instanceof Blob ? file.size : 0;
+      const file = body.get("file") as { size?: number } | null;
+      const size = typeof file?.size === "number" ? file.size : 0;
       return Response.json({
         fileId: "smart-heart-test-file",
         filePath: folder + "/" + fileName,
         fileType: "image",
         size,
-        isPrivateFile: body.get("isPrivateFile") === "true",
+        isPrivateFile: String(body.get("isPrivateFile")) === "true",
       });
     }
     if (url.startsWith("https://ik.imagekit.io/test/")) {
