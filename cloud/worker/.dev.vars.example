@@ -3,3 +3,4 @@
 ACCESS_TEAM_DOMAIN=your-team.cloudflareaccess.com
 ACCESS_AUD=dashboard-root-aud,owner-api-aud,owner-websocket-aud
 OWNER_BOOTSTRAP_SECRET=replace-with-a-long-random-one-time-bootstrap-secret
+IMAGEKIT_PRIVATE_KEY=replace-with-imagekit-private-api-key
