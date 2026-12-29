@@ -2,6 +2,7 @@
 
 #include <Preferences.h>
 #include <esp_flash_encrypt.h>
+#include <esp_partition.h>
 #include <nvs_flash.h>
 
 #include <cstddef>
@@ -180,10 +181,17 @@ bool sameConfig(
 bool Esp32EncryptedNvsDeviceConnectionStore::protectedNvsReady() const {
     // NVS encryption alone is insufficient if its key partition is not itself
     // protected by hardware Flash Encryption. Never enable either feature here.
+#if defined(CONFIG_NVS_ENCRYPTION) && CONFIG_NVS_ENCRYPTION
     if (!esp_flash_encryption_enabled() ||
         !esp_flash_encryption_cfg_verify_release_mode()) return false;
-    bool encrypted = false;
-    return nvs_flash_partition_is_encrypted("nvs", &encrypted) == ESP_OK && encrypted;
+    return esp_partition_find_first(
+        ESP_PARTITION_TYPE_DATA,
+        ESP_PARTITION_SUBTYPE_DATA_NVS_KEYS,
+        nullptr) != nullptr;
+#else
+    // The ordinary esp32dev environment intentionally has NVS encryption off.
+    return false;
+#endif
 }
 
 core::ConnectionStorageStatus Esp32EncryptedNvsDeviceConnectionStore::load(
