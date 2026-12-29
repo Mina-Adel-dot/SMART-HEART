@@ -74,6 +74,9 @@ int main() {
 
     assert(navigation.navigate(NavigationItem::More));
     assert(navigation.activeNavigationItem() == NavigationItem::More);
+    assert(navigation.openGallery());
+    assert(navigation.currentScreen() == Screen::Gallery);
+    assert(navigation.activeNavigationItem() == NavigationItem::More);
     assert(navigation.goHome());
     assert(navigation.currentScreen() == Screen::Home);
     assert(navigation.activeNavigationItem() == NavigationItem::None);
