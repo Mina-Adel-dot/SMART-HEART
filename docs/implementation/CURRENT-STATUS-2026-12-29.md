@@ -41,7 +41,7 @@
 ## Remaining release gates
 
 1. Create the `smart-heart-media` R2 bucket, verify the private binding, and decide whether any legacy ImageKit objects need a checksum-verified backfill.
-2. Select a secure device credential-storage and provisioning design compatible with the actual ESP32-D0WD-V3 board. Review the hardware/root-of-trust and recovery approach before implementing any irreversible fuse configuration.
+2. Complete the separate secure PlatformIO environment and partition-table plan for the ESP32-D0WD-V3 board, then review the hardware/root-of-trust and recovery approach before any irreversible fuse configuration. The encrypted-NVS adapter is present but cannot report ready on the current unencrypted default layout.
 3. Implement the concrete protected store and authenticated provisioning/reset/recovery flow; add tests for interrupted writes, readback, rotation, revocation, and recovery.
 4. Only after the store is verified, integrate Wi-Fi/TLS WebSocket startup, reconnect/backoff, time synchronization, and durable state replay.
 5. Wire the concrete firmware media handler to the existing bounded HTTPS/SHA-256/SD storage code; add media ACK/replay/idempotency and gallery browsing/rendering tests.
