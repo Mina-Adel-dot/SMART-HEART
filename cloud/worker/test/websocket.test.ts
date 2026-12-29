@@ -72,6 +72,91 @@ describe("SMART HEART WebSocket delivery", () => {
     }
   }, 10000);
 
+  it("persists authenticated device lighting telemetry and broadcasts it to the owner", async () => {
+    await seedOwner();
+    const deviceId = `lighting-live-${crypto.randomUUID()}`;
+    const device = await connectSocket(deviceId, "device");
+    const web = await connectSocket(deviceId, "web");
+    try {
+      const reportedAt = new Date().toISOString();
+      const webUpdatePromise = new Promise<MessageEvent>((resolve) => {
+        const listener = (event: MessageEvent) => {
+          const frame = JSON.parse(event.data as string) as { type: string };
+          if (frame.type === "lighting.status.updated") {
+            web.socket.removeEventListener("message", listener);
+            resolve(event);
+          }
+        };
+        web.socket.addEventListener("message", listener);
+      });
+      const deviceAckPromise = new Promise<MessageEvent>((resolve) => {
+        const listener = (event: MessageEvent) => {
+          const frame = JSON.parse(event.data as string) as { type: string };
+          if (frame.type === "lighting.status.accepted") {
+            device.socket.removeEventListener("message", listener);
+            resolve(event);
+          }
+        };
+        device.socket.addEventListener("message", listener);
+      });
+      device.socket.send(JSON.stringify({
+        type: "lighting.status",
+        payload: {
+          schemaVersion: 1,
+          deviceId,
+          reportedAt,
+          output: { red: 220, green: 12, blue: 48 },
+          effect: "breathing",
+          brightnessPercent: 70,
+        },
+      }));
+
+      const update = JSON.parse((await webUpdatePromise).data as string) as {
+        type: string;
+        payload: {
+          deviceId: string;
+          reportedAt: string;
+          output: { red: number; green: number; blue: number };
+          effect: string;
+          brightnessPercent: number;
+        };
+      };
+      expect(update.type).toBe("lighting.status.updated");
+      expect(update.payload).toMatchObject({
+        deviceId,
+        reportedAt,
+        output: { red: 220, green: 12, blue: 48 },
+        effect: "breathing",
+        brightnessPercent: 70,
+      });
+      const ack = JSON.parse((await deviceAckPromise).data as string) as { type: string };
+      expect(ack.type).toBe("lighting.status.accepted");
+
+      const healthResponse = await exports.default.fetch(
+        `http://localhost/api/v1/devices/${deviceId}/health`,
+        { headers: await ownerHeaders() },
+      );
+      const health = await healthResponse.json() as {
+        lightingStatus: {
+          reportedAt: string;
+          output: { red: number; green: number; blue: number };
+          effect: string;
+          brightnessPercent: number;
+        } | null;
+      };
+      expect(healthResponse.status).toBe(200);
+      expect(health.lightingStatus).toMatchObject({
+        reportedAt,
+        output: { red: 220, green: 12, blue: 48 },
+        effect: "breathing",
+        brightnessPercent: 70,
+      });
+    } finally {
+      closeSocket(device.socket);
+      closeSocket(web.socket);
+    }
+  }, 10000);
+
   it("delivers a message and processes device acknowledgment", async () => {
     await seedOwner();
     const deviceId = `live-${crypto.randomUUID()}`;

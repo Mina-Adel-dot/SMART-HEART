@@ -1,4 +1,5 @@
 import { exports } from "cloudflare:workers";
+import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { ownerHeaders, seedDevice, seedOwner } from "./test-helpers";
 
@@ -30,6 +31,17 @@ describe("private image media API", () => {
       deviceId, state: "queued", mimeType: "image/jpeg", sizeBytes: jpegFixture().length,
     });
     expect(created.deliveryQueued).toBe(true);
+    const storedObject = await env.MEDIA_BUCKET.get(
+      "devices/" + deviceId + "/media/" + created.media.mediaId + ".jpg",
+    );
+    expect(storedObject).not.toBeNull();
+    expect(storedObject?.size).toBe(jpegFixture().length);
+    expect(storedObject?.httpMetadata?.contentType).toBe("image/jpeg");
+    expect(storedObject?.customMetadata).toMatchObject({
+      mediaId: created.media.mediaId,
+      deviceId,
+      sha256: created.media.sha256,
+    });
     const list = await exports.default.fetch(
       "http://localhost/api/v1/devices/" + deviceId + "/media",
       { headers: await ownerHeaders() },

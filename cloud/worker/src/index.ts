@@ -21,8 +21,9 @@ export { DeviceRoom };
 
 interface Env extends AuthEnv {
   DEVICE_ROOMS: DurableObjectNamespace;
-  IMAGEKIT_PRIVATE_KEY: string;
-  IMAGEKIT_URL_ENDPOINT: string;
+  MEDIA_BUCKET: R2Bucket;
+  IMAGEKIT_PRIVATE_KEY?: string;
+  IMAGEKIT_URL_ENDPOINT?: string;
   ASSETS: Fetcher;
 }
 
@@ -338,6 +339,12 @@ export default {
         const liveState = await internalResponse.json() as {
           deviceSocketCount: number;
           ownerSocketCount: number;
+          lightingStatus: {
+            reportedAt: string;
+            output: { red: number; green: number; blue: number };
+            effect: string;
+            brightnessPercent: number;
+          } | null;
         };
         const device = await env.DB.prepare(
           "SELECT last_seen_at AS lastSeenAt FROM devices WHERE id = ? AND owner_id = 1 AND revoked_at IS NULL LIMIT 1",
@@ -349,6 +356,7 @@ export default {
           activeDeviceSockets: liveState.deviceSocketCount,
           activeOwnerSockets: liveState.ownerSocketCount,
           lastSeenAt: device?.lastSeenAt ?? null,
+          lightingStatus: liveState.lightingStatus,
         });
       }
 

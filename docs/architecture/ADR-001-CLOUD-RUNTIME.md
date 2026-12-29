@@ -28,6 +28,13 @@ Use the following Cloudflare services for the MVP:
 
 The application will use HTTPS for durable command creation and retrieval. WebSockets provide low-latency notification and acknowledgement; they are not the only source of truth. A command is persisted before delivery is attempted.
 
+
+## Implementation status note — 29 December 2026
+
+Implementation now follows this ADR for new uploads: the Worker writes private objects to the `MEDIA_BUCKET` R2 binding and stores object keys plus metadata in D1. Existing ImageKit object keys remain readable through the legacy signed-read path so an existing archive is not broken during migration. No public bucket is configured. Before deployment, create the `smart-heart-media` bucket and bind it to the Worker; existing ImageKit objects may be migrated separately after verifying their metadata and checksums.
+
+The dashboard currently uses the Worker-owned owner username/password session flow for normal sign-in. Cloudflare Access identity verification is used by the owner bootstrap endpoint; it is not the active dashboard login flow.
+
 ## Logical request flow
 
 1. An authenticated web client submits a message to the Worker over HTTPS.
