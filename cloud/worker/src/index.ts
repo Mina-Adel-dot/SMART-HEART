@@ -75,6 +75,79 @@ async function disconnectDeviceSockets(env: Env, deviceId: string): Promise<bool
   }
 }
 
+async function handleDeviceClaimRedemption(request: Request, env: Env): Promise<Response> {
+  const now = Math.floor(Date.now() / 1000);
+  const ipHash = await sha256Hex(request.headers.get("CF-Connecting-IP") || "unknown");
+  const attempts = await env.DB.prepare(
+    "SELECT window_started_at AS windowStartedAt, attempts FROM device_claim_attempts WHERE ip_hash = ? LIMIT 1",
+  ).bind(ipHash).first<{ windowStartedAt: number; attempts: number }>();
+
+  if (attempts && now - attempts.windowStartedAt < 900 && attempts.attempts >= 10) {
+    return json({ error: "too_many_claim_attempts" }, 429);
+  }
+
+  if (!attempts || now - attempts.windowStartedAt >= 900) {
+    await env.DB.prepare(
+      "INSERT INTO device_claim_attempts (ip_hash, window_started_at, attempts) VALUES (?, ?, 1) ON CONFLICT(ip_hash) DO UPDATE SET window_started_at = excluded.window_started_at, attempts = 1",
+    ).bind(ipHash, now).run();
+  } else {
+    await env.DB.prepare(
+      "UPDATE device_claim_attempts SET attempts = attempts + 1 WHERE ip_hash = ?",
+    ).bind(ipHash).run();
+  }
+
+  const contentLength = Number(request.headers.get("Content-Length") ?? 0);
+  if (Number.isFinite(contentLength) && contentLength > 1024) {
+    return json({ error: "claim_payload_too_large" }, 413);
+  }
+  let rawBody: string;
+  try { rawBody = await request.text(); } catch { return json({ error: "invalid_json" }, 400); }
+  if (new TextEncoder().encode(rawBody).byteLength > 1024) {
+    return json({ error: "claim_payload_too_large" }, 413);
+  }
+
+  let body: unknown;
+  try { body = JSON.parse(rawBody); } catch { return json({ error: "invalid_json" }, 400); }
+  if (!body || typeof body !== "object" || Array.isArray(body) ||
+      Object.keys(body).length !== 1 ||
+      typeof (body as Record<string, unknown>).setupCode !== "string") {
+    return json({ error: "invalid_claim_payload" }, 400);
+  }
+
+  const normalizedCode = (body as { setupCode: string }).setupCode
+    .trim().replace(/-/g, "").toUpperCase();
+  if (!/^[A-F0-9]{20}$/.test(normalizedCode)) {
+    return json({ error: "invalid_or_expired_setup_code" }, 400);
+  }
+
+  const codeHash = await sha256Hex(normalizedCode);
+  const claim = await env.DB.prepare(
+    "UPDATE device_setup_claims SET redeemed_at = ? WHERE code_hash = ? AND redeemed_at IS NULL AND expires_at > ? RETURNING device_id AS deviceId, owner_id AS ownerId, display_name AS displayName",
+  ).bind(new Date().toISOString(), codeHash, now).first<{
+    deviceId: string;
+    ownerId: number;
+    displayName: string;
+  }>();
+  if (!claim) return json({ error: "invalid_or_expired_setup_code" }, 400);
+
+  const credential = randomToken();
+  const credentialHash = await sha256Hex(credential);
+  try {
+    await env.DB.prepare(
+      "INSERT INTO devices (id, owner_id, display_name, credential_hash, created_at) VALUES (?, ?, ?, ?, ?)",
+    ).bind(claim.deviceId, claim.ownerId, claim.displayName, credentialHash, new Date().toISOString()).run();
+  } catch {
+    // The one-time code remains consumed. The owner can issue a fresh code;
+    // never return a credential unless its hash was committed successfully.
+    return json({ error: "claim_finalization_failed" }, 503);
+  }
+
+  return json({
+    device: { id: claim.deviceId, displayName: claim.displayName },
+    credential,
+    credentialNotice: "Store this credential securely; it is shown only once.",
+  }, 201);
+}
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -259,6 +332,10 @@ export default {
       return json({ owner: { email }, status: "initialized" }, 201);
     }
 
+    if (url.pathname === "/api/v1/device-claims/redeem" && request.method === "POST") {
+      return handleDeviceClaimRedemption(request, env);
+    }
+
     if (url.pathname.startsWith("/api/v1/")) {
       if (request.method !== "GET" && !sameOrigin(request)) {
         return json({ error: "cross_origin_request_denied" }, 403);
@@ -268,6 +345,43 @@ export default {
 
       if (url.pathname === "/api/v1/auth/me" && request.method === "GET") {
         return json({ owner: { email: ownerEmail } });
+      }
+
+      if (url.pathname === "/api/v1/device-claims" && request.method === "POST") {
+        const contentLength = Number(request.headers.get("Content-Length") ?? 0);
+        if (Number.isFinite(contentLength) && contentLength > 1024) return json({ error: "claim_payload_too_large" }, 413);
+        let rawBody: string;
+        try { rawBody = await request.text(); } catch { return json({ error: "invalid_json" }, 400); }
+        if (new TextEncoder().encode(rawBody).byteLength > 1024) return json({ error: "claim_payload_too_large" }, 413);
+        let body: unknown;
+        try { body = JSON.parse(rawBody); } catch { return json({ error: "invalid_json" }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).length !== 1 ||
+            typeof (body as Record<string, unknown>).displayName !== "string") {
+          return json({ error: "invalid_device_claim_payload" }, 400);
+        }
+        const displayName = (body as { displayName: string }).displayName.trim();
+        if (!displayName || displayName.length > 80) return json({ error: "invalid_device_name" }, 400);
+        const now = Math.floor(Date.now() / 1000);
+        const activeClaims = await env.DB.prepare(
+          "SELECT COUNT(*) AS count FROM device_setup_claims WHERE owner_id = 1 AND redeemed_at IS NULL AND expires_at > ?",
+        ).bind(now).first<{ count: number }>();
+        if ((activeClaims?.count ?? 0) >= 5) return json({ error: "too_many_active_device_claims" }, 429);
+        const rawCode = Array.from(crypto.getRandomValues(new Uint8Array(10)), (byte) => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
+        const setupCode = rawCode.match(/.{4}/g)?.join("-") ?? rawCode;
+        const codeHash = await sha256Hex(rawCode);
+        const deviceId = crypto.randomUUID().replace(/-/g, "");
+        const createdAt = new Date().toISOString();
+        const expiresAt = now + 900;
+        await env.DB.prepare(
+          "INSERT INTO device_setup_claims (code_hash, device_id, owner_id, display_name, created_at, expires_at) VALUES (?, ?, 1, ?, ?, ?)",
+        ).bind(codeHash, deviceId, displayName, createdAt, expiresAt).run();
+        return json({
+          setupCode,
+          displayName,
+          expiresAt: new Date(expiresAt * 1000).toISOString(),
+          expiresInSeconds: 900,
+          notice: "This setup code is shown once. Share it with the person setting up this device.",
+        }, 201);
       }
 
       if (url.pathname === "/api/v1/devices" && request.method === "GET") {
