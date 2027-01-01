@@ -78,22 +78,11 @@ async function disconnectDeviceSockets(env: Env, deviceId: string): Promise<bool
 async function handleDeviceClaimRedemption(request: Request, env: Env): Promise<Response> {
   const now = Math.floor(Date.now() / 1000);
   const ipHash = await sha256Hex(request.headers.get("CF-Connecting-IP") || "unknown");
-  const attempts = await env.DB.prepare(
-    "SELECT window_started_at AS windowStartedAt, attempts FROM device_claim_attempts WHERE ip_hash = ? LIMIT 1",
-  ).bind(ipHash).first<{ windowStartedAt: number; attempts: number }>();
-
-  if (attempts && now - attempts.windowStartedAt < 900 && attempts.attempts >= 10) {
+  const attemptState = await env.DB.prepare(
+    "INSERT INTO device_claim_attempts (ip_hash, window_started_at, attempts) VALUES (?, ?, 1) ON CONFLICT(ip_hash) DO UPDATE SET window_started_at = CASE WHEN device_claim_attempts.window_started_at <= ? THEN excluded.window_started_at ELSE device_claim_attempts.window_started_at END, attempts = CASE WHEN device_claim_attempts.window_started_at <= ? THEN 1 ELSE device_claim_attempts.attempts + 1 END RETURNING attempts",
+  ).bind(ipHash, now, now - 900, now - 900).first<{ attempts: number }>();
+  if (!attemptState || attemptState.attempts > 10) {
     return json({ error: "too_many_claim_attempts" }, 429);
-  }
-
-  if (!attempts || now - attempts.windowStartedAt >= 900) {
-    await env.DB.prepare(
-      "INSERT INTO device_claim_attempts (ip_hash, window_started_at, attempts) VALUES (?, ?, 1) ON CONFLICT(ip_hash) DO UPDATE SET window_started_at = excluded.window_started_at, attempts = 1",
-    ).bind(ipHash, now).run();
-  } else {
-    await env.DB.prepare(
-      "UPDATE device_claim_attempts SET attempts = attempts + 1 WHERE ip_hash = ?",
-    ).bind(ipHash).run();
   }
 
   const contentLength = Number(request.headers.get("Content-Length") ?? 0);
