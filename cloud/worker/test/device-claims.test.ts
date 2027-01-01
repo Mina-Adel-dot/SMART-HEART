@@ -81,6 +81,25 @@ describe("owner-approved device claim flow", () => {
     expect(poll.status).toBe(410);
     expect(await poll.json()).toEqual({ status: "rejected" });
   });
+  it("does not disclose request state to an incorrect poll token", async () => {
+    const claim = await createClaim();
+    const response = await requestClaim(claim.setupCode);
+    const pending = await response.json() as { requestId: string; pollToken: string };
+    const poll = await worker.fetch(new Request("http://localhost/api/v1/device-claims/poll", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ requestId: pending.requestId, pollToken: "0".repeat(64) }),
+    }), env as never);
+    expect(poll.status).toBe(404);
+    expect(await poll.json()).toEqual({ error: "claim_request_not_found" });
+  });
+  it("allows only one active request for a setup claim", async () => {
+    const claim = await createClaim();
+    const first = await requestClaim(claim.setupCode);
+    expect(first.status).toBe(201);
+    const second = await requestClaim(claim.setupCode);
+    expect(second.status).toBe(409);
+    expect(await second.json()).toEqual({ error: "claim_request_already_pending" });
+  });
   it("disables the legacy bearer-only redemption endpoint", async () => {
     const response = await worker.fetch(new Request("http://localhost/api/v1/device-claims/redeem", {
       method: "POST", headers: { "Content-Type": "application/json" },
