@@ -62,10 +62,10 @@ jobs:
       run:
         working-directory: cloud/worker
     steps:
-      - name: Checkout main
+      - name: Checkout the exact validated commit
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.sha }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
