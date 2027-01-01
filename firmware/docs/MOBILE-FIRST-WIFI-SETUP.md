@@ -1,6 +1,6 @@
 # Mobile-First Wi-Fi Setup — Proposed Product and Security Design
 
-**Status:** Design proposal only. No firmware or cloud runtime behavior is changed by this document.
+**Status:** The owner claim-code API/dashboard is merged in `main` but not production-deployed. A firmware SoftAP/captive-portal shell is implemented behind the unprovisioned-device path; it deliberately does not collect Wi-Fi credentials or redeem setup codes until the protected provisioning backend and security lifecycle are ready.
 
 ## 1. Product intent
 
@@ -58,9 +58,9 @@ Do not claim that HTTP by itself is encrypted. Do not assume browser WebCrypto i
 
 Wi-Fi credentials alone are not enough for SMART HEART to connect to its cloud account. The firmware also requires a device ID, a 256-bit device token, the canonical Worker host/port, and the pinned root CA. These values must not be typed manually by the recipient.
 
-The current owner dashboard's Add Device API creates a device and returns its long-lived credential once. That is not a suitable recipient-facing claim flow: the recipient must never be asked to copy a 64-character bearer token. The authenticated owner dashboard issues a separate, short-lived, one-time setup code. The proposed format is 20 uppercase hexadecimal characters (80 bits of entropy), displayed in five groups of four and valid for 15 minutes. The owner shares that code privately with the recipient; the device redeems it directly with the Worker after joining the home Wi-Fi. The Worker stores only the SHA-256 hash, caps active owner claims, and atomically consumes a code on redemption. Redemption attempts are rate-limited by hashed source IP.
+The current owner dashboard's Add Device flow now issues a separate, short-lived, one-time setup code rather than showing the long-lived device bearer token. The code contains 20 uppercase hexadecimal characters (80 bits of entropy), is displayed in five groups of four, and expires after 15 minutes. The owner shares it privately with the recipient; the device is intended to redeem it directly with the Worker after joining home Wi-Fi. The Worker stores only the SHA-256 hash, caps active owner claims, atomically consumes a code on redemption, and rate-limits attempts by hashed source IP. This API/dashboard change is merged in PR #96, but production deployment and the D1 migration remain gated and have not been performed.
 
-The setup code is a bootstrap claim, not a replacement for the device's long-lived credential. The long-lived 256-bit token is generated during redemption, returned only to the device over its verified TLS connection, and stored as a hash in D1. The Cloud API/dashboard implementation is being introduced in PR #96; it is not available in production until that PR is merged and the D1 migration is applied. Firmware-side TLS redemption and protected persistence remain separate implementation work.
+The setup code is a bootstrap claim, not a replacement for the device's long-lived credential. The long-lived 256-bit token is generated during redemption, returned only to the device over its verified TLS connection, and stored as a hash in D1. Firmware-side TLS redemption and protected persistence remain separate implementation work.
 
 ## 6. Protected persistence and fail-closed behavior
 
@@ -89,7 +89,7 @@ A successful local Wi-Fi test is not permission to persist credentials. The fina
 ## 8. Implementation phases
 
 1. **Cloud claim-code design:** Add an owner-authorized one-time setup-code lifecycle without exposing the long-lived device token to the recipient. Define expiry, hashing, rate limits, redemption, revocation, and recovery.
-2. **Portal UX prototype:** SoftAP lifecycle, one-client policy, DNS captive redirect, static mobile page, Wi-Fi scan list, claim-code entry, and progress/error states. Use fake/test-only credentials; no persistence.
+2. **Portal UX prototype:** A firmware shell now starts a temporary WPA2 SoftAP when protected credentials are unavailable, limits it to one station, uses a fresh 80-bit random passphrase per boot, and redirects captive-portal probes to a local bilingual status page. The current page intentionally has no Wi-Fi password or claim-code form because protected persistence is not ready. Wi-Fi scan, form submission, claim-code entry, and progress/error states remain pending.
 3. **Threat-model review:** Decide whether WPA2 bootstrap is sufficient or whether browser-to-device AEAD is mandatory. Document the decision and tests.
 4. **Protocol and parser tests:** Fuzz portal request parsing, enforce limits, test session expiry, retries, disconnects, malformed input, and secret zeroization.
 5. **Protected-store integration:** Only after the approved channel verifier and actual board security lifecycle are implemented and reviewed. No irreversible eFuse or partition action is included in this proposal.
@@ -98,4 +98,4 @@ A successful local Wi-Fi test is not permission to persist credentials. The fina
 
 ## 9. Explicit safety boundaries
 
-This document does not implement the portal, enable Flash Encryption or Secure Boot, burn eFuses, change partitions, write real credentials, flash hardware, modify the Cloudflare Worker, deploy production services, or alter SD/archive contents. Each such action remains a separate reviewed step with an explicit recovery plan and owner approval where required.
+This implementation does not enable Flash Encryption or Secure Boot, burn eFuses, change partitions, accept or persist real credentials, redeem a setup code from firmware, flash hardware, deploy production services, or alter SD/archive contents. Each such action remains a separate reviewed step with an explicit recovery plan and owner approval where required.
