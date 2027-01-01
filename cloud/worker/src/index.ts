@@ -1,4 +1,5 @@
 import { DeviceRoom } from "./device-room";
+import { handleClaimPoll, handleClaimRequest, handleOwnerClaimRequests, legacyClaimRedemptionDisabled } from "./device-claims";
 import { getDeviceMediaContent, handleOwnerMediaRequest } from "./media";
 import {
   DEFAULT_DEVICE_CONFIGURATION,
@@ -322,7 +323,13 @@ export default {
     }
 
     if (url.pathname === "/api/v1/device-claims/redeem" && request.method === "POST") {
-      return handleDeviceClaimRedemption(request, env);
+      return legacyClaimRedemptionDisabled();
+    }
+    if (url.pathname === "/api/v1/device-claims/request" && request.method === "POST") {
+      return handleClaimRequest(request, env);
+    }
+    if (url.pathname === "/api/v1/device-claims/poll" && request.method === "POST") {
+      return handleClaimPoll(request, env);
     }
 
     if (url.pathname.startsWith("/api/v1/")) {
@@ -331,6 +338,10 @@ export default {
       }
       const ownerEmail = await requireOwner(request, env);
       if (ownerEmail instanceof Response) return ownerEmail;
+
+      if (url.pathname === "/api/v1/device-claims/requests" || /^\/api\/v1\/device-claims\/requests\/[0-9a-f-]{36}\/(?:approve|reject)$/i.test(url.pathname)) {
+        return handleOwnerClaimRequests(request, env, ownerEmail);
+      }
 
       if (url.pathname === "/api/v1/auth/me" && request.method === "GET") {
         return json({ owner: { email: ownerEmail } });
