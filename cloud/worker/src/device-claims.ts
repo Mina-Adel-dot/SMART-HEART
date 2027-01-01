@@ -93,15 +93,27 @@ export async function handleOwnerClaimRequests(request: Request, env: ClaimEnv, 
   const match = url.pathname.match(/^\/api\/v1\/device-claims\/requests\/([0-9a-f-]{36})\/(approve|reject)$/i);
   if (!match || request.method !== "POST") return reply({ error: "not_found" }, 404);
   const [, requestId, action] = match;
+  let comparisonPhrase: string | null = null;
+  if (action === "approve") {
+    const body = await parseSmallJson(request);
+    if (!body || Object.keys(body).length !== 1 ||
+        typeof body.comparisonPhrase !== "string" ||
+        body.comparisonPhrase.length < 3 || body.comparisonPhrase.length > 40) {
+      return reply({ error: "comparison_phrase_required" }, 400);
+    }
+    comparisonPhrase = body.comparisonPhrase;
+  }
   const now = Math.floor(Date.now() / 1000);
   const status = action === "approve" ? "approved" : "rejected";
   const updated = await env.DB.prepare(
     `UPDATE device_claim_requests
      SET status = ?, approved_at = CASE WHEN ? = 'approved' THEN ? ELSE approved_at END
      WHERE request_id = ? AND status = 'pending' AND expires_at > ?
+       AND (? IS NULL OR comparison_phrase = ?)
        AND code_hash IN (SELECT code_hash FROM device_setup_claims WHERE owner_id = ? AND redeemed_at IS NULL AND expires_at > ?)
      RETURNING request_id`,
-  ).bind(status, status, new Date().toISOString(), requestId, now, owner.id, now)
+  ).bind(status, status, new Date().toISOString(), requestId, now,
+    comparisonPhrase, comparisonPhrase, owner.id, now)
     .first<{ request_id: string }>();
   if (!updated) return reply({ error: "claim_request_not_actionable" }, 409);
   return reply({ requestId, status });

@@ -263,9 +263,11 @@ function renderClaimRequests(){
     const approve=document.createElement("button");
     approve.type="button";approve.className="button primary";approve.textContent="Approve";
     approve.addEventListener("click",async()=>{
-      if(!confirm("Have you independently confirmed the comparison phrase with the intended recipient? Only approve if it matches exactly."))return;
+      const confirmedPhrase=prompt("Ask the recipient to read their comparison phrase. Type the exact phrase shown above to approve:");
+      if(confirmedPhrase===null)return;
+      if(confirmedPhrase!==request.comparisonPhrase){notify("Phrase does not match. The request was not approved.");return}
       approve.disabled=true;
-      try{await api("/api/v1/device-claims/requests/"+encodeURIComponent(request.requestId)+"/approve",{method:"POST"});notify("Device request approved. The device can now finish pairing.",true);await loadClaimRequests()}
+      try{await api("/api/v1/device-claims/requests/"+encodeURIComponent(request.requestId)+"/approve",{method:"POST",body:JSON.stringify({comparisonPhrase:confirmedPhrase})});notify("Device request approved. The device can now finish pairing.",true);await loadClaimRequests()}
       catch(error){notify("Approval failed: "+error.message);approve.disabled=false}
     });
     const reject=document.createElement("button");

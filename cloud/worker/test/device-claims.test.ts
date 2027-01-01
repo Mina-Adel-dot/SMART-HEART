@@ -39,15 +39,25 @@ describe("owner-approved device claim flow", () => {
   it("requires owner approval and returns the credential only once", async () => {
     const claim = await createClaim();
     const response = await requestClaim(claim.setupCode);
-    const pending = await response.json() as { requestId: string; pollToken: string };
+    const pending = await response.json() as { requestId: string; pollToken: string; comparisonPhrase: string };
     const list = await worker.fetch(new Request("http://localhost/api/v1/device-claims/requests", {
       headers: await ownerHeaders(),
     }), env as never);
     expect(list.status).toBe(200);
     const listBody = await list.json() as { requests: Array<{ requestId: string }> };
     expect(listBody.requests.some((row) => row.requestId === pending.requestId)).toBe(true);
-    const approved = await worker.fetch(new Request(`http://localhost/api/v1/device-claims/requests/${pending.requestId}/approve`, {
+    const missingPhrase = await worker.fetch(new Request(`http://localhost/api/v1/device-claims/requests/${pending.requestId}/approve`, {
       method: "POST", headers: await ownerHeaders(),
+    }), env as never);
+    expect(missingPhrase.status).toBe(400);
+    const wrongPhrase = await worker.fetch(new Request(`http://localhost/api/v1/device-claims/requests/${pending.requestId}/approve`, {
+      method: "POST", headers: { ...(await ownerHeaders()), "Content-Type": "application/json" },
+      body: JSON.stringify({ comparisonPhrase: "not-the-phrase" }),
+    }), env as never);
+    expect(wrongPhrase.status).toBe(409);
+    const approved = await worker.fetch(new Request(`http://localhost/api/v1/device-claims/requests/${pending.requestId}/approve`, {
+      method: "POST", headers: { ...(await ownerHeaders()), "Content-Type": "application/json" },
+      body: JSON.stringify({ comparisonPhrase: pending.comparisonPhrase }),
     }), env as never);
     expect(approved.status).toBe(200);
     const poll = () => worker.fetch(new Request("http://localhost/api/v1/device-claims/poll", {

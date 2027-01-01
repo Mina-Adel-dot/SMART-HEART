@@ -27,6 +27,7 @@ Status: **not implemented end-to-end**. This document is a release gate, not a c
    - Do not treat unauthenticated SNTP as trusted time. Establish a secure time bootstrap or use a certificate-validation approach that does not rely on attacker-set wall-clock time.
    - Bound response sizes, reject malformed JSON, enforce request and poll timeouts, and clear the setup code and poll token when the flow ends.
    - Display the comparison phrase and wait for owner approval. Never create a local device identity before the Worker returns the one-time credential.
+   - The owner approval request must include the exact comparison phrase in its JSON body. The Worker must reject missing or mismatched phrases before changing request state.
 
 3. **Protected credential storage**
    - Define and review the exact ESP32 module/flash lifecycle, NVS encryption key provisioning, key-partition protection, release-mode policy, and recovery procedure.
