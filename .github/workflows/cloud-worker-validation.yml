@@ -8,6 +8,7 @@ on:
       - "simulator/mock-device/**"
       - "web-app/**"
       - ".github/workflows/cloud-worker-validation.yml"
+      - ".github/workflows/deploy-cloud-worker.yml"
   pull_request:
     paths:
       - "docs/implementation/RELEASE-CANDIDATE-CHECKPOINT-2026-12-22.md"

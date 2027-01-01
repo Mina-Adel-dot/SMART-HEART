@@ -1,0 +1,112 @@
+name: Deploy Cloud Worker
+
+on:
+  pull_request:
+    paths:
+      - "cloud/worker/**"
+      - "web-app/**"
+      - ".github/workflows/deploy-cloud-worker.yml"
+  workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: "Deploy the current main branch to the production Worker"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smart-heart-api-production
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate Worker before deployment
+    if: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloud/worker
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: cloud/worker/package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run Worker tests
+        run: npm test
+
+      - name: Validate deployment bundle without publishing
+        run: npx wrangler deploy --dry-run
+
+  deploy:
+    name: Deploy production Worker and static assets
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_production == true && github.ref == 'refs/heads/main' }}
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: production
+    defaults:
+      run:
+        working-directory: cloud/worker
+    steps:
+      - name: Checkout the exact validated commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: cloud/worker/package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Confirm deployment credentials are present
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "Missing GitHub Actions secret: CLOUDFLARE_API_TOKEN"; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "Missing GitHub Actions secret: CLOUDFLARE_ACCOUNT_ID"; exit 1; }
+
+      - name: Deploy Worker and dashboard assets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npm run deploy
+
+      - name: Verify public health endpoint
+        working-directory: .
+        env:
+          WORKER_URL: https://smart-heart-api.smartheart.workers.dev
+        run: |
+          response="$(curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-connrefused "$WORKER_URL/health")"
+          printf '%s' "$response" | node -e '
+            let raw = "";
+            process.stdin.on("data", chunk => raw += chunk);
+            process.stdin.on("end", () => {
+              const value = JSON.parse(raw);
+              if (value.service !== "smart-heart-cloud" || value.status !== "ok") {
+                console.error("Unexpected health response");
+                process.exit(1);
+              }
+              console.log("Worker health check passed");
+            });
+          '
