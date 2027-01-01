@@ -3,7 +3,6 @@
 #include <WiFi.h>
 #include <esp_sntp.h>
 
-#include <cstdio>
 #include <cstdlib>
 #include <ctime>
 #include <cstring>
@@ -158,6 +157,28 @@ ui::TextSpan textSpan(const char* value) {
     return {value, static_cast<std::uint16_t>(std::strlen(value))};
 }
 
+void writeTwoDigits(char* output, unsigned int value) {
+    output[0] = static_cast<char>('0' + (value / 10U) % 10U);
+    output[1] = static_cast<char>('0' + value % 10U);
+}
+
+void writeFourDigits(char* output, unsigned int value) {
+    output[0] = static_cast<char>('0' + (value / 1000U) % 10U);
+    output[1] = static_cast<char>('0' + (value / 100U) % 10U);
+    output[2] = static_cast<char>('0' + (value / 10U) % 10U);
+    output[3] = static_cast<char>('0' + value % 10U);
+}
+
+void appendUnsignedDecimal(std::string& output, unsigned int value) {
+    char digits[10];
+    std::size_t count = 0;
+    do {
+        digits[count++] = static_cast<char>('0' + value % 10U);
+        value /= 10U;
+    } while (value != 0U && count < sizeof(digits));
+    while (count > 0) output.push_back(digits[--count]);
+}
+
 bool localMinuteOfDay(std::uint16_t& minuteOfDay) {
     if (esp_sntp_get_sync_status() != SNTP_SYNC_STATUS_COMPLETED) return false;
     const std::time_t now = std::time(nullptr);
@@ -285,9 +306,9 @@ void renderTouchCalibrationScreen(bool touchAvailable) {
         return;
     }
 
-    char progress[24] = {};
-    std::snprintf(progress, sizeof(progress), "Tap target %u of 4",
-        static_cast<unsigned int>(touchCalibrationWizard.completedPoints() + 1));
+    char progress[] = "Tap target 1 of 4";
+    const unsigned int completed = touchCalibrationWizard.completedPoints();
+    progress[11] = static_cast<char>('1' + (completed > 3U ? 3U : completed));
     displaySurface.drawText(14, 88, textSpan(progress), ui::color::kMuted, 1);
 
     const ui::Point target = touchCalibrationWizard.target();
@@ -413,9 +434,11 @@ void serviceTouchAndDisplay(std::uint32_t nowMs) {
         if (esp_sntp_get_sync_status() == SNTP_SYNC_STATUS_COMPLETED) {
             const std::time_t now = std::time(nullptr);
             std::tm local = {};
-            if (now >= 1767225600 && localtime_r(&now, &local) != nullptr) {
-                std::snprintf(clock, sizeof(clock), "%02d:%02d",
-                    local.tm_hour, local.tm_min);
+            if (now >= 1767225600 && localtime_r(&now, &local) != nullptr &&
+                local.tm_hour >= 0 && local.tm_hour <= 23 &&
+                local.tm_min >= 0 && local.tm_min <= 59) {
+                writeTwoDigits(clock, static_cast<unsigned int>(local.tm_hour));
+                writeTwoDigits(clock + 3, static_cast<unsigned int>(local.tm_min));
             }
         }
         std::uint16_t galleryCount = 0;
@@ -443,12 +466,18 @@ bool trustedUtcTimestamp(std::string& output) {
 
     std::tm utc = {};
     if (gmtime_r(&now, &utc) == nullptr) return false;
-    char value[21] = {};
-    const int written = std::snprintf(
-        value, sizeof(value), "%04d-%02d-%02dT%02d:%02d:%02dZ",
-        utc.tm_year + 1900, utc.tm_mon + 1, utc.tm_mday,
-        utc.tm_hour, utc.tm_min, utc.tm_sec);
-    if (written != 20) return false;
+    const int year = utc.tm_year + 1900;
+    if (year < 0 || year > 9999 || utc.tm_mon < 0 || utc.tm_mon > 11 ||
+        utc.tm_mday < 1 || utc.tm_mday > 31 || utc.tm_hour < 0 ||
+        utc.tm_hour > 23 || utc.tm_min < 0 || utc.tm_min > 59 ||
+        utc.tm_sec < 0 || utc.tm_sec > 60) return false;
+    char value[] = "0000-00-00T00:00:00Z";
+    writeFourDigits(value, static_cast<unsigned int>(year));
+    writeTwoDigits(value + 5, static_cast<unsigned int>(utc.tm_mon + 1));
+    writeTwoDigits(value + 8, static_cast<unsigned int>(utc.tm_mday));
+    writeTwoDigits(value + 11, static_cast<unsigned int>(utc.tm_hour));
+    writeTwoDigits(value + 14, static_cast<unsigned int>(utc.tm_min));
+    writeTwoDigits(value + 17, static_cast<unsigned int>(utc.tm_sec));
     output.assign(value, 20);
     return true;
 }
@@ -561,22 +590,26 @@ void reportLightingPreview(std::uint32_t nowMs) {
     if (std::strftime(reportedAt, sizeof(reportedAt), "%Y-%m-%dT%H:%M:%SZ", &utc) == 0) return;
 
     const core::LightingConfig& config = lightingController.config();
-    char frame[512] = {};
-    const int length = std::snprintf(
-        frame, sizeof(frame),
-        "{\"type\":\"lighting.status\",\"payload\":{"
-        "\"schemaVersion\":1,\"deviceId\":\"%s\",\"reportedAt\":\"%s\","
-        "\"output\":{\"red\":%u,\"green\":%u,\"blue\":%u},"
-        "\"effect\":\"%s\",\"brightnessPercent\":%u}}",
-        runtimeDeviceId.c_str(), reportedAt,
-        static_cast<unsigned int>(color.red),
-        static_cast<unsigned int>(color.green),
-        static_cast<unsigned int>(color.blue),
-        lightingEffectName(config.effect),
-        static_cast<unsigned int>(config.brightnessPercent));
-    if (length <= 0 || static_cast<std::size_t>(length) >= sizeof(frame)) return;
+    std::string frame;
+    frame.reserve(256);
+    frame = "{\"type\":\"lighting.status\",\"payload\":{\"schemaVersion\":1,\"deviceId\":\"";
+    frame += runtimeDeviceId;
+    frame += "\",\"reportedAt\":\"";
+    frame += reportedAt;
+    frame += "\",\"output\":{\"red\":";
+    appendUnsignedDecimal(frame, color.red);
+    frame += ",\"green\":";
+    appendUnsignedDecimal(frame, color.green);
+    frame += ",\"blue\":";
+    appendUnsignedDecimal(frame, color.blue);
+    frame += "},\"effect\":\"";
+    frame += lightingEffectName(config.effect);
+    frame += "\",\"brightnessPercent\":";
+    appendUnsignedDecimal(frame, config.brightnessPercent);
+    frame += "}}";
+    if (frame.size() >= 512) return;
 
-    if (quickActionOutbox.sendFrame(std::string(frame, static_cast<std::size_t>(length)))) {
+    if (quickActionOutbox.sendFrame(frame)) {
         Serial.println("Lighting telemetry: status frame sent");
     }
 }
