@@ -21,8 +21,15 @@ bool sameConnectionConfig(
 ConnectionProvisioningResult provisionDeviceConnection(
     const DeviceConnectionConfig& candidate,
     SecurityLifecycleStatus lifecycleStatus,
+    ProvisioningChannelSecurityStatus channelSecurityStatus,
     IProtectedDeviceConnectionStore& store) {
-    // Check lifecycle first: no writes should occur on an unverified device.
+    // Reject an untrusted transport before any validation or storage activity.
+    if (channelSecurityStatus !=
+        ProvisioningChannelSecurityStatus::AuthenticatedAndConfidential) {
+        return ConnectionProvisioningResult::ProvisioningChannelNotSecure;
+    }
+
+    // Check lifecycle before writes: no writes on an unverified device.
     if (lifecycleStatus != SecurityLifecycleStatus::Verified) {
         return ConnectionProvisioningResult::SecurityLifecycleNotVerified;
     }
