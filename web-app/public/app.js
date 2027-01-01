@@ -1,4 +1,4 @@
-const state={owner:null,devices:[],selected:null,messages:[],media:[],messageQuery:"",messageFilter:"all",capsules:[],socket:null,socketRetryTimer:null,socketRetryDelayMs:1000,socketGeneration:0,bootGeneration:0,refreshTimer:null,configuration:null,configVersion:0,health:null};
+const state={owner:null,devices:[],claimRequests:[],selected:null,messages:[],media:[],messageQuery:"",messageFilter:"all",capsules:[],socket:null,socketRetryTimer:null,socketRetryDelayMs:1000,socketGeneration:0,bootGeneration:0,refreshTimer:null,configuration:null,configVersion:0,health:null};
 const $=id=>document.getElementById(id);
 const api=async(path,options={})=>{const headers=new Headers(options.headers||{});if(!(options.body instanceof FormData)&&!headers.has("Content-Type"))headers.set("Content-Type","application/json");const response=await fetch(path,{...options,credentials:"same-origin",headers});if(!response.ok){let detail="Request failed";try{detail=(await response.json()).error||detail}catch{}const error=new Error(detail);error.status=response.status;throw error}return response.status===204?null:response.json()};
 const notify=(message,success=false)=>{const el=$("notice");el.textContent=message;el.hidden=false;el.className=success?"notice success":"notice";};
@@ -237,12 +237,62 @@ function connectSocket(){
     try{socket.close()}catch{}
   });
 }
+function renderClaimRequests(){
+  const root=$("claim-requests");
+  root.replaceChildren();
+  if(!state.claimRequests.length){
+    const empty=document.createElement("p");
+    empty.className="muted small";
+    empty.textContent="No device setup requests are waiting for approval.";
+    root.append(empty);
+    return;
+  }
+  for(const request of state.claimRequests){
+    const card=document.createElement("article");
+    card.className="claim-request-card";
+    const title=document.createElement("strong");
+    title.textContent=request.displayName||"SMART HEART device";
+    const phrase=document.createElement("code");
+    phrase.className="claim-phrase";
+    phrase.textContent=request.comparisonPhrase;
+    const detail=document.createElement("p");
+    detail.className="muted small";
+    detail.textContent="Ask the recipient to confirm this exact phrase through a separate private channel. Expires "+time(new Date(request.expiresAt*1000).toISOString())+".";
+    const actions=document.createElement("div");
+    actions.className="claim-actions";
+    const approve=document.createElement("button");
+    approve.type="button";approve.className="button primary";approve.textContent="Approve";
+    approve.addEventListener("click",async()=>{
+      if(!confirm("Have you independently confirmed the comparison phrase with the intended recipient? Only approve if it matches exactly."))return;
+      approve.disabled=true;
+      try{await api("/api/v1/device-claims/requests/"+encodeURIComponent(request.requestId)+"/approve",{method:"POST"});notify("Device request approved. The device can now finish pairing.",true);await loadClaimRequests()}
+      catch(error){notify("Approval failed: "+error.message);approve.disabled=false}
+    });
+    const reject=document.createElement("button");
+    reject.type="button";reject.className="button ghost";reject.textContent="Reject";
+    reject.addEventListener("click",async()=>{
+      if(!confirm("Reject this device setup request?"))return;
+      reject.disabled=true;
+      try{await api("/api/v1/device-claims/requests/"+encodeURIComponent(request.requestId)+"/reject",{method:"POST"});notify("Device setup request rejected.",true);await loadClaimRequests()}
+      catch(error){notify("Could not reject request: "+error.message);reject.disabled=false}
+    });
+    actions.append(approve,reject);
+    card.append(title,phrase,detail,actions);
+    root.append(card);
+  }
+}
+async function loadClaimRequests(){
+  if(!state.owner)return;
+  try{const result=await api("/api/v1/device-claims/requests");state.claimRequests=result.requests||[];renderClaimRequests()}
+  catch(error){if(error.status===401){state.owner=null;return}notify("Could not refresh setup requests: "+error.message)}
+}
 async function selectDevice(id){state.selected=id;state.health=null;renderDevices();renderDetails();await loadMessages();await loadMedia();await loadHealth();await loadConfiguration();await loadCapsules();connectSocket();}
 async function loadDevices(generation=state.bootGeneration){const data=await api("/api/v1/devices");if(generation!==state.bootGeneration)return;state.devices=data.devices||[];if(state.selected&&!state.devices.some(d=>d.id===state.selected))state.selected=null;if(!state.selected&&state.devices.length)state.selected=state.devices[0].id;renderDevices();renderDetails();if(state.selected){await loadMessages();await loadMedia();await loadHealth();await loadConfiguration();await loadCapsules();connectSocket()}else{renderMessages();state.media=[];renderMedia();state.capsules=[];renderCapsules();$("create-capsule").disabled=true;state.configuration=null;state.configVersion=0;$("save-config").disabled=true;$("config-status").textContent="Choose a device to load its settings."}}
-async function boot(){const generation=++state.bootGeneration;try{const me=await api("/api/v1/auth/me");if(generation!==state.bootGeneration)return;state.owner=me.owner;$("owner-email").textContent=me.owner.email;$("signed-out").hidden=true;$("dashboard").hidden=false;$("connection").textContent="Signed in";$("connection").className="status-pill online";await loadDevices(generation);}catch(error){if(generation!==state.bootGeneration)return;if(error.status===401||error.status===403){$("dashboard").hidden=true;$("signed-out").hidden=false;$("connection").textContent="Sign-in required";$("connection").className="status-pill offline"}else{notify("Could not reach SMART HEART Cloud. Check your connection and retry.");$("signed-out").hidden=false;$("dashboard").hidden=true}}}
+async function boot(){const generation=++state.bootGeneration;try{const me=await api("/api/v1/auth/me");if(generation!==state.bootGeneration)return;state.owner=me.owner;$("owner-email").textContent=me.owner.email;$("signed-out").hidden=true;$("dashboard").hidden=false;$("connection").textContent="Signed in";$("connection").className="status-pill online";await loadDevices(generation);await loadClaimRequests();}catch(error){if(generation!==state.bootGeneration)return;if(error.status===401||error.status===403){$("dashboard").hidden=true;$("signed-out").hidden=false;$("connection").textContent="Sign-in required";$("connection").className="status-pill offline"}else{notify("Could not reach SMART HEART Cloud. Check your connection and retry.");$("signed-out").hidden=false;$("dashboard").hidden=true}}}
 $("message-search").addEventListener("input",event=>{state.messageQuery=event.target.value;renderMessages()});
 $("message-filter").addEventListener("change",event=>{state.messageFilter=event.target.value;renderMessages()});
 $("refresh").addEventListener("click",()=>boot());
+$("refresh-claims").addEventListener("click",()=>loadClaimRequests());
 $("login-form").addEventListener("submit",async event=>{
   event.preventDefault();
   const username=$("login-username").value.trim();
@@ -302,7 +352,7 @@ $("logout").addEventListener("click",async()=>{
   await boot();
 });
 $("add-device").addEventListener("click",()=>$("device-dialog").showModal());
-$("device-form").addEventListener("submit",async event=>{event.preventDefault();const submit=$("device-form").querySelector("button[type=submit]");submit.disabled=true;try{const result=await api("/api/v1/device-claims",{method:"POST",body:JSON.stringify({displayName:$("device-name").value.trim()})});$("device-dialog").close();$("setup-code-value").textContent=result.setupCode;$("setup-code-expiry").textContent="Expires at "+time(result.expiresAt)+" · valid for 15 minutes";$("setup-code-dialog").showModal();notify("Setup code created. Send it to the person setting up the device.",true)}catch(error){notify("Could not create setup code: "+error.message)}finally{submit.disabled=false}});
+$("device-form").addEventListener("submit",async event=>{event.preventDefault();const submit=$("device-form").querySelector("button[type=submit]");submit.disabled=true;try{const result=await api("/api/v1/device-claims",{method:"POST",body:JSON.stringify({displayName:$("device-name").value.trim()})});$("device-dialog").close();$("setup-code-value").textContent=result.setupCode;$("setup-code-expiry").textContent="Expires at "+time(result.expiresAt)+" · valid for 15 minutes";$("setup-code-dialog").showModal();notify("Setup code created. The device will wait for your approval after the phrase check.",true)}catch(error){notify("Could not create setup code: "+error.message)}finally{submit.disabled=false}});
 $("copy-setup-code").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("setup-code-value").textContent);$("copy-setup-code").textContent="Copied"}catch{notify("Clipboard access was blocked. Select and copy the setup code manually.")}});
 $("composer").addEventListener("submit",async event=>{event.preventDefault();if(!state.selected)return;const content=$("message-input").value.trim();if(!content)return;$("send").disabled=true;try{await api("/api/v1/devices/"+encodeURIComponent(state.selected)+"/messages",{method:"POST",headers:{"Idempotency-Key":crypto.randomUUID()},body:JSON.stringify({sender:"Web App",content})});$("message-input").value="";await loadMessages();notify("Message saved and queued for delivery.",true)}catch(error){notify("Message was not sent: "+error.message)}finally{$("send").disabled=false}});
 $("photo-file").addEventListener("change",()=>{const file=$("photo-file").files?.[0];$("upload-photo").disabled=!file;$("photo-preview").replaceChildren();$("photo-preview").hidden=!file;if(file){const image=document.createElement("img");image.alt="Selected photo preview";image.src=URL.createObjectURL(file);$("photo-preview").append(image);$("photo-upload-status").textContent="Selected: "+file.name}});
@@ -378,4 +428,4 @@ $("config-form").addEventListener("submit",async event=>{
 });
 
 boot();
-setInterval(()=>{if(state.owner&&state.selected){loadCapsules();loadHealth()}},30000);
+setInterval(()=>{if(state.owner){loadClaimRequests();if(state.selected){loadCapsules();loadHealth()}}},15000);
