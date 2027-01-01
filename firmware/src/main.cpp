@@ -732,7 +732,7 @@ void initialize() {
         Serial.println("Display adapter: ILI9341 initialization failed");
     }
 
-    if (mobileSetupMode && displayReady) {\n        if (mobileSetupPortal.begin()) {\n            Serial.println("Mobile setup portal: temporary WPA2 access point started");\n            renderMobileSetupScreen();\n        } else {\n            Serial.println("Mobile setup portal: could not start; secure setup remains unavailable");\n        }\n    }\n\n    if (mobileSetupMode && displayReady) {
+    if (mobileSetupMode && displayReady) {
         if (mobileSetupPortal.begin()) {
             Serial.println("Mobile setup portal: temporary WPA2 access point started");
             renderMobileSetupScreen();
