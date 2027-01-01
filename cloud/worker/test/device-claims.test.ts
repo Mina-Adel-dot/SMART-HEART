@@ -110,6 +110,28 @@ describe("owner-approved device claim flow", () => {
     expect(second.status).toBe(409);
     expect(await second.json()).toEqual({ error: "claim_request_already_pending" });
   });
+  it("allows a new claim request after an abandoned request expires", async () => {
+    const claim = await createClaim();
+    const first = await requestClaim(claim.setupCode);
+    expect(first.status).toBe(201);
+    const firstRequest = await first.json() as { requestId: string; pollToken: string };
+
+    await env.DB.prepare(
+      "UPDATE device_claim_requests SET expires_at = ? WHERE request_id = ?",
+    ).bind(Math.floor(Date.now() / 1000) - 1, firstRequest.requestId).run();
+
+    const retry = await requestClaim(claim.setupCode);
+    expect(retry.status).toBe(201);
+    const retried = await retry.json() as { requestId: string };
+    expect(retried.requestId).not.toBe(firstRequest.requestId);
+
+    const firstPoll = await worker.fetch(new Request("http://localhost/api/v1/device-claims/poll", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ requestId: firstRequest.requestId, pollToken: firstRequest.pollToken }),
+    }), env as never);
+    expect(firstPoll.status).toBe(410);
+    expect(await firstPoll.json()).toEqual({ status: "expired" });
+  });
   it("disables the legacy bearer-only redemption endpoint", async () => {
     const response = await worker.fetch(new Request("http://localhost/api/v1/device-claims/redeem", {
       method: "POST", headers: { "Content-Type": "application/json" },
