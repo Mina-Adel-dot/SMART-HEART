@@ -328,3 +328,13 @@ target_include_directories(device_claim_provisioning_flow_test PRIVATE ../includ
 target_compile_features(device_claim_provisioning_flow_test PRIVATE cxx_std_11)
 target_compile_options(device_claim_provisioning_flow_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
 add_test(NAME device_claim_provisioning_flow COMMAND device_claim_provisioning_flow_test)
+
+add_executable(mobile_setup_form_test
+    mobile_setup_form_test.cpp
+    ../src/mobile_setup_form.cpp
+    ../src/mobile_setup_request.cpp
+)
+target_include_directories(mobile_setup_form_test PRIVATE ../include)
+target_compile_features(mobile_setup_form_test PRIVATE cxx_std_11)
+target_compile_options(mobile_setup_form_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+add_test(NAME mobile_setup_form COMMAND mobile_setup_form_test)
