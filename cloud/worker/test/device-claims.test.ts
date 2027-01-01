@@ -120,6 +120,7 @@ describe("one-time device claim codes", () => {
   });
 
   it("rejects malformed owner claim requests and caps active claims", async () => {
+    await env.DB.prepare("DELETE FROM device_setup_claims WHERE owner_id = 1 AND redeemed_at IS NULL").run();
     const malformed = await exports.default.fetch("http://localhost/api/v1/device-claims", {
       method: "POST",
       headers: { ...(await ownerHeaders()), "Content-Type": "application/json" },
