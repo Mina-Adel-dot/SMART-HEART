@@ -46,6 +46,12 @@ export async function handleClaimRequest(request: Request, env: ClaimEnv): Promi
     return reply({ error: "invalid_or_expired_setup_code" }, 400);
   }
 
+  // Expired pending/approved rows still occupy the partial unique index.
+  // Retire them before inserting so an abandoned setup attempt can be retried.
+  await env.DB.prepare(
+    "UPDATE device_claim_requests SET status = 'expired' WHERE code_hash = ? AND status IN ('pending', 'approved') AND expires_at <= ?",
+  ).bind(codeHash, now).run();
+
   const requestId = crypto.randomUUID();
   const pollToken = randomHex(32);
   const pollTokenHash = await sha256Hex(pollToken);
