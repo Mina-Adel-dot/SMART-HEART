@@ -449,16 +449,6 @@ bool encodeMediaAck(
     return true;
 }
 
-void appendUnsignedDecimal(std::string& output, std::uint32_t value) {
-    char digits[10];
-    std::size_t count = 0;
-    do {
-        digits[count++] = static_cast<char>('0' + value % 10U);
-        value /= 10U;
-    } while (value != 0U && count < sizeof(digits));
-    while (count > 0) output.push_back(digits[--count]);
-}
-
 bool encodeConfigurationAck(
     const std::string& deviceId,
     std::uint32_t version,
@@ -471,10 +461,9 @@ bool encodeConfigurationAck(
         (status != "applied" && status != "rejected")) return false;
     output = "{\"type\":\"config.ack\",\"payload\":{"
              "\"schemaVersion\":1,\"deviceId\":\"" + deviceId +
-             "\",\"version\":";
-    appendUnsignedDecimal(output, version);
-    output += ",\"status\":\"" + status +
-              "\",\"receivedAt\":\"" + receivedAt + "\"";
+             "\",\"version\":" + std::to_string(version) +
+             ",\"status\":\"" + status +
+             "\",\"receivedAt\":\"" + receivedAt + "\"";
     if (!errorCode.empty()) output += ",\"errorCode\":\"" + errorCode + "\"";
     output += "}}";
     return true;
