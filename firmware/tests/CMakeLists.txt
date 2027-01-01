@@ -316,3 +316,15 @@ target_include_directories(mobile_setup_request_test PRIVATE ../include)
 target_compile_features(mobile_setup_request_test PRIVATE cxx_std_11)
 target_compile_options(mobile_setup_request_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
 add_test(NAME mobile_setup_request COMMAND mobile_setup_request_test)
+
+add_executable(device_claim_provisioning_flow_test
+    device_claim_provisioning_flow_test.cpp
+    ../src/device_claim_provisioning_flow.cpp
+    ../src/connection_provisioning.cpp
+    ../src/mobile_setup_request.cpp
+    ../src/device_connection_config.cpp
+)
+target_include_directories(device_claim_provisioning_flow_test PRIVATE ../include)
+target_compile_features(device_claim_provisioning_flow_test PRIVATE cxx_std_11)
+target_compile_options(device_claim_provisioning_flow_test PRIVATE ${SMART_HEART_WARNING_FLAGS})
+add_test(NAME device_claim_provisioning_flow COMMAND device_claim_provisioning_flow_test)
