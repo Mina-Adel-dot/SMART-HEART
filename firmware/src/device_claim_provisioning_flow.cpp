@@ -9,7 +9,7 @@ namespace {
 void wipe(std::string& value) {
     if (!value.empty()) {
         volatile char* bytes = &value[0];
-        for (std::size_t i = 0; i < value.size(); ++i) bytes[i] = '\\0';
+        for (std::size_t i = 0; i < value.size(); ++i) bytes[i] = '\0';
     }
     std::string empty;
     value.swap(empty);
