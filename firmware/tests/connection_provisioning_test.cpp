@@ -69,7 +69,15 @@ int main() {
     FakeProtectedStore store;
 
     assert(provisionDeviceConnection(candidate,
-        SecurityLifecycleStatus::NotVerified, store) ==
+        SecurityLifecycleStatus::Verified,
+        ProvisioningChannelSecurityStatus::Untrusted, store) ==
+        ConnectionProvisioningResult::ProvisioningChannelNotSecure);
+    assert(store.saveCalls == 0);
+    assert(store.loadCalls == 0);
+
+    assert(provisionDeviceConnection(candidate,
+        SecurityLifecycleStatus::NotVerified,
+        ProvisioningChannelSecurityStatus::AuthenticatedAndConfidential, store) ==
         ConnectionProvisioningResult::SecurityLifecycleNotVerified);
     assert(store.saveCalls == 0);
     assert(store.loadCalls == 0);
@@ -77,31 +85,36 @@ int main() {
     DeviceConnectionConfig invalid = candidate;
     invalid.deviceToken.clear();
     assert(provisionDeviceConnection(invalid,
-        SecurityLifecycleStatus::Verified, store) ==
+        SecurityLifecycleStatus::Verified,
+        ProvisioningChannelSecurityStatus::AuthenticatedAndConfidential, store) ==
         ConnectionProvisioningResult::InvalidConfiguration);
     assert(store.saveCalls == 0);
 
     store.saveStatus = ConnectionStorageStatus::IoFailure;
     assert(provisionDeviceConnection(candidate,
-        SecurityLifecycleStatus::Verified, store) ==
+        SecurityLifecycleStatus::Verified,
+        ProvisioningChannelSecurityStatus::AuthenticatedAndConfidential, store) ==
         ConnectionProvisioningResult::StorageWriteFailed);
     assert(store.loadCalls == 0);
 
     store.saveStatus = ConnectionStorageStatus::ProtectedReady;
     store.loadStatus = ConnectionStorageStatus::IntegrityFailure;
     assert(provisionDeviceConnection(candidate,
-        SecurityLifecycleStatus::Verified, store) ==
+        SecurityLifecycleStatus::Verified,
+        ProvisioningChannelSecurityStatus::AuthenticatedAndConfidential, store) ==
         ConnectionProvisioningResult::StorageReadbackFailed);
 
     store.loadStatus = ConnectionStorageStatus::ProtectedReady;
     store.corruptReadback = true;
     assert(provisionDeviceConnection(candidate,
-        SecurityLifecycleStatus::Verified, store) ==
+        SecurityLifecycleStatus::Verified,
+        ProvisioningChannelSecurityStatus::AuthenticatedAndConfidential, store) ==
         ConnectionProvisioningResult::StorageReadbackMismatch);
 
     store.corruptReadback = false;
     assert(provisionDeviceConnection(candidate,
-        SecurityLifecycleStatus::Verified, store) ==
+        SecurityLifecycleStatus::Verified,
+        ProvisioningChannelSecurityStatus::AuthenticatedAndConfidential, store) ==
         ConnectionProvisioningResult::Ready);
     assert(store.stored.deviceToken == candidate.deviceToken);
     return 0;
