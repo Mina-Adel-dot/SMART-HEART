@@ -77,18 +77,20 @@ bool makeSessionCredentials(std::string& ssid, std::string& passphrase) {
 
     passphrase.clear();
     passphrase.reserve(16);
-    for (std::size_t index = 2; index < sizeof(randomBytes); ++index) {
-        const std::uint8_t value = randomBytes[index];
-        passphrase.push_back(kPasswordAlphabet[(value >> 3U) & 0x1FU]);
-        passphrase.push_back(kPasswordAlphabet[((value & 0x07U) << 2U) |
-                                               ((index + 1 < sizeof(randomBytes))
-                                                   ? (randomBytes[index + 1] >> 6U)
-                                                   : 0U)]);
-        if (passphrase.size() >= 16) break;
+    for (std::size_t group = 0; group < 16; ++group) {
+        std::uint8_t value = 0;
+        for (std::size_t bit = 0; bit < 5; ++bit) {
+            const std::size_t bitOffset = group * 5 + bit;
+            const std::size_t byteIndex = 2 + bitOffset / 8;
+            const std::size_t bitInByte = bitOffset % 8;
+            value = static_cast<std::uint8_t>(
+                (value << 1U) |
+                ((randomBytes[byteIndex] >> (7U - bitInByte)) & 0x01U));
+        }
+        passphrase.push_back(kPasswordAlphabet[value]);
     }
 
-    // The loop above consumes 5-bit groups from the byte stream. Keep exactly
-    // 16 characters (80 bits) and reject accidental truncation.
+    // Ten independent random bytes map to exactly 16 base32 characters.
     if (passphrase.size() != 16) {
         clearString(passphrase);
         clearString(ssid);
