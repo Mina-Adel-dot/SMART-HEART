@@ -45,3 +45,6 @@
 .welcome-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 
 .lighting-status-heading{margin-top:20px}.lighting-status-card{display:flex;align-items:center;gap:14px;margin:12px 0}.lighting-status-swatch{width:44px;height:44px;flex:0 0 44px;border:1px solid var(--line);border-radius:12px;background:transparent;box-shadow:0 0 18px #ff5c7822}.lighting-status-list{flex:1;min-width:0;margin:0}.lighting-status-list div{padding:6px 0}.lighting-status-list strong{max-width:58%;font-variant-numeric:tabular-nums}
+
+.claim-panel{margin-top:18px}.claim-requests{display:grid;gap:12px}.claim-request-card{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center;padding:14px;border:1px solid var(--line,#d9dfe5);border-radius:14px;background:var(--surface,#fff)}.claim-request-card p{grid-column:1/-1;margin:0}.claim-phrase{font-size:1rem;font-weight:700;letter-spacing:.08em;padding:8px 12px;border-radius:8px;background:rgba(220,12,48,.08);color:var(--ink,#18212b)}.claim-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.claim-actions .button{min-width:104px}
+@media(max-width:560px){.claim-request-card{grid-template-columns:1fr}.claim-phrase{justify-self:start}.claim-actions .button{flex:1}}
