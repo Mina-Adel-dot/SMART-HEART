@@ -20,8 +20,10 @@ Use ESP32 SoftAP + a local captive-portal-style setup page as the primary first-
 4. The recipient scans the QR code with her phone camera and joins the device's Wi-Fi network. The phone may warn that this network has no internet; the page must clearly tell her to remain connected to SMART HEART.
 5. A captive portal may open automatically. Always provide a fallback URL, `http://192.168.4.1`, because captive-portal auto-launch differs across Android/iOS versions and is not guaranteed.
 6. The page shows nearby Wi-Fi networks, lets her select one, and asks for its password. Avoid asking her to type SSIDs when a scan result is available; provide a manual SSID option only for hidden networks.
-7. The device validates the submitted configuration, attempts to join the selected home Wi-Fi, and reports simple progress and a clear success/failure result on both the phone page and device screen.
-8. On success, stop the setup AP and local portal, clear temporary secrets from RAM, and start the existing protected network path. If connection fails, keep setup available for retry without erasing existing archive data.
+7. The device validates the submitted configuration and attempts to join the selected home Wi-Fi while keeping the local setup page available for status.
+8. The recipient enters a short, one-time **device setup code** supplied by the owner (for example, sent in the same chat as the gift instructions). The code is not the long-lived device token. The page must explain this in one simple sentence.
+9. Over its verified TLS connection to the canonical Cloudflare Worker, the device redeems the one-time code. The Worker returns the device identity and device credential once; the device holds them only in RAM until the approved protected-store flow commits and verifies the complete connection configuration. The code expires and cannot be reused.
+10. Only after home Wi-Fi, owner-authorized device claim, approved channel verification, and protected storage readback succeed does the device stop the setup AP, clear temporary secrets from RAM, and enter normal operation. If any step fails, show a simple retry/support message and preserve the archive.
 
 ### Everyday use after setup
 
@@ -52,7 +54,15 @@ This is a proposed bootstrap model, not yet an approved replacement for the repo
 
 Do not claim that HTTP by itself is encrypted. Do not assume browser WebCrypto is available on an ordinary `http://192.168.4.1` origin; browsers generally restrict WebCrypto to secure contexts. If application-layer AEAD is required, select and test a browser-compatible, reviewed implementation and a compatible ESP32 implementation rather than inventing cryptography or relying on CDN code.
 
-## 5. Protected persistence and fail-closed behavior
+## 5. Device identity and owner-authorized claim
+
+Wi-Fi credentials alone are not enough for SMART HEART to connect to its cloud account. The firmware also requires a device ID, a 256-bit device token, the canonical Worker host/port, and the pinned root CA. These values must not be typed manually by the recipient.
+
+The current owner dashboard's Add Device API creates a device and returns its long-lived credential once. That is not a suitable recipient-facing claim flow: the recipient must never be asked to copy a 64-character bearer token. A future cloud change should introduce a separate, short-lived, one-time setup code created by the authenticated owner dashboard. The owner shares that code with the recipient; the device redeems it directly with the Worker after it has joined the home Wi-Fi. The Worker must rate-limit redemption, store only a hash of the claim code, expire it, bind it to one pending device, and invalidate it atomically on successful redemption.
+
+The setup code is a bootstrap claim, not a replacement for the device's long-lived credential. The long-lived token must be returned only over the device's verified TLS connection and persisted only through the approved protected-store lifecycle. The current Worker does not yet implement this claim-code endpoint, so the flow is not currently available.
+
+## 6. Protected persistence and fail-closed behavior
 
 The current firmware already gates Wi-Fi/WebSocket startup on a valid configuration loaded from the protected connection store. The default `esp32dev` PlatformIO environment does not activate the required encrypted-NVS / Flash Encryption release lifecycle and `nvs_keys` partition, so it must remain fail-closed.
 
@@ -65,7 +75,7 @@ The portal must not:
 
 A successful local Wi-Fi test is not permission to persist credentials. The final flow must validate the candidate configuration, use the approved authenticated channel verifier, write atomically through the protected store, and perform protected readback before reporting durable success.
 
-## 6. UX and recovery requirements
+## 7. UX and recovery requirements
 
 - Setup page title: **Connect SMART HEART**.
 - One primary action: **Connect**.
@@ -76,15 +86,16 @@ A successful local Wi-Fi test is not permission to persist credentials. The fina
 - A deliberate physical/touch action must be documented for reopening setup or entering recovery; do not expose an unauthenticated remote reset endpoint.
 - Preserve the SD archive and LittleFS data across setup retries and credential recovery.
 
-## 7. Implementation phases
+## 8. Implementation phases
 
-1. **Portal UX prototype:** SoftAP lifecycle, one-client policy, DNS captive redirect, static mobile page, Wi-Fi scan list, and progress/error states. Use fake/test-only credentials; no persistence.
-2. **Threat-model review:** Decide whether WPA2 bootstrap is sufficient or whether browser-to-device AEAD is mandatory. Document the decision and tests.
-3. **Protocol and parser tests:** Fuzz portal request parsing, enforce limits, test session expiry, retries, disconnects, malformed input, and secret zeroization.
-4. **Protected-store integration:** Only after the approved channel verifier and actual board security lifecycle are implemented and reviewed. No irreversible eFuse or partition action is included in this proposal.
-5. **Bench acceptance:** Test Android and iOS onboarding, home-router connection, wrong password retry, router unavailable, power loss, reconnect, and archive preservation on the exact board.
-6. **End-to-end acceptance:** Register the device through the owner dashboard, deliver remote messages/photos, verify durable archive and ACK/retry, test device-to-owner replies, and verify gentle lighting notifications.
+1. **Cloud claim-code design:** Add an owner-authorized one-time setup-code lifecycle without exposing the long-lived device token to the recipient. Define expiry, hashing, rate limits, redemption, revocation, and recovery.
+2. **Portal UX prototype:** SoftAP lifecycle, one-client policy, DNS captive redirect, static mobile page, Wi-Fi scan list, claim-code entry, and progress/error states. Use fake/test-only credentials; no persistence.
+3. **Threat-model review:** Decide whether WPA2 bootstrap is sufficient or whether browser-to-device AEAD is mandatory. Document the decision and tests.
+4. **Protocol and parser tests:** Fuzz portal request parsing, enforce limits, test session expiry, retries, disconnects, malformed input, and secret zeroization.
+5. **Protected-store integration:** Only after the approved channel verifier and actual board security lifecycle are implemented and reviewed. No irreversible eFuse or partition action is included in this proposal.
+6. **Bench acceptance:** Test Android and iOS onboarding, home-router connection, wrong password retry, router unavailable, power loss, reconnect, and archive preservation on the exact board.
+7. **End-to-end acceptance:** Claim the device through the owner dashboard, deliver remote messages/photos, verify durable archive and ACK/retry, test device-to-owner replies, and verify gentle lighting notifications.
 
-## 8. Explicit safety boundaries
+## 9. Explicit safety boundaries
 
 This document does not implement the portal, enable Flash Encryption or Secure Boot, burn eFuses, change partitions, write real credentials, flash hardware, modify the Cloudflare Worker, deploy production services, or alter SD/archive contents. Each such action remains a separate reviewed step with an explicit recovery plan and owner approval where required.
