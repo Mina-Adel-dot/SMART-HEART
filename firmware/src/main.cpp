@@ -298,8 +298,22 @@ void renderTouchCalibrationScreen(bool touchAvailable) {
     displaySurface.endFrame();
 }
 
-void renderMobileSetupScreen() {\n    if (!displayReady || !mobileSetupPortal.isActive()) return;\n    displaySurface.beginFrame(0x0000);\n    displaySurface.drawText(12, 16, textSpan("CONNECT SMART HEART"), 0xFFFF, 2);\n    displaySurface.drawText(12, 52, textSpan("1. Open Wi-Fi on your phone"), 0xFFFF, 1);\n    displaySurface.drawText(12, 76, textSpan("2. Join this network:"), 0xFFFF, 1);\n    displaySurface.drawText(12, 98, textSpan(mobileSetupPortal.ssid().c_str()), 0x07FF, 2);\n    displaySurface.drawText(12, 132, textSpan("Wi-Fi password:"), 0xFFFF, 1);\n    displaySurface.drawText(12, 152, textSpan(mobileSetupPortal.passphrase().c_str()), 0xFFE0, 2);\n    displaySurface.drawText(12, 184, textSpan("Then open http://192.168.4.1"), 0xFFFF, 1);\n    displaySurface.drawText(12, 210, textSpan("Secure setup is being prepared"), 0xF81F, 1);\n    displaySurface.endFrame();\n}\n\nvoid serviceTouchAndDisplay(std::uint32_t nowMs) {
-    if (!displayReady) return;
+void renderMobileSetupScreen() {
+    if (!displayReady || !mobileSetupPortal.isActive()) return;
+    displaySurface.beginFrame(0x0000);
+    displaySurface.drawText(12, 16, textSpan("CONNECT SMART HEART"), 0xFFFF, 2);
+    displaySurface.drawText(12, 52, textSpan("1. Open Wi-Fi on your phone"), 0xFFFF, 1);
+    displaySurface.drawText(12, 76, textSpan("2. Join this network:"), 0xFFFF, 1);
+    displaySurface.drawText(12, 98, textSpan(mobileSetupPortal.ssid().c_str()), 0x07FF, 2);
+    displaySurface.drawText(12, 132, textSpan("Wi-Fi password:"), 0xFFFF, 1);
+    displaySurface.drawText(12, 152, textSpan(mobileSetupPortal.passphrase().c_str()), 0xFFE0, 2);
+    displaySurface.drawText(12, 184, textSpan("Then open http://192.168.4.1"), 0xFFFF, 1);
+    displaySurface.drawText(12, 210, textSpan("Secure setup is being prepared"), 0xF81F, 1);
+    displaySurface.endFrame();
+}
+
+void serviceTouchAndDisplay(std::uint32_t nowMs) {
+    if (!displayReady || mobileSetupMode) return;
 
     ui::RawTouchPoint raw{};
     std::uint16_t pressure = 0;
@@ -683,6 +697,7 @@ void initialize() {
         Serial.println("Cloud protocol dispatcher: protected device identity loaded");
         startProtectedNetwork();
     } else {
+        mobileSetupMode = true;
         Serial.println("Cloud protocol dispatcher: protected encrypted NVS credentials unavailable");
     }
 
@@ -717,7 +732,16 @@ void initialize() {
         Serial.println("Display adapter: ILI9341 initialization failed");
     }
 
-    if (mobileSetupMode && displayReady) {\n        if (mobileSetupPortal.begin()) {\n            Serial.println("Mobile setup portal: temporary WPA2 access point started");\n            renderMobileSetupScreen();\n        } else {\n            Serial.println("Mobile setup portal: could not start; secure setup remains unavailable");\n        }\n    }\n\n    Serial.println("Quick-action runtime: UI -> trusted metadata -> durable outbox orchestrated");
+    if (mobileSetupMode && displayReady) {\n        if (mobileSetupPortal.begin()) {\n            Serial.println("Mobile setup portal: temporary WPA2 access point started");\n            renderMobileSetupScreen();\n        } else {\n            Serial.println("Mobile setup portal: could not start; secure setup remains unavailable");\n        }\n    }\n\n    if (mobileSetupMode && displayReady) {
+        if (mobileSetupPortal.begin()) {
+            Serial.println("Mobile setup portal: temporary WPA2 access point started");
+            renderMobileSetupScreen();
+        } else {
+            Serial.println("Mobile setup portal: could not start; secure setup remains unavailable");
+        }
+    }
+
+    Serial.println("Quick-action runtime: UI -> trusted metadata -> durable outbox orchestrated");
     Serial.println(protectedNetworkConfigured
         ? "Network session: protected Wi-Fi startup enabled; TLS waits for trusted time"
         : "Network session remains fail-closed: protected Wi-Fi/device credentials unavailable");
@@ -727,6 +751,7 @@ void initialize() {
 
 void update() {
     const std::uint32_t nowMs = millis();
+    mobileSetupPortal.loop();
     serviceProtectedNetwork(nowMs);
     serviceQuickActionRuntime(nowMs);
     synchronizeLightingPolicy(nowMs);
