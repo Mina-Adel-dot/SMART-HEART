@@ -1,3 +1,5 @@
+import { sha256Hex } from "./auth";
+
 interface ClaimEnv { DB: D1Database; }
 
 function reply(data: unknown, status = 200): Response {
