@@ -46,6 +46,10 @@ describe("owner-approved device claim flow", () => {
     expect(list.status).toBe(200);
     const listBody = await list.json() as { requests: Array<{ requestId: string }> };
     expect(listBody.requests.some((row) => row.requestId === pending.requestId)).toBe(true);
+    const missingPhrase = await worker.fetch(new Request(`http://localhost/api/v1/device-claims/requests/${pending.requestId}/approve`, {
+      method: "POST", headers: await ownerHeaders(),
+    }), env as never);
+    expect(missingPhrase.status).toBe(400);
     const wrongPhrase = await worker.fetch(new Request(`http://localhost/api/v1/device-claims/requests/${pending.requestId}/approve`, {
       method: "POST", headers: { ...(await ownerHeaders()), "Content-Type": "application/json" },
       body: JSON.stringify({ comparisonPhrase: "not-the-phrase" }),
