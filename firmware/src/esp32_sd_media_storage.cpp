@@ -1,9 +1,8 @@
 #include "smart_heart/esp32_sd_media_storage.hpp"
 
-#include <Arduino.h>
+#include "smart_heart/message.hpp"
 
-#include <cstdio>
-#include <cstring>
+#include <Arduino.h>
 
 namespace smart_heart {
 namespace platform {
@@ -13,11 +12,13 @@ constexpr std::size_t kMaximumChunkBytes = 4096U;
 constexpr char kMediaDirectory[] = "/smart-heart/media";
 
 std::string hexDigest(const std::uint8_t digest[32]) {
-    char output[65] = {};
+    static const char kHex[] = "0123456789abcdef";
+    std::string output(64, '0');
     for (std::size_t i = 0; i < 32; ++i) {
-        std::snprintf(output + (i * 2), 3, "%02x", digest[i]);
+        output[i * 2] = kHex[(digest[i] >> 4) & 0x0F];
+        output[i * 2 + 1] = kHex[digest[i] & 0x0F];
     }
-    return std::string(output);
+    return output;
 }
 }  // namespace
 
@@ -29,23 +30,11 @@ Esp32SdMediaStorage::~Esp32SdMediaStorage() {
 }
 
 bool Esp32SdMediaStorage::validMediaId(const std::string& value) const {
-    if (value.size() != 36) return false;
-    for (std::size_t i = 0; i < value.size(); ++i) {
-        const char c = value[i];
-        const bool dash = i == 8 || i == 13 || i == 18 || i == 23;
-        if (dash ? c != '-' : !((c >= '0' && c <= '9') ||
-            (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'))) return false;
-    }
-    return true;
+    return core::isValidUuid(value);
 }
 
 bool Esp32SdMediaStorage::validSha256(const std::string& value) const {
-    if (value.size() != 64) return false;
-    for (char c : value) {
-        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') ||
-              (c >= 'A' && c <= 'F'))) return false;
-    }
-    return true;
+    return core::isValidSha256(value);
 }
 
 bool Esp32SdMediaStorage::begin(
