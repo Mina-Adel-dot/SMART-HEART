@@ -51,7 +51,7 @@ async function parseSmallJson(request: Request, maxBytes = 1024): Promise<Record
 
   let raw: string;
   try {
-    raw = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    raw = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
   } catch {
     return null;
   }
