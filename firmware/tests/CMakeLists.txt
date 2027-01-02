@@ -143,6 +143,12 @@ add_executable(device_protocol_dispatcher_test
     ../src/device_protocol_dispatcher.cpp
     ../src/device_configuration.cpp
     ../src/incoming_message_handler.cpp
+    ../src/persistent_message_store.cpp
+    ../src/message_archive.cpp
+    ../src/message_codec.cpp
+    ../src/archive_codec.cpp
+    ../src/lighting.cpp
+    ../src/lighting_controller.cpp
     ../src/quick_action_outbox.cpp
     ../src/quick_action_queue.cpp
     ../src/message.cpp

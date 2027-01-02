@@ -141,9 +141,22 @@ private:
     bool sdReady_ = false;
 };
 
+void synchronizeLightingPolicy(std::uint32_t nowMs, bool force = false);
+
+class IncomingMessageLightingObserver final : public core::IIncomingMessageObserver {
+public:
+    void onMessagePersisted(const core::Message& message) override {
+        const std::uint32_t nowMs = millis();
+        synchronizeLightingPolicy(nowMs, true);
+        lightingController.notifyIncomingMessage(message.eventId, nowMs);
+    }
+};
+
 RuntimeArchiveStorage archiveStorage;
 core::PersistentMessageStore messageStore(archiveStorage);
-core::IncomingMessageHandler incomingMessageHandler(messageStore, websocketTransport);
+IncomingMessageLightingObserver incomingMessageLightingObserver;
+core::IncomingMessageHandler incomingMessageHandler(
+    messageStore, websocketTransport, &incomingMessageLightingObserver);
 std::unique_ptr<core::DeviceProtocolDispatcher> protocolDispatcher;
 std::string runtimeDeviceId;
 std::uint32_t lastLightingReportAtMs = 0;
@@ -219,18 +232,24 @@ core::LightingConfig makeLightingConfig(
     return lighting;
 }
 
-void synchronizeLightingPolicy(std::uint32_t nowMs) {
+void synchronizeLightingPolicy(std::uint32_t nowMs, bool force) {
     constexpr std::uint32_t kPolicyRefreshIntervalMs = 1000;
-    if (nowMs - lastConfigurationPolicyAtMs < kPolicyRefreshIntervalMs) return;
+    const bool ready = configurationManager.state() == core::DeviceConfigurationState::Ready;
+    const bool versionChanged = ready && configurationManager.version() != appliedConfigurationVersion;
+    if (!force && lightingConfigApplied && !versionChanged &&
+        nowMs - lastConfigurationPolicyAtMs < kPolicyRefreshIntervalMs) {
+        return;
+    }
     lastConfigurationPolicyAtMs = nowMs;
 
-    if (configurationManager.state() != core::DeviceConfigurationState::Ready) {
+    if (!ready) {
         if (!lightingConfigApplied) {
             activeLightingConfig = core::LightingConfig();
             activeLightingConfig.effect = core::LightingEffect::Breathing;
             activeLightingConfig.color = core::HeartColorPreset::RubyRed;
             activeLightingConfig.periodMs = core::kDefaultBreathingPeriodMs;
             lightingController.setConfig(activeLightingConfig, nowMs);
+            lightingController.setNotificationAllowed(true, nowMs);
             lightingConfigApplied = true;
             appliedConfigurationVersion = 0;
             lastQuietHoursActive = false;
@@ -245,6 +264,8 @@ void synchronizeLightingPolicy(std::uint32_t nowMs) {
         quietHoursActive != lastQuietHoursActive) {
         activeLightingConfig = makeLightingConfig(config, quietHoursActive);
         lightingController.setConfig(activeLightingConfig, nowMs);
+        lightingController.setNotificationAllowed(
+            config.ambientEnabled && !quietHoursActive && config.brightness > 0, nowMs);
         appliedConfigurationVersion = version;
         lastQuietHoursActive = quietHoursActive;
         lightingConfigApplied = true;
