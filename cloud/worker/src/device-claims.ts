@@ -13,19 +13,62 @@ function randomHex(bytes: number): string {
 const WORDS = ["amber", "apricot", "birch", "cobalt", "comet", "coral", "dawn", "ember", "fern", "harbor", "indigo", "jade", "lilac", "maple", "meadow", "orbit", "pebble", "pluto", "raven", "river", "spruce", "velvet", "willow", "zephyr"];
 
 async function parseSmallJson(request: Request, maxBytes = 1024): Promise<Record<string, unknown> | null> {
-  const length = Number(request.headers.get("Content-Length") ?? 0);
-  if (Number.isFinite(length) && length > maxBytes) return null;
-  const raw = await request.text();
-  if (new TextEncoder().encode(raw).byteLength > maxBytes) return null;
+  const contentLength = request.headers.get("Content-Length");
+  if (contentLength !== null) {
+    if (!/^\d+$/.test(contentLength)) return null;
+    const length = Number(contentLength);
+    if (!Number.isSafeInteger(length) || length > maxBytes) return null;
+  }
+
+  const reader = request.body?.getReader();
+  if (!reader) return null;
+
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        try { await reader.cancel(); } catch { /* The oversized body is already rejected. */ }
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  } finally {
+    try { reader.releaseLock(); } catch { /* A cancelled stream may already be released. */ }
+  }
+
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  let raw: string;
+  try {
+    raw = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch {
+    return null;
+  }
+
   try {
     const value: unknown = JSON.parse(raw);
     return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
   } catch { return null; }
 }
 
-export async function handleClaimRequest(request: Request, env: ClaimEnv): Promise<Response> {
+export async function handleClaimRequest(
+  request: Request,
+  env: ClaimEnv,
+  sourceIp = request.headers.get("CF-Connecting-IP") || "unknown",
+): Promise<Response> {
   const now = Math.floor(Date.now() / 1000);
-  const ipHash = await sha256Hex(request.headers.get("CF-Connecting-IP") || "unknown");
+  const ipHash = await sha256Hex(sourceIp);
   const attempts = await env.DB.prepare(
     "INSERT INTO device_claim_attempts (ip_hash, window_started_at, attempts) VALUES (?, ?, 1) ON CONFLICT(ip_hash) DO UPDATE SET window_started_at = CASE WHEN device_claim_attempts.window_started_at <= ? THEN excluded.window_started_at ELSE device_claim_attempts.window_started_at END, attempts = CASE WHEN device_claim_attempts.window_started_at <= ? THEN 1 ELSE device_claim_attempts.attempts + 1 END RETURNING attempts",
   ).bind(ipHash, now, now - 900, now - 900).first<{ attempts: number }>();

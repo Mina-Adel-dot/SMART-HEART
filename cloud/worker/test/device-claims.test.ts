@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { env } from "cloudflare:test";
 import worker from "../src/index";
+import { handleClaimRequest } from "../src/device-claims";
 import { ownerHeaders } from "./test-helpers";
 
 async function createClaim() {
@@ -12,14 +13,42 @@ async function createClaim() {
   expect(response.status).toBe(201);
   return await response.json() as { setupCode: string };
 }
-async function requestClaim(setupCode: string) {
-  return worker.fetch(new Request("http://localhost/api/v1/device-claims/request", {
+let claimSourceCounter = 0;
+async function requestClaim(setupCode: string, ip = `198.51.100.${++claimSourceCounter}`) {
+  return handleClaimRequest(new Request("http://localhost/api/v1/device-claims/request", {
     method: "POST",
-    headers: { "Content-Type": "application/json", "CF-Connecting-IP": crypto.randomUUID() },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ setupCode }),
-  }), env as never);
+  }), env as never, ip);
 }
 describe("owner-approved device claim flow", () => {
+  beforeEach(async () => {
+    const expiredAt = Math.floor(Date.now() / 1000) - 1;
+    await env.DB.prepare("UPDATE device_setup_claims SET expires_at = ? WHERE redeemed_at IS NULL")
+      .bind(expiredAt).run();
+    await env.DB.prepare("DELETE FROM device_claim_attempts").run();
+  });
+  it("rejects oversized claim request bodies without parsing them", async () => {
+    const response = await handleClaimRequest(new Request("http://localhost/api/v1/device-claims/request", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ setupCode: "A".repeat(20), padding: "x".repeat(2048) }),
+    }), env as never, crypto.randomUUID());
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "invalid_claim_payload" });
+  });
+  it("rate-limits repeated setup-code requests from one source", async () => {
+    const claim = await createClaim();
+    const ip = "203.0.113.77";
+    expect((await requestClaim(claim.setupCode, ip)).status).toBe(201);
+    for (let attempt = 0; attempt < 9; attempt += 1) {
+      expect((await requestClaim(claim.setupCode, ip)).status).toBe(409);
+    }
+    const limited = await requestClaim(claim.setupCode, ip);
+    expect(limited.status).toBe(429);
+    expect(await limited.json()).toEqual({ error: "too_many_claim_attempts" });
+  });
+
   it("does not create a device or consume the claim before approval", async () => {
     const claim = await createClaim();
     const response = await requestClaim(claim.setupCode);
@@ -104,7 +133,7 @@ describe("owner-approved device claim flow", () => {
   });
   it("allows only one active request for a setup claim", async () => {
     const claim = await createClaim();
-    const first = await requestClaim(claim.setupCode);
+    const first = await requestClaim(claim.setupCode, "192.0.2.101");
     expect(first.status).toBe(201);
     const second = await requestClaim(claim.setupCode);
     expect(second.status).toBe(409);
@@ -120,7 +149,7 @@ describe("owner-approved device claim flow", () => {
       "UPDATE device_claim_requests SET expires_at = ? WHERE request_id = ?",
     ).bind(Math.floor(Date.now() / 1000) - 1, firstRequest.requestId).run();
 
-    const retry = await requestClaim(claim.setupCode);
+    const retry = await requestClaim(claim.setupCode, "192.0.2.102");
     expect(retry.status).toBe(201);
     const retried = await retry.json() as { requestId: string };
     expect(retried.requestId).not.toBe(firstRequest.requestId);
