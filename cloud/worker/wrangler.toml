@@ -1,4 +1,6 @@
 name = "smart-heart-api"
+
+# Cloudflare Workers Builds root directory must be /cloud/worker.
 main = "src/index.ts"
 compatibility_date = "2026-12-08"
 
