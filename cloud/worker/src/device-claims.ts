@@ -15,7 +15,7 @@ const WORDS = ["amber", "apricot", "birch", "cobalt", "comet", "coral", "dawn", 
 async function parseSmallJson(request: Request, maxBytes = 1024): Promise<Record<string, unknown> | null> {
   const contentLength = request.headers.get("Content-Length");
   if (contentLength !== null) {
-    if (!/^\\d+$/.test(contentLength)) return null;
+    if (!/^\d+$/.test(contentLength)) return null;
     const length = Number(contentLength);
     if (!Number.isSafeInteger(length) || length > maxBytes) return null;
   }
