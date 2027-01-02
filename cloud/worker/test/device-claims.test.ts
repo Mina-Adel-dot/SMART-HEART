@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { env } from "cloudflare:test";
 import worker from "../src/index";
+import { handleClaimRequest } from "../src/device-claims";
 import { ownerHeaders } from "./test-helpers";
 
 async function createClaim() {
@@ -13,7 +14,9 @@ async function createClaim() {
   return await response.json() as { setupCode: string };
 }
 async function requestClaim(setupCode: string, ip = crypto.randomUUID()) {
-  return worker.fetch(new Request("http://localhost/api/v1/device-claims/request", {
+  // Call the handler directly so the test runtime does not replace CF-Connecting-IP
+  // with its shared synthetic client address across otherwise isolated cases.
+  return handleClaimRequest(new Request("http://localhost/api/v1/device-claims/request", {
     method: "POST",
     headers: { "Content-Type": "application/json", "CF-Connecting-IP": ip },
     body: JSON.stringify({ setupCode }),
