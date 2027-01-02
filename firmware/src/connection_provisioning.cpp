@@ -18,6 +18,10 @@ bool sameConnectionConfig(
 
 }  // namespace
 
+bool mayEnterFirstTimeProvisioning(ConnectionStorageStatus storageStatus) {
+    return storageStatus == ConnectionStorageStatus::NotProvisioned;
+}
+
 ConnectionProvisioningResult provisionDeviceConnection(
     const DeviceConnectionConfig& candidate,
     SecurityLifecycleStatus lifecycleStatus,
