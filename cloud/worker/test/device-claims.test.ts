@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { env } from "cloudflare:test";
 import worker from "../src/index";
 import { handleClaimRequest } from "../src/device-claims";
@@ -22,6 +22,9 @@ async function requestClaim(setupCode: string, ip = `198.51.100.${++claimSourceC
   }), env as never, ip);
 }
 describe("owner-approved device claim flow", () => {
+  beforeEach(async () => {
+    await env.DB.prepare("DELETE FROM device_claim_attempts").run();
+  });
   it("rejects oversized claim request bodies without parsing them", async () => {
     const response = await handleClaimRequest(new Request("http://localhost/api/v1/device-claims/request", {
       method: "POST",
