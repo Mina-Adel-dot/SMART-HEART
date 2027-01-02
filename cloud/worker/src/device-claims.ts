@@ -62,9 +62,13 @@ async function parseSmallJson(request: Request, maxBytes = 1024): Promise<Record
   } catch { return null; }
 }
 
-export async function handleClaimRequest(request: Request, env: ClaimEnv): Promise<Response> {
+export async function handleClaimRequest(
+  request: Request,
+  env: ClaimEnv,
+  sourceIp = request.headers.get("CF-Connecting-IP") || "unknown",
+): Promise<Response> {
   const now = Math.floor(Date.now() / 1000);
-  const ipHash = await sha256Hex(request.headers.get("CF-Connecting-IP") || "unknown");
+  const ipHash = await sha256Hex(sourceIp);
   const attempts = await env.DB.prepare(
     "INSERT INTO device_claim_attempts (ip_hash, window_started_at, attempts) VALUES (?, ?, 1) ON CONFLICT(ip_hash) DO UPDATE SET window_started_at = CASE WHEN device_claim_attempts.window_started_at <= ? THEN excluded.window_started_at ELSE device_claim_attempts.window_started_at END, attempts = CASE WHEN device_claim_attempts.window_started_at <= ? THEN 1 ELSE device_claim_attempts.attempts + 1 END RETURNING attempts",
   ).bind(ipHash, now, now - 900, now - 900).first<{ attempts: number }>();
