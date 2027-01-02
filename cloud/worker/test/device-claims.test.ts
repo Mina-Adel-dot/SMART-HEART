@@ -13,7 +13,8 @@ async function createClaim() {
   expect(response.status).toBe(201);
   return await response.json() as { setupCode: string };
 }
-async function requestClaim(setupCode: string, ip = crypto.randomUUID()) {
+let claimSourceCounter = 0;
+async function requestClaim(setupCode: string, ip = `198.51.100.${++claimSourceCounter}`) {
   return handleClaimRequest(new Request("http://localhost/api/v1/device-claims/request", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
