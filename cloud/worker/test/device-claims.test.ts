@@ -1,7 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { env } from "cloudflare:test";
 import worker from "../src/index";
-import { handleClaimRequest } from "../src/device-claims";
 import { ownerHeaders } from "./test-helpers";
 
 async function createClaim() {
@@ -13,16 +12,19 @@ async function createClaim() {
   expect(response.status).toBe(201);
   return await response.json() as { setupCode: string };
 }
-async function requestClaim(setupCode: string, ip = crypto.randomUUID()) {
-  // Call the handler directly so the test runtime does not replace CF-Connecting-IP
-  // with its shared synthetic client address across otherwise isolated cases.
-  return handleClaimRequest(new Request("http://localhost/api/v1/device-claims/request", {
+async function requestClaim(setupCode: string) {
+  return worker.fetch(new Request("http://localhost/api/v1/device-claims/request", {
     method: "POST",
-    headers: { "Content-Type": "application/json", "CF-Connecting-IP": ip },
+    headers: { "Content-Type": "application/json", "CF-Connecting-IP": crypto.randomUUID() },
     body: JSON.stringify({ setupCode }),
   }), env as never);
 }
 describe("owner-approved device claim flow", () => {
+  beforeEach(async () => {
+    // workerd supplies one synthetic CF-Connecting-IP for test Requests;
+    // reset its rate-limit row so tests remain independent.
+    await env.DB.prepare("DELETE FROM device_claim_attempts").run();
+  });
   it("rejects oversized claim request bodies without parsing them", async () => {
     const response = await worker.fetch(new Request("http://localhost/api/v1/device-claims/request", {
       method: "POST",
@@ -34,12 +36,11 @@ describe("owner-approved device claim flow", () => {
   });
   it("rate-limits repeated setup-code requests from one source", async () => {
     const claim = await createClaim();
-    const ip = "203.0.113.77";
-    expect((await requestClaim(claim.setupCode, ip)).status).toBe(201);
+    expect((await requestClaim(claim.setupCode)).status).toBe(201);
     for (let attempt = 0; attempt < 9; attempt += 1) {
-      expect((await requestClaim(claim.setupCode, ip)).status).toBe(409);
+      expect((await requestClaim(claim.setupCode)).status).toBe(409);
     }
-    const limited = await requestClaim(claim.setupCode, ip);
+    const limited = await requestClaim(claim.setupCode);
     expect(limited.status).toBe(429);
     expect(await limited.json()).toEqual({ error: "too_many_claim_attempts" });
   });
