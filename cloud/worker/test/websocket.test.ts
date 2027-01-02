@@ -689,4 +689,159 @@ describe("SMART HEART WebSocket delivery", () => {
     }
   }, 10000);
 
+  it("replays queued media commands, processes media.ack, and notifies the owner", async () => {
+    await seedOwner();
+    const deviceId = `media-ws-${crypto.randomUUID()}`;
+    const jpeg = new Uint8Array([
+      0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x00, 0x01, 0x00, 0x01,
+      0x03, 0x01, 0x11, 0x00, 0x02, 0x11, 0x00, 0x03, 0x11, 0x00, 0xff, 0xd9,
+    ]);
+    const digest = await crypto.subtle.digest("SHA-256", jpeg);
+    const sha256 = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+
+    // Upload media before the device connects so it is queued for replay.
+    const credential = await seedDevice(deviceId);
+    const form = new FormData();
+    form.append("file", new File([jpeg], "memory.jpg", { type: "image/jpeg" }));
+    const upload = await exports.default.fetch(
+      `http://localhost/api/v1/devices/${deviceId}/media`,
+      { method: "POST", headers: await ownerHeaders(), body: form },
+    );
+    expect(upload.status).toBe(201);
+    const uploaded = await upload.json() as { media: { mediaId: string } };
+    const mediaId = uploaded.media.mediaId;
+
+    const web = await connectSocket(deviceId, "web");
+    const deviceResponse = await exports.default.fetch(
+      `http://localhost/ws/device/devices/${deviceId}`,
+      { headers: { Authorization: `Bearer ${credential}`, Upgrade: "websocket" } },
+    );
+    expect(deviceResponse.status).toBe(101);
+    const deviceSocket = deviceResponse.webSocket!;
+    const replayedPromise = new Promise<MessageEvent>((resolve) => {
+      deviceSocket.addEventListener("message", resolve, { once: true });
+    });
+    deviceSocket.accept();
+
+    try {
+      const replayed = JSON.parse((await replayedPromise).data as string) as {
+        type: string;
+        payload: {
+          schemaVersion: number;
+          eventId: string;
+          mediaId: string;
+          deviceId: string;
+          sha256: string;
+          sizeBytes: number;
+          downloadPath: string;
+        };
+      };
+      expect(replayed.type).toBe("command.media");
+      expect(replayed.payload).toMatchObject({
+        schemaVersion: 1,
+        eventId: mediaId,
+        mediaId,
+        deviceId,
+        sha256,
+        sizeBytes: jpeg.length,
+        downloadPath: `/api/devices/${deviceId}/media/${mediaId}/content`,
+      });
+
+      // Mismatched sha256 must be rejected without changing D1 media state.
+      const mismatchAck = new Promise<MessageEvent>((resolve) => {
+        deviceSocket.addEventListener("message", resolve, { once: true });
+      });
+      deviceSocket.send(JSON.stringify({
+        type: "media.ack",
+        payload: {
+          schemaVersion: 1,
+          eventId: mediaId,
+          deviceId,
+          mediaId,
+          sha256: "0".repeat(64),
+          status: "displayed",
+          receivedAt: new Date().toISOString(),
+        },
+      }));
+      const mismatchFrame = JSON.parse((await mismatchAck).data as string) as {
+        type: string; code?: string;
+      };
+      expect(mismatchFrame).toEqual({ type: "error", code: "unknown_media_command" });
+
+      // Valid displayed ACK updates D1, notifies owner, and returns non-duplicate receipt.
+      const ownerMediaUpdate = new Promise<MessageEvent>((resolve) => {
+        web.socket.addEventListener("message", resolve, { once: true });
+      });
+      const deviceAckPromise = new Promise<MessageEvent>((resolve) => {
+        deviceSocket.addEventListener("message", resolve, { once: true });
+      });
+      deviceSocket.send(JSON.stringify({
+        type: "media.ack",
+        payload: {
+          schemaVersion: 1,
+          eventId: mediaId,
+          deviceId,
+          mediaId,
+          sha256,
+          status: "displayed",
+          receivedAt: new Date().toISOString(),
+        },
+      }));
+
+      const deviceAck = JSON.parse((await deviceAckPromise).data as string) as {
+        type: string;
+        payload: { mediaId: string; status: string; duplicate: boolean };
+      };
+      expect(deviceAck.type).toBe("media.ack.received");
+      expect(deviceAck.payload).toMatchObject({
+        mediaId,
+        status: "displayed",
+        duplicate: false,
+      });
+
+      const ownerEvent = JSON.parse((await ownerMediaUpdate).data as string) as {
+        type: string;
+        payload: { mediaId: string; status: string };
+      };
+      expect(ownerEvent.type).toBe("media.status.updated");
+      expect(ownerEvent.payload).toMatchObject({
+        mediaId,
+        status: "displayed",
+      });
+
+      // Duplicate replay of the same media.ack succeeds idempotently as duplicate=true.
+      const duplicateAckPromise = new Promise<MessageEvent>((resolve) => {
+        deviceSocket.addEventListener("message", resolve, { once: true });
+      });
+      deviceSocket.send(JSON.stringify({
+        type: "media.ack",
+        payload: {
+          schemaVersion: 1,
+          eventId: mediaId,
+          deviceId,
+          mediaId,
+          sha256,
+          status: "displayed",
+          receivedAt: new Date().toISOString(),
+        },
+      }));
+      const dupAck = JSON.parse((await duplicateAckPromise).data as string) as {
+        type: string;
+        payload: { duplicate: boolean; status: string };
+      };
+      expect(dupAck.type).toBe("media.ack.received");
+      expect(dupAck.payload).toMatchObject({ duplicate: true, status: "displayed" });
+
+      const listResponse = await exports.default.fetch(
+        `http://localhost/api/v1/devices/${deviceId}/media`,
+        { headers: await ownerHeaders() },
+      );
+      const list = await listResponse.json() as { media: Array<{ mediaId: string; state: string }> };
+      expect(list.media.find((item) => item.mediaId === mediaId)?.state).toBe("displayed");
+    } finally {
+      closeSocket(deviceSocket);
+      closeSocket(web.socket);
+    }
+  }, 10000);
+
 });
