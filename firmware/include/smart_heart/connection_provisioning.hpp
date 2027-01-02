@@ -38,6 +38,10 @@ enum class ConnectionProvisioningResult {
 // Coordinates channel-security gating, validation, protected-store commit,
 // protected readback, and fail-closed readiness. This is not a USB/serial
 // transport and does not implement encryption, authentication, or key management.
+// Only a positively identified blank store may enter first-time setup.
+// Corruption, schema, and I/O failures require recovery and must never trigger re-claim.
+bool mayEnterFirstTimeProvisioning(ConnectionStorageStatus storageStatus);
+
 ConnectionProvisioningResult provisionDeviceConnection(
     const DeviceConnectionConfig& candidate,
     SecurityLifecycleStatus lifecycleStatus,
