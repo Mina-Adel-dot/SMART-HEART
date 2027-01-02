@@ -65,6 +65,12 @@ public:
 }  // namespace
 
 int main() {
+    assert(mayEnterFirstTimeProvisioning(ConnectionStorageStatus::NotProvisioned));
+    assert(!mayEnterFirstTimeProvisioning(ConnectionStorageStatus::ProtectedReady));
+    assert(!mayEnterFirstTimeProvisioning(ConnectionStorageStatus::IntegrityFailure));
+    assert(!mayEnterFirstTimeProvisioning(ConnectionStorageStatus::UnsupportedSchema));
+    assert(!mayEnterFirstTimeProvisioning(ConnectionStorageStatus::IoFailure));
+
     const DeviceConnectionConfig candidate = validConfig();
     FakeProtectedStore store;
 
