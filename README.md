@@ -2,11 +2,11 @@
 
 A two-way connected desk companion combining a landscape touchscreen, ambient heart lighting, remote messages, private photo memories, and a synchronized personal archive.
 
-## Current engineering status — 29 December 2026
+## Current engineering status — 2 January 2027
 
 **Release decision: NOT PRODUCTION-READY.** The main branch contains the lighting telemetry/private ImageKit media integration, protected credential-store adapter, gated Wi-Fi/SNTP/WebSocket startup, and touch-driven microSD photo gallery. CI passes for the current source; the active Worker is version 10 from 26 December 2026, and exact source parity plus live API/media acceptance remain unverified. The physical device has not been securely provisioned.
 
-See the [current engineering status and release gates](docs/implementation/CURRENT-STATUS-2026-12-29.md).
+See the [current engineering status and release gates](docs/implementation/CURRENT-STATUS-2027-01-02.md).
 
 **Latest live cloud checkpoint — 1 January 2027:** [Read the verified Cloudflare/GitHub state and remaining acceptance gates](docs/implementation/LIVE-CLOUD-CHECKPOINT-2027-01-01.md). This checkpoint records read-only account metadata and explicitly separates CI success from live end-to-end acceptance.
 
@@ -24,11 +24,16 @@ See the [current engineering status and release gates](docs/implementation/CURRE
 | Privacy PIN/Secret Messages | Incomplete | A privacy preview preference is not a PIN verifier, encryption, or secure secret-message storage. |
 | Secure OTA | Not implemented | Signed image/manifest verification, authorization, rollback, anti-rollback, and recovery remain required. |
 
-## Latest GitHub and CI evidence — 29 December 2026
+## Latest GitHub and CI evidence — 2 January 2027
 
 - [PR #81](https://github.com/Mina-Adel-dot/SMART-HEART/pull/81) merged: lighting telemetry, private ImageKit media path, encrypted-NVS adapter, and conditional device media handler.
 - [PR #83](https://github.com/Mina-Adel-dot/SMART-HEART/pull/83) merged: protected Wi-Fi/SNTP/WebSocket startup gate. Firmware Core Validation, Firmware Native Core Tests, and ESP32 PlatformIO Build passed.
 - [PR #84](https://github.com/Mina-Adel-dot/SMART-HEART/pull/84) merged: touch-driven microSD gallery. Firmware Core Validation, Firmware Native Core Tests, and ESP32 PlatformIO Build passed for the gallery source commit.
+- [PR #120](https://github.com/Mina-Adel-dot/SMART-HEART/pull/120) merged: firmware size optimization without changing the partition layout.
+- [PR #121](https://github.com/Mina-Adel-dot/SMART-HEART/pull/121) merged: subtle incoming-message lighting cue after durable persistence, with replay deduplication and quiet-hours/config handling.
+- [PR #122](https://github.com/Mina-Adel-dot/SMART-HEART/pull/122) merged: media WebSocket replay/ACK coverage and owner-dashboard reconnect/reconciliation cleanup.
+- Latest verified main commit: `651ab2b64850d43657ab701bdc6aa5260cb23dc1`. PR #122 verification passed 6 test files / 58 tests, typecheck, Node syntax checks, and 7 protocol schema validations.
+- Latest verified ESP32 image is 1,309,134 bytes against a 1,310,720-byte OTA slot (1,586 bytes headroom). Do not add firmware features until flash headroom is recovered.
 - Earlier lighting telemetry source also passed Cloud Worker Validation. No firmware upload was performed by CI.
 
 **CI success is compile/test evidence only.** It does not prove secure provisioning, cloud deployment of the latest Worker, or physical-device behavior.
@@ -44,7 +49,7 @@ See the [current engineering status and release gates](docs/implementation/CURRE
 
 The current hardware baseline is the **ESP32-2432S024R HW-950 CYD**, ESP32-D0WD-V3 rev 3.1, 4 MB flash, no PSRAM, ILI9341 display controller, and XPT2046 resistive touch. The integrated microSD slot was previously tested using SPI CS=GPIO5, MOSI=GPIO23, MISO=GPIO19, SCK=GPIO18 and identified as SDHC. Onboard RGB channels were observed active-low on GPIO4/16/17; LDR input is GPIO34.
 
-The uploaded Revision 1.0 project spec describes an earlier ESP32 DevKit V1 / ST7789 / potentiometer concept. It is historical reference and must not override the current CYD hardware baseline.
+The uploaded Revision 1.0 project spec describes an earlier ESP32 DevKit V1 / ST7789 / potentiometer concept. It is historical reference and must not override the current CYD hardware baseline. The board-specific specification/BOM/pinout revision remains an open engineering task.
 
 ## Product capabilities and implementation boundaries
 
