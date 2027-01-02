@@ -35,6 +35,36 @@ jobs:
       - name: Compile ESP32 firmware (no upload)
         run: pio run -d firmware -e esp32dev -v
 
+      - name: Enforce OTA application slot budget
+        shell: bash
+        run: |
+          set -euo pipefail
+          firmware_bin="firmware/.pio/build/esp32dev/firmware.bin"
+          test -s "$firmware_bin"
+          image_bytes="$(stat -c%s "$firmware_bin")"
+          ota_slot_bytes=1310720
+          headroom_bytes=$((ota_slot_bytes - image_bytes))
+
+          {
+            echo "### ESP32 OTA image budget"
+            echo ""
+            echo "- Image: ${image_bytes} bytes"
+            echo "- OTA slot: ${ota_slot_bytes} bytes"
+            echo "- Remaining headroom: ${headroom_bytes} bytes"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "ESP32 image: ${image_bytes} bytes / ${ota_slot_bytes} bytes"
+          echo "OTA headroom: ${headroom_bytes} bytes"
+
+          if (( headroom_bytes < 0 )); then
+            echo "::error::Firmware image exceeds the fixed OTA application slot by $((-headroom_bytes)) bytes."
+            exit 1
+          fi
+
+          if (( headroom_bytes < 8192 )); then
+            echo "::warning::Firmware has less than 8 KiB of OTA headroom; avoid adding firmware features until size is reduced."
+          fi
+
       - name: Upload ESP32 linker diagnostics
         if: always()
         uses: actions/upload-artifact@v4
