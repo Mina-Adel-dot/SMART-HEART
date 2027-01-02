@@ -273,5 +273,17 @@ int main() {
     assert(dispatcher.handleFrame(
         "{\"type\":\"command.message\",\"type\":\"command.message\",\"payload\":{}}", kNow) ==
         DeviceFrameStatus::InvalidJson);
+    // Duplicate keys must be rejected inside nested payload objects as well.
+    const std::string duplicateNestedKey =
+        "{\"type\":\"command.message\",\"payload\":{"
+        "\"schemaVersion\":1,"
+        "\"eventId\":\"11111111-1111-4111-8111-111111111111\","
+        "\"deviceId\":\"device_01\","
+        "\"messageId\":\"22222222-2222-4222-8222-222222222222\","
+        "\"createdAt\":\"2026-12-20T09:59:00.000Z\","
+        "\"content\":\"first\",\"content\":\"second\","
+        "\"delivery\":\"pending\"}}";
+    assert(dispatcher.handleFrame(duplicateNestedKey, kNow) ==
+           DeviceFrameStatus::InvalidJson);
     return 0;
 }
