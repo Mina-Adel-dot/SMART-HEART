@@ -23,6 +23,9 @@ async function requestClaim(setupCode: string, ip = `198.51.100.${++claimSourceC
 }
 describe("owner-approved device claim flow", () => {
   beforeEach(async () => {
+    const expiredAt = Math.floor(Date.now() / 1000) - 1;
+    await env.DB.prepare("UPDATE device_setup_claims SET expires_at = ? WHERE redeemed_at IS NULL")
+      .bind(expiredAt).run();
     await env.DB.prepare("DELETE FROM device_claim_attempts").run();
   });
   it("rejects oversized claim request bodies without parsing them", async () => {
