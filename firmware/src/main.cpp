@@ -718,8 +718,29 @@ void initialize() {
         Serial.println("Cloud protocol dispatcher: protected device identity loaded");
         startProtectedNetwork();
     } else {
-        mobileSetupMode = true;
-        Serial.println("Cloud protocol dispatcher: protected encrypted NVS credentials unavailable");
+        mobileSetupMode = core::mayEnterFirstTimeProvisioning(connectionStatus);
+        if (mobileSetupMode) {
+            Serial.println("Device is not provisioned; first-time setup may start");
+        } else {
+            switch (connectionStatus) {
+                case core::ConnectionStorageStatus::ProtectedReady:
+                    Serial.println("Protected connection record invalid; recovery required");
+                    break;
+                case core::ConnectionStorageStatus::IntegrityFailure:
+                    Serial.println("Protected credential integrity failure; recovery required");
+                    break;
+                case core::ConnectionStorageStatus::UnsupportedSchema:
+                    Serial.println("Protected credential schema unsupported; recovery required");
+                    break;
+                case core::ConnectionStorageStatus::IoFailure:
+                    Serial.println("Protected credential storage unavailable; recovery required");
+                    break;
+                case core::ConnectionStorageStatus::NotProvisioned:
+                default:
+                    Serial.println("Protected credential state unknown; recovery required");
+                    break;
+            }
+        }
     }
 
     const core::DeviceConfigurationState configurationState =
