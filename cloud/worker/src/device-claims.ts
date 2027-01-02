@@ -13,10 +13,49 @@ function randomHex(bytes: number): string {
 const WORDS = ["amber", "apricot", "birch", "cobalt", "comet", "coral", "dawn", "ember", "fern", "harbor", "indigo", "jade", "lilac", "maple", "meadow", "orbit", "pebble", "pluto", "raven", "river", "spruce", "velvet", "willow", "zephyr"];
 
 async function parseSmallJson(request: Request, maxBytes = 1024): Promise<Record<string, unknown> | null> {
-  const length = Number(request.headers.get("Content-Length") ?? 0);
-  if (Number.isFinite(length) && length > maxBytes) return null;
-  const raw = await request.text();
-  if (new TextEncoder().encode(raw).byteLength > maxBytes) return null;
+  const contentLength = request.headers.get("Content-Length");
+  if (contentLength !== null) {
+    if (!/^\\d+$/.test(contentLength)) return null;
+    const length = Number(contentLength);
+    if (!Number.isSafeInteger(length) || length > maxBytes) return null;
+  }
+
+  const reader = request.body?.getReader();
+  if (!reader) return null;
+
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        try { await reader.cancel(); } catch { /* The oversized body is already rejected. */ }
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  } finally {
+    try { reader.releaseLock(); } catch { /* A cancelled stream may already be released. */ }
+  }
+
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  let raw: string;
+  try {
+    raw = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return null;
+  }
+
   try {
     const value: unknown = JSON.parse(raw);
     return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
