@@ -130,7 +130,7 @@ describe("owner-approved device claim flow", () => {
   });
   it("allows only one active request for a setup claim", async () => {
     const claim = await createClaim();
-    const first = await requestClaim(claim.setupCode);
+    const first = await requestClaim(claim.setupCode, "192.0.2.101");
     expect(first.status).toBe(201);
     const second = await requestClaim(claim.setupCode);
     expect(second.status).toBe(409);
@@ -146,7 +146,7 @@ describe("owner-approved device claim flow", () => {
       "UPDATE device_claim_requests SET expires_at = ? WHERE request_id = ?",
     ).bind(Math.floor(Date.now() / 1000) - 1, firstRequest.requestId).run();
 
-    const retry = await requestClaim(claim.setupCode);
+    const retry = await requestClaim(claim.setupCode, "192.0.2.102");
     expect(retry.status).toBe(201);
     const retried = await retry.json() as { requestId: string };
     expect(retried.requestId).not.toBe(firstRequest.requestId);
