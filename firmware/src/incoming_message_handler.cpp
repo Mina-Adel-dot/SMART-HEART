@@ -35,8 +35,9 @@ void appendJsonString(const std::string& value, std::string& output) {
 
 IncomingMessageHandler::IncomingMessageHandler(
     IIncomingMessageStore& store,
-    IQuickActionFrameTransport& transport)
-    : store_(store), transport_(transport) {}
+    IQuickActionFrameTransport& transport,
+    IIncomingMessageObserver* observer)
+    : store_(store), transport_(transport), observer_(observer) {}
 
 bool encodeAcceptedMessageAck(
     const Message& message,
@@ -66,9 +67,14 @@ IncomingMessageStatus IncomingMessageHandler::handle(
     if (!isValidIso8601Timestamp(receivedAt)) {
         return IncomingMessageStatus::InvalidReceivedAt;
     }
-    if (!store_.persistIdempotently(message)) {
+    const MessagePersistOutcome persistOutcome = store_.persistWithOutcome(message);
+    if (persistOutcome == MessagePersistOutcome::Failed) {
         // Do not ACK. Cloud must retain and replay this command.
         return IncomingMessageStatus::PersistenceFailure;
+    }
+    if (persistOutcome == MessagePersistOutcome::NewlyPersisted &&
+        observer_ != nullptr) {
+        observer_->onMessagePersisted(message);
     }
 
     std::string frame;

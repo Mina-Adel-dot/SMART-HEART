@@ -23,6 +23,15 @@ public:
     }
 };
 
+class FakeObserver : public IIncomingMessageObserver {
+public:
+    std::vector<std::string> notifiedEventIds;
+
+    void onMessagePersisted(const Message& message) override {
+        notifiedEventIds.push_back(message.eventId);
+    }
+};
+
 class FakeTransport : public IQuickActionFrameTransport {
 public:
     bool shouldSend = true;
@@ -91,5 +100,59 @@ int main() {
 
     std::string frame;
     assert(!encodeAcceptedMessageAck(message, "bad-time", frame));
+
+    // Observer notifications must trigger after durable persistence even when
+    // ACK transport fails, and must not trigger for rejected or duplicate sends.
+    FakeStore observedStore;
+    FakeTransport observedTransport;
+    FakeObserver observer;
+    IncomingMessageHandler observedHandler(observedStore, observedTransport, &observer);
+
+    Message first = validMessage();
+    observedTransport.shouldSend = false;
+    assert(observedHandler.handle(first, receivedAt) ==
+           IncomingMessageStatus::AckTransportFailure);
+    assert(observer.notifiedEventIds.size() == 1);
+    assert(observer.notifiedEventIds[0] == first.eventId);
+
+    // Persistence failure must never trigger notification.
+    observedStore.shouldPersist = false;
+    Message failing = validMessage();
+    failing.eventId = "55555555-5555-4555-8555-555555555555";
+    failing.messageId = "66666666-6666-4666-8666-666666666666";
+    assert(observedHandler.handle(failing, receivedAt) ==
+           IncomingMessageStatus::PersistenceFailure);
+    assert(observer.notifiedEventIds.size() == 1);
+
+    // Invalid message / timestamp must never trigger notification.
+    observedStore.shouldPersist = true;
+    assert(observedHandler.handle(failing, "bad-time") ==
+           IncomingMessageStatus::InvalidReceivedAt);
+    assert(observer.notifiedEventIds.size() == 1);
+
+    // A store returning AlreadyPersisted suppresses repeat observer firing.
+    class DeduplicatingStore : public IIncomingMessageStore {
+    public:
+        std::vector<std::string> eventIds;
+        bool persistIdempotently(const Message& msg) override {
+            return persistWithOutcome(msg) != MessagePersistOutcome::Failed;
+        }
+        MessagePersistOutcome persistWithOutcome(const Message& msg) override {
+            for (const std::string& id : eventIds) {
+                if (id == msg.eventId) return MessagePersistOutcome::AlreadyPersisted;
+            }
+            eventIds.push_back(msg.eventId);
+            return MessagePersistOutcome::NewlyPersisted;
+        }
+    };
+    DeduplicatingStore dedupStore;
+    FakeObserver dedupObserver;
+    observedTransport.shouldSend = false;
+    IncomingMessageHandler dedupHandler(dedupStore, observedTransport, &dedupObserver);
+    assert(dedupHandler.handle(first, receivedAt) ==
+           IncomingMessageStatus::AckTransportFailure);
+    observedTransport.shouldSend = true;
+    assert(dedupHandler.handle(first, receivedAt) == IncomingMessageStatus::Accepted);
+    assert(dedupObserver.notifiedEventIds.size() == 1);
     return 0;
 }

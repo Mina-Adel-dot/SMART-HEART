@@ -40,15 +40,27 @@ PersistentMessageStoreState PersistentMessageStore::initialize() {
 }
 
 bool PersistentMessageStore::persistIdempotently(const Message& message) {
-    if (state_ != PersistentMessageStoreState::Ready) return false;
+    return persistWithOutcome(message) != MessagePersistOutcome::Failed;
+}
+
+MessagePersistOutcome PersistentMessageStore::persistWithOutcome(const Message& message) {
+    if (state_ != PersistentMessageStoreState::Ready) {
+        return MessagePersistOutcome::Failed;
+    }
 
     MessageArchive candidate = archive_;
     const ArchiveInsertResult insertResult = candidate.insert(message);
 
-    if (insertResult == ArchiveInsertResult::Duplicate) return true;
-    if (insertResult != ArchiveInsertResult::Inserted) return false;
+    if (insertResult == ArchiveInsertResult::Duplicate) {
+        return MessagePersistOutcome::AlreadyPersisted;
+    }
+    if (insertResult != ArchiveInsertResult::Inserted) {
+        return MessagePersistOutcome::Failed;
+    }
 
-    return commit(candidate);
+    return commit(candidate)
+        ? MessagePersistOutcome::NewlyPersisted
+        : MessagePersistOutcome::Failed;
 }
 
 bool PersistentMessageStore::markDelivered(const std::string& messageId) {

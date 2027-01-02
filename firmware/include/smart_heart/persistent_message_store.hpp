@@ -27,6 +27,7 @@ public:
     PersistentMessageStoreState initialize();
 
     bool persistIdempotently(const Message& message) override;
+    MessagePersistOutcome persistWithOutcome(const Message& message) override;
     bool markDelivered(const std::string& messageId);
     bool markRead(const std::string& messageId);
 
