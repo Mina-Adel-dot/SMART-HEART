@@ -43,7 +43,7 @@ See the [current engineering status and release gates](docs/implementation/CURRE
 
 ## Deployment state
 
-- Canonical same-origin app/API target: `https://smart-heart-api.smartheart.workers.dev`. The workers.dev subdomain is enabled; version 10 was deployed on 2026-12-26. Its binding metadata includes the ImageKit private key and the configured ImageKit endpoint, and bundle inspection found no R2 binding. Exact source parity and live HTTP/media/WebSocket acceptance are not yet established.
+- Canonical same-origin app/API target: `https://smart-heart-api.smartheart.workers.dev`. Worker version 12 was deployed on 2027-01-01. The merged main source after PR #128 has not been deployed. The Worker uses private ImageKit media storage; exact source parity and live HTTP/media/WebSocket acceptance are not yet established.
 - Vercel production static page is deployed and returns HTTP 200. Its API route currently returns 404 because no API/WebSocket proxy is configured; it is not the connected production app.
 - Cloudflare D1 migrations are present and owner login records exist. No device is registered yet.
 - R2 is not used by the current architecture. Cloudflare metadata confirms `IMAGEKIT_PRIVATE_KEY` exists as a Worker secret binding and `IMAGEKIT_URL_ENDPOINT` is set to the expected ImageKit endpoint; successful live upload and signed delivery still need testing.
