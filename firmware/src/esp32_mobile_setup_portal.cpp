@@ -130,18 +130,24 @@ bool Esp32MobileSetupPortal::begin() {
         return false;
     }
 
+    static const char* const kCaptivePaths[] = {
+        "/generate_204",
+        "/gen_204",
+        "/hotspot-detect.html",
+        "/connecttest.txt",
+        "/ncsi.txt",
+    };
+    const auto redirect = [this]() { redirectToPortal(); };
     webServer_.on("/", HTTP_GET, [this]() { sendPortalPage(); });
-    webServer_.on("/generate_204", HTTP_GET, [this]() { redirectToPortal(); });
-    webServer_.on("/gen_204", HTTP_GET, [this]() { redirectToPortal(); });
-    webServer_.on("/hotspot-detect.html", HTTP_GET, [this]() { redirectToPortal(); });
-    webServer_.on("/connecttest.txt", HTTP_GET, [this]() { redirectToPortal(); });
-    webServer_.on("/ncsi.txt", HTTP_GET, [this]() { redirectToPortal(); });
+    for (const char* path : kCaptivePaths) {
+        webServer_.on(path, HTTP_GET, redirect);
+    }
     webServer_.on("/api/status", HTTP_GET, [this]() {
         webServer_.sendHeader("Cache-Control", "no-store");
         webServer_.send(200, "application/json",
                         "{\"setupAvailable\":false,\"reason\":\"secure_storage_not_ready\"}");
     });
-    webServer_.onNotFound([this]() { redirectToPortal(); });
+    webServer_.onNotFound(redirect);
 
     if (!dnsServer_.start(53, "*", kPortalAddress)) {
         clearString(passphrase_);

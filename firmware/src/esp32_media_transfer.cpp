@@ -17,26 +17,6 @@ namespace platform {
 namespace {
 constexpr std::size_t kMaximumImageBytes = 10U * 1024U * 1024U;
 constexpr std::size_t kTransferChunkBytes = 2048U;
-
-bool validMediaId(const std::string& value) {
-    if (value.size() != 36) return false;
-    for (std::size_t i = 0; i < value.size(); ++i) {
-        const char c = value[i];
-        const bool dash = i == 8 || i == 13 || i == 18 || i == 23;
-        if (dash ? c != '-' : !((c >= '0' && c <= '9') ||
-            (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'))) return false;
-    }
-    return true;
-}
-
-bool validSha256(const std::string& value) {
-    if (value.size() != 64) return false;
-    for (char c : value) {
-        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') ||
-              (c >= 'A' && c <= 'F'))) return false;
-    }
-    return true;
-}
 }  // namespace
 
 MediaTransferStatus Esp32MediaTransfer::downloadAndDisplay(
@@ -49,8 +29,8 @@ MediaTransferStatus Esp32MediaTransfer::downloadAndDisplay(
     fs::FS& filesystem,
     Esp32CydDisplaySurface& display) {
     if (!config.isValid() || config.deviceId != deviceId ||
-        !core::isValidDeviceId(deviceId) || !validMediaId(mediaId) ||
-        !validSha256(expectedSha256) || expectedBytes < 4 ||
+        !core::isValidDeviceId(deviceId) || !core::isValidUuid(mediaId) ||
+        !core::isValidSha256(expectedSha256) || expectedBytes < 4 ||
         expectedBytes > kMaximumImageBytes ||
         downloadPath != "/api/devices/" + deviceId +
             "/media/" + mediaId + "/content") {
@@ -79,13 +59,18 @@ MediaTransferStatus Esp32MediaTransfer::downloadAndDisplay(
     http.setReuse(false);
     http.setFollowRedirects(HTTPC_DISABLE_FOLLOW_REDIRECTS);
 
-    const std::string url = "https://" + config.host + ":" +
-        std::to_string(config.port) + downloadPath;
+    std::string url = "https://";
+    url += config.host;
+    url.push_back(':');
+    core::appendUnsigned(url, config.port);
+    url += downloadPath;
     if (!http.begin(tls, url.c_str())) {
         return MediaTransferStatus::SecureTransportUnavailable;
     }
 
-    http.addHeader("Authorization", ("Bearer " + config.deviceToken).c_str());
+    std::string authHeader = "Bearer ";
+    authHeader += config.deviceToken;
+    http.addHeader("Authorization", authHeader.c_str());
     const char* responseHeaders[] = {"Content-Type"};
     http.collectHeaders(responseHeaders, 1);
     const int responseCode = http.GET();

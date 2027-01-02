@@ -18,6 +18,14 @@ bool isDigits(const std::string& value, std::size_t start, std::size_t count) {
     return true;
 }
 
+int parseDigits(const std::string& value, std::size_t start, std::size_t count) {
+    int parsed = 0;
+    for (std::size_t i = start; i < start + count; ++i) {
+        parsed = parsed * 10 + (value[i] - '0');
+    }
+    return parsed;
+}
+
 bool countUtf8CodePoints(const std::string& value, std::size_t& count) {
     count = 0;
     for (std::size_t i = 0; i < value.size();) {
@@ -67,6 +75,26 @@ bool isValidUuid(const std::string& value) {
     return true;
 }
 
+bool isValidSha256(const std::string& value) {
+    if (value.size() != 64) return false;
+    for (char c : value) {
+        if (!isHex(c)) return false;
+    }
+    return true;
+}
+
+void appendUnsigned(std::string& output, std::uint32_t value) {
+    char digits[10];
+    std::size_t count = 0;
+    do {
+        digits[count++] = static_cast<char>('0' + (value % 10U));
+        value /= 10U;
+    } while (value != 0U);
+    while (count > 0) {
+        output.push_back(digits[--count]);
+    }
+}
+
 bool isValidDeviceId(const std::string& value) {
     if (value.empty() || value.size() > 64) return false;
     for (char character : value) {
@@ -86,12 +114,12 @@ bool isValidIso8601Timestamp(const std::string& value) {
         !isDigits(value, 8, 2) || !isDigits(value, 11, 2) ||
         !isDigits(value, 14, 2) || !isDigits(value, 17, 2)) return false;
 
-    const int year = std::stoi(value.substr(0, 4));
-    const int month = std::stoi(value.substr(5, 2));
-    const int day = std::stoi(value.substr(8, 2));
-    const int hour = std::stoi(value.substr(11, 2));
-    const int minute = std::stoi(value.substr(14, 2));
-    const int second = std::stoi(value.substr(17, 2));
+    const int year = parseDigits(value, 0, 4);
+    const int month = parseDigits(value, 5, 2);
+    const int day = parseDigits(value, 8, 2);
+    const int hour = parseDigits(value, 11, 2);
+    const int minute = parseDigits(value, 14, 2);
+    const int second = parseDigits(value, 17, 2);
     if (month < 1 || month > 12 || hour > 23 || minute > 59 || second > 60) return false;
 
     const bool leapYear = (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
@@ -112,8 +140,8 @@ bool isValidIso8601Timestamp(const std::string& value) {
         (value[suffix] == '+' || value[suffix] == '-') &&
         isDigits(value, suffix + 1, 2) && value[suffix + 3] == ':' &&
         isDigits(value, suffix + 4, 2)) {
-        const int offsetHour = std::stoi(value.substr(suffix + 1, 2));
-        const int offsetMinute = std::stoi(value.substr(suffix + 4, 2));
+        const int offsetHour = parseDigits(value, suffix + 1, 2);
+        const int offsetMinute = parseDigits(value, suffix + 4, 2);
         return offsetHour <= 23 && offsetMinute <= 59;
     }
     return false;

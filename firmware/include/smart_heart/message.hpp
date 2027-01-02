@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <string>
 
 namespace smart_heart {
@@ -33,8 +34,10 @@ struct MessageValidationResult {
 
 MessageValidationResult validateMessage(const Message& message);
 bool isValidUuid(const std::string& value);
+bool isValidSha256(const std::string& value);
 bool isValidDeviceId(const std::string& value);
 bool isValidIso8601Timestamp(const std::string& value);
+void appendUnsigned(std::string& output, std::uint32_t value);
 
 }  // namespace core
 }  // namespace smart_heart
