@@ -16,12 +16,17 @@ const unsigned int kMaximumJsonDepth = 8;
 
 enum class JsonType { Object, Array, String, Number, Boolean, Null };
 
+const std::size_t kInvalidJsonNode = std::numeric_limits<std::size_t>::max();
+
 struct JsonNode {
     JsonType type = JsonType::Null;
     std::string key;
     std::string value;
     bool booleanValue = false;
-    std::vector<std::size_t> children;
+    std::size_t firstChild = kInvalidJsonNode;
+    std::size_t lastChild = kInvalidJsonNode;
+    std::size_t nextSibling = kInvalidJsonNode;
+    std::size_t childCount = 0;
 };
 
 class BoundedJsonParser {
@@ -188,7 +193,9 @@ private:
                 const std::size_t child = parseValue(childKey, depth + 1);
                 if (child == kInvalidNode) break;
                 if (first == '{') {
-                    for (std::size_t previous : nodes_[index].children) {
+                    for (std::size_t previous = nodes_[index].firstChild;
+                         previous != kInvalidJsonNode;
+                         previous = nodes_[previous].nextSibling) {
                         if (nodes_[previous].key == childKey) {
                             failed_ = true;
                             break;
@@ -196,7 +203,13 @@ private:
                     }
                 }
                 if (failed_) break;
-                nodes_[index].children.push_back(child);
+                if (nodes_[index].firstChild == kInvalidJsonNode) {
+                    nodes_[index].firstChild = child;
+                } else {
+                    nodes_[nodes_[index].lastChild].nextSibling = child;
+                }
+                nodes_[index].lastChild = child;
+                ++nodes_[index].childCount;
                 skipWhitespace();
                 if (consume(closing)) return index;
                 if (!consume(',')) {
@@ -263,7 +276,8 @@ private:
 const JsonNode* member(const std::vector<JsonNode>& nodes, std::size_t object,
                        const char* key) {
     if (object >= nodes.size() || nodes[object].type != JsonType::Object) return nullptr;
-    for (std::size_t child : nodes[object].children) {
+    for (std::size_t child = nodes[object].firstChild;
+         child != kInvalidJsonNode; child = nodes[child].nextSibling) {
         if (nodes[child].key == key) return &nodes[child];
     }
     return nullptr;
@@ -307,7 +321,7 @@ bool boolMember(const std::vector<JsonNode>& nodes, std::size_t object,
 bool hasExactMembers(const std::vector<JsonNode>& nodes, std::size_t object,
                      const char* const* keys, std::size_t count) {
     if (object >= nodes.size() || nodes[object].type != JsonType::Object ||
-        nodes[object].children.size() != count) return false;
+        nodes[object].childCount != count) return false;
     for (std::size_t i = 0; i < count; ++i) {
         if (member(nodes, object, keys[i]) == nullptr) return false;
     }
