@@ -2,6 +2,9 @@ name = "smart-heart-api"
 main = "src/index.ts"
 compatibility_date = "2026-12-08"
 
+# Required by `wrangler preview`; keeps branch preview configuration explicit.
+previews = {}
+
 [vars]
 IMAGEKIT_URL_ENDPOINT = "https://ik.imagekit.io/vem5vka8j"
 
