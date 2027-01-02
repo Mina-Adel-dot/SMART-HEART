@@ -4,21 +4,21 @@ A two-way connected desk companion combining a landscape touchscreen, ambient he
 
 ## Current engineering status — 2 January 2027
 
-**Release decision: NOT PRODUCTION-READY.** The main branch contains the lighting telemetry/private ImageKit media integration, protected credential-store adapter, gated Wi-Fi/SNTP/WebSocket startup, and touch-driven microSD photo gallery. CI passes for the current source; the active Worker is version 10 from 26 December 2026, and exact source parity plus live API/media acceptance remain unverified. The physical device has not been securely provisioned.
+**Release decision: NOT PRODUCTION-READY.** The main branch contains the lighting telemetry/private ImageKit media integration, protected credential-store adapter, fail-closed Wi-Fi/SNTP/WebSocket startup, touch-driven microSD photo gallery, and bounded owner-approved device-claim API. PRs #124–#128 are merged. The active Worker remains version 12 from 1 January 2027; the post-merge main source has not been deployed. Secure phone pairing is not integrated and the physical device has not been provisioned.
 
-See the [current engineering status and release gates](docs/implementation/CURRENT-STATUS-2027-01-02.md).
+See the [current engineering status and release gates](docs/implementation/CURRENT-STATUS-2027-01-02.md) and the [CYD ESP32-2432S024R hardware baseline](docs/hardware/CYD-ESP32-2432S024R-BASELINE.md).
 
 **Latest live cloud checkpoint — 1 January 2027:** [Read the verified Cloudflare/GitHub state and remaining acceptance gates](docs/implementation/LIVE-CLOUD-CHECKPOINT-2027-01-01.md). This checkpoint records read-only account metadata and explicitly separates CI success from live end-to-end acceptance.
 
 | Subsystem | Source status | Verified boundary / remaining work |
 |---|---|---|
-| Cloud Worker/API | Implemented source | Owner/device authorization, messages, reactions, Time Capsules, versioned configuration, DeviceRoom WebSockets, private ImageKit photo upload, durable media queue/status, and lighting telemetry exist in source. The active Worker is version 10 from 26 December 2026; its bundle contains private ImageKit upload markers and no R2 binding, but exact source parity and live acceptance remain unverified. |
-| Owner dashboard | Implemented source; Vercel static build deployed | Device management, owner message composer/history, reactions, Time Capsules, Memory Timeline search/filters, lighting/configuration, Device Health, private photo upload/gallery/preview. The Vercel static deployment returns HTTP 200 for the page but its API route currently returns 404; use the Cloudflare Worker same-origin app after its deployment is updated. |
+| Cloud Worker/API | Implemented source | Owner/device authorization, messages, reactions, Time Capsules, versioned configuration, DeviceRoom WebSockets, private ImageKit photo upload, durable media queue/status, and lighting telemetry exist in source. The active Worker is version 12 from 1 January 2027. The merged main source after PR #128 has not been deployed; exact source parity and live acceptance remain unverified. |
+| Owner dashboard | Implemented source; Vercel static build deployed | Device management, owner message composer/history, reactions, Time Capsules, Memory Timeline search/filters, lighting/configuration, Device Health, private photo upload/gallery/preview. The Vercel static deployment returns HTTP 200 for the page but its API route currently returns 404; use the Cloudflare Worker same-origin app. |
 | Firmware message/quick-action core | Implemented source; native tests pass | Bounded protocol parsing, message persistence/ACK, and durable quick-action outbox exist. End-to-end operation requires secure provisioning and a live device session. |
 | Firmware networking | **PARTIAL — protected startup gate integrated** | Wi-Fi station startup runs only after the encrypted-NVS store reports `ProtectedReady` and a valid connection config is loaded. Arduino Wi-Fi persistence is disabled; SNTP starts; CA-pinned WebSocket startup waits for trusted UTC. The current default board build remains fail-closed because secure NVS prerequisites and authenticated provisioning are not yet present. |
 | Firmware media/gallery | **SOURCE IMPLEMENTED; PHYSICAL ACCEPTANCE PENDING** | The conditional media handler performs bounded HTTPS transfer, SHA-256 verification, SD storage and display. The More → Photo Gallery screen lists up to 64 saved JPEGs and supports previous/next touch navigation; touching a full-screen photo returns to the gallery. Cloud delivery/ACK and on-board display/SD acceptance remain unverified. |
 | Lighting synchronization | **SOURCE IMPLEMENTED; LIVE ACCEPTANCE PENDING** | Firmware reports RGB PWM command values to the Worker; the Worker validates/persists the report and the dashboard displays it separately from desired settings. These values are not optical feedback. |
-| Production D1 | Migrations applied | Direct SQL confirms migrations `0001`–`0006`, one owner account, and one owner credential. There are currently zero active devices and zero media records. |
+| Production D1 | Migrations applied | Production D1 has migrations `0001`–`0006` only; source migrations `0007` and `0008` are not applied remotely. Last verified counts: one owner account, one owner credential, zero devices, and zero media records. |
 | Media object storage | Private ImageKit integration in source | New uploads are sent server-side to ImageKit as private files; D1 stores the ImageKit file path and media integrity metadata. Owner/device reads use short-lived signed URLs. No R2 binding or bucket is required. |
 | Display/touch/RGB/SD | Hardware baseline known; release acceptance pending | CYD board, ILI9341, XPT2046, active-low RGB, and SDHC slot were previously bench-observed. The gallery and new network path still need physical tests. |
 | Privacy PIN/Secret Messages | Incomplete | A privacy preview preference is not a PIN verifier, encryption, or secure secret-message storage. |
@@ -32,15 +32,18 @@ See the [current engineering status and release gates](docs/implementation/CURRE
 - [PR #120](https://github.com/Mina-Adel-dot/SMART-HEART/pull/120) merged: firmware size optimization without changing the partition layout.
 - [PR #121](https://github.com/Mina-Adel-dot/SMART-HEART/pull/121) merged: subtle incoming-message lighting cue after durable persistence, with replay deduplication and quiet-hours/config handling.
 - [PR #122](https://github.com/Mina-Adel-dot/SMART-HEART/pull/122) merged: media WebSocket replay/ACK coverage and owner-dashboard reconnect/reconciliation cleanup.
-- Latest verified main commit: `651ab2b64850d43657ab701bdc6aa5260cb23dc1`. PR #122 verification passed 6 test files / 58 tests, typecheck, Node syntax checks, and 7 protocol schema validations.
-- Latest verified ESP32 image is 1,309,134 bytes against a 1,310,720-byte OTA slot (1,586 bytes headroom). Do not add firmware features until flash headroom is recovered.
+- PR #124–#126 merged: engineering status, secure-provisioning gap analysis, and first-time provisioning fail-closed gate.
+- PR #127 merged: owner dashboard pairing entry point disabled until the phone portal and protected claim client are integrated.
+- PR #128 merged: device-claim request bodies are bounded to 1 KiB and malformed/oversized bodies are rejected.
+- Latest verified main commit: `7d23af36990357f6d9047cb5850bf40774ba529c`. PR #128 verification passed Cloud Worker typecheck, 6 test files / 60 tests, dashboard/mock syntax checks, and Wrangler deployment dry-run.
+- Latest verified ESP32 image is 1,309,502 bytes against a 1,310,720-byte OTA slot (1,218 bytes headroom). Do not add firmware features until flash headroom is recovered.
 - Earlier lighting telemetry source also passed Cloud Worker Validation. No firmware upload was performed by CI.
 
 **CI success is compile/test evidence only.** It does not prove secure provisioning, cloud deployment of the latest Worker, or physical-device behavior.
 
 ## Deployment state
 
-- Canonical same-origin app/API target: `https://smart-heart-api.smartheart.workers.dev`. The workers.dev subdomain is enabled; version 10 was deployed on 2026-12-26. Its binding metadata includes the ImageKit private key and the configured ImageKit endpoint, and bundle inspection found no R2 binding. Exact source parity and live HTTP/media/WebSocket acceptance are not yet established.
+- Canonical same-origin app/API target: `https://smart-heart-api.smartheart.workers.dev`. Worker version 12 was deployed on 2027-01-01. The merged main source after PR #128 has not been deployed. The Worker uses private ImageKit media storage; exact source parity and live HTTP/media/WebSocket acceptance are not yet established.
 - Vercel production static page is deployed and returns HTTP 200. Its API route currently returns 404 because no API/WebSocket proxy is configured; it is not the connected production app.
 - Cloudflare D1 migrations are present and owner login records exist. No device is registered yet.
 - R2 is not used by the current architecture. Cloudflare metadata confirms `IMAGEKIT_PRIVATE_KEY` exists as a Worker secret binding and `IMAGEKIT_URL_ENDPOINT` is set to the expected ImageKit endpoint; successful live upload and signed delivery still need testing.
@@ -49,7 +52,7 @@ See the [current engineering status and release gates](docs/implementation/CURRE
 
 The current hardware baseline is the **ESP32-2432S024R HW-950 CYD**, ESP32-D0WD-V3 rev 3.1, 4 MB flash, no PSRAM, ILI9341 display controller, and XPT2046 resistive touch. The integrated microSD slot was previously tested using SPI CS=GPIO5, MOSI=GPIO23, MISO=GPIO19, SCK=GPIO18 and identified as SDHC. Onboard RGB channels were observed active-low on GPIO4/16/17; LDR input is GPIO34.
 
-The uploaded Revision 1.0 project spec describes an earlier ESP32 DevKit V1 / ST7789 / potentiometer concept. It is historical reference and must not override the current CYD hardware baseline. The board-specific specification/BOM/pinout revision remains an open engineering task.
+The uploaded Revision 1.0 project spec describes an earlier ESP32 DevKit V1 / ST7789 / potentiometer concept. It is historical reference and must not override the current CYD hardware baseline. The board-specific evidence and acceptance boundary is documented in [CYD-ESP32-2432S024R-BASELINE.md](docs/hardware/CYD-ESP32-2432S024R-BASELINE.md).
 
 ## Product capabilities and implementation boundaries
 

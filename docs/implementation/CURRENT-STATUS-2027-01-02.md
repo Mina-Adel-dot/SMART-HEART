@@ -2,61 +2,76 @@
 
 **Checkpoint:** 2027-01-02  
 **Repository:** `Mina-Adel-dot/SMART-HEART`  
-**Main commit verified:** `651ab2b64850d43657ab701bdc6aa5260cb23dc1`  
-**Release decision:** NOT PRODUCTION-READY. This checkpoint distinguishes merged source, CI evidence, cloud deployment, and physical acceptance.
+**Main commit verified:** `7d23af36990357f6d9047cb5850bf40774ba529c`  
+**Release decision:** NOT PRODUCTION-READY. This checkpoint separates merged source, automated validation, production deployment, and physical acceptance.
 
-## GitHub delivery since the previous checkpoint
+## GitHub delivery and validation
 
-- **PR #120** — OTA firmware size optimization; merged as `7f0f5d508aa6b1d1ed7c79af0ea3f9df62fe2c67`. The partition layout was not changed.
-- **PR #121** — subtle incoming-message lighting cue; merged as `93a850524517fad7aa68ec19e67c0547fb5102c7`. The cue occurs only after durable persistence, is deduplicated against replay, and respects quiet-hours/configuration. Physical RGB acceptance remains pending.
-- **PR #122** — media WebSocket replay/ACK tests and owner-dashboard synchronization cleanup; merged as `651ab2b64850d43657ab701bdc6aa5260cb23dc1`.
-- PR #122 verification reported passing: Worker typecheck, 6 test files / 58 tests, Node syntax checks, and protocol schema validation (7 schemas).
-- Post-merge CI for the lighting-cue source passed Cloud Worker Validation, Firmware Core Validation, Firmware Native Core Tests, and ESP32 PlatformIO Build. CI does not prove physical behavior.
-- No open pull requests were found in the repository at this checkpoint.
+- **PR #120** — firmware OTA-size optimization; merged. No partition change.
+- **PR #121** — subtle incoming-message lighting cue; merged. It triggers after durable persistence, suppresses duplicate/replay cues, and respects lighting policy. Physical RGB/quiet-hours acceptance remains open.
+- **PR #122** — media WebSocket replay/ACK coverage and owner-dashboard reconnect synchronization; merged.
+- **PRs #124–#126** — current engineering status, secure-provisioning gap analysis, and fail-closed first-time provisioning gate; all merged. PR #126 ensures only `NotProvisioned` may enter first-time setup. Integrity, unsupported schema, I/O failure, and invalid protected records remain recovery-required.
+- **PR #127** — dashboard device-pairing entry point disabled until the local phone portal and protected claim client are integrated; merged.
+- **PR #128** — device-claim request JSON is read through a bounded 1 KiB stream reader, with oversized-stream cancellation, malformed length/UTF-8 rejection, and regression coverage; merged.
+- PR #128 final validation: Cloud Worker typecheck, 6 test files / 60 tests, dashboard/mock syntax checks, and Wrangler deployment dry-run passed. Production deployment was skipped.
+- The latest main push workflow lookup returned Cloud Worker Validation success. Firmware CI evidence for the latest firmware merge is recorded in the PR #126 checkpoint comment: Firmware Core Validation, Firmware Native Core Tests, and ESP32 PlatformIO Build passed.
+- No open pull requests were found at this checkpoint; release-tracking Issue #82 remains open.
 
-## Firmware constraints
+## Firmware size and runtime constraints
 
 - OTA application slot: **1,310,720 bytes**.
-- Latest verified firmware image: **1,309,134 bytes**, leaving **1,586 bytes** of headroom.
+- Latest verified ESP32 image: **1,309,502 bytes**.
+- Remaining headroom: **1,218 bytes** (approximately 0.09% of the slot).
 - Reported RAM use: **59,272 / 327,680 bytes (18.1%)**.
-- No partition change or firmware flash is included in this checkpoint. Avoid adding firmware features until meaningful flash headroom is recovered.
-- Existing fail-closed secure startup remains in force. Do not bypass protected storage, trusted-time, or certificate validation gates.
+- Do not add firmware features or change compiler/linker flags without a measured CI build against the exact main commit. Do not change partitions to hide the size constraint.
+- Secure startup remains fail-closed. Wi-Fi and authenticated WebSocket startup require a valid protected credential record and trusted UTC; do not bypass storage, TLS CA/hostname, or time checks.
 
-## Current board baseline
+## Current physical board baseline
 
-The target board remains ESP32-2432S024R HW-950 (ESP32-D0WD-V3 rev 3.1), 4 MB flash, no PSRAM, ILI9341 display, XPT2046 resistive touch, onboard active-low RGB on GPIO4/16/17, LDR on GPIO34, and integrated SDHC slot previously observed on SPI CS=GPIO5, MOSI=GPIO23, MISO=GPIO19, SCK=GPIO18.
+The target is ESP32-2432S024R HW-950 (ESP32-D0WD-V3 rev 3.1), 4 MB flash, no PSRAM, ILI9341 TFT, XPT2046 resistive touch, onboard active-low RGB on GPIO4/16/17, LDR on GPIO34, and integrated SDHC slot observed on SPI CS=GPIO5, MOSI=GPIO23, MISO=GPIO19, SCK=GPIO18. The 16 GB Hikvision C1 card was previously detected as SDHC. Physical acceptance of the complete runtime, shared SPI behavior, gallery, and lighting cue remains open.
 
-The supplied Revision 1.0 Master Engineering Specification describes an earlier ESP32 DevKit V1 / ST7789 / rotary-potentiometer / 12-RGB-LED concept. It is historical reference, not a valid wiring, PCB, or BOM authority for the current CYD board. The specification, BOM, pinout, and mechanical drawings still need a deliberate board-specific revision.
+The uploaded Revision 1.0 Master Engineering Specification describes an earlier ESP32 DevKit V1 / ST7789 / rotary-potentiometer / 12-RGB-LED concept. It is historical reference only, not valid wiring, PCB, BOM, power, or enclosure authority for the current CYD build. See `docs/hardware/CYD-ESP32-2432S024R-BASELINE.md` for the board-specific evidence boundary.
+
+## Secure provisioning status
+
+- The phone SoftAP remains a temporary placeholder. It serves a static information page and `/api/status` returns `setupAvailable:false`; it does not accept Wi-Fi credentials.
+- The hardware-independent claim state machine, bounded provisioning frame codec, protected-store coordinator, and encrypted-NVS adapter are building blocks only. No concrete phone HTTP adapter or authenticated HTTPS `IAuthenticatedDeviceClaimClient` is connected.
+- The owner-approved claim API and dashboard approval workflow exist in source, but dashboard pairing is intentionally hidden until firmware integration is real.
+- The current PlatformIO configuration contains only generic `esp32dev`; it does not enable NVS encryption or provide the required `nvs_keys` partition. The encrypted-NVS adapter therefore refuses `ProtectedReady` on the current default build.
+- CRC32 and readback detect corruption; they are not cryptographic authentication.
+- Do not perform Flash Encryption, Secure Boot, eFuse, partition, or credential-storage activation until the exact board root-of-trust design and recoverability plan are reviewed and explicitly approved.
 
 ## Cloud and deployment boundary
 
 - Canonical app/API target: `https://smart-heart-api.smartheart.workers.dev`.
-- The 2027-01-02 Cloudflare architecture checkpoint reports that the currently deployed Worker deployment was created on 2027-01-01, while the 2027-01-02 merged `main` source had not yet been deployed.
-- The Worker has the expected Assets, D1, Durable Object, and workers.dev connections. The current source uses private ImageKit media storage; no R2 binding is required.
-- Vercel static page returns HTTP 200, but `/api/v1/auth/me` returns 404. It is not the connected API deployment; keep Cloudflare same-origin as canonical until a proxy/WebSocket route is validated.
-- Production D1 has migrations `0001`–`0006`, one owner account and one owner credential, and zero active devices / zero media records at the last verified read.
+- The latest read-only Cloudflare checkpoint reports production Worker `smart-heart-api` remains at Version 12, created 2027-01-01. No post-merge production deployment has been performed.
+- Production D1 `smart-heart-db` has migrations `0001`–`0006` only. Source migrations `0007_device_setup_claims.sql` and `0008_owner_approved_device_claims.sql` are not applied remotely.
+- Last verified production counts: one owner account, one owner credential, zero registered devices, and zero media records.
+- The Worker uses private ImageKit media storage; no R2 binding is part of the current architecture.
+- Vercel's static page is not the connected API deployment; its `/api/v1/auth/me` route previously returned 404. Keep Cloudflare same-origin as canonical until a proxy and WebSocket path are validated.
 - Do not claim live media upload, signed preview, device download, or current-source deployment until those exact live acceptance checks pass.
 
 ## Remaining release gates
 
-1. Complete a separate secure PlatformIO environment, NVS key partition, authenticated provisioning/reset/recovery flow, and an approved board-specific recovery plan.
-2. Review and approve the storage/root-of-trust design for ESP32-D0WD-V3 rev 3.1 before any irreversible flash-security/eFuse operation.
-3. Verify current Worker secret/variable configuration and deploy merged `main` only after explicit release approval; then test login, owner/device authorization, WebSocket, private ImageKit upload, signed preview, and device-authorized download.
-4. Register the first device and complete secure physical provisioning without writing long-lived credentials to ordinary NVS.
-5. Complete physical acceptance for display, touch, RGB notification cue, LDR, SD/gallery, photo checksum/storage, power behavior, SPI coexistence, and SD recovery after interrupted writes.
-6. Complete end-to-end owner↔device message, quick-action, configuration, lighting telemetry, media replay/ACK, and gallery tests.
-7. Implement Privacy PIN/Secret Messages with a threat model; a preview preference is not encryption.
-8. Implement signed OTA authorization, manifest/image verification, rollback, anti-rollback, and recovery.
-9. Resolve or retire the Vercel static mirror API 404.
-10. Only after all gates pass, obtain explicit owner approval for final firmware flash and production release.
+1. Recover meaningful firmware flash headroom with measured, behavior-preserving optimization; keep the OTA partition unchanged.
+2. Implement the bounded, challenge-bound phone portal and concrete authenticated HTTPS claim client, with tests for replay, expiry, rate limits, owner rejection, malformed responses, TLS failures, and secret clearing.
+3. Prepare a separate secure PlatformIO profile and partition/recovery design, but do not flash or activate irreversible security features until explicitly approved.
+4. Review the cloud claim contract against the concrete device flow; apply D1 migrations and deploy Worker source only after separate explicit release approval.
+5. Complete first-device owner approval and secure physical provisioning without long-lived credentials in ordinary NVS.
+6. Complete physical display, touch, RGB, LDR, SD/gallery, SPI coexistence, photo integrity, power, and interrupted-write recovery acceptance.
+7. Complete end-to-end owner↔device messages, quick actions, configuration, lighting telemetry, media replay/ACK, and gallery acceptance.
+8. Implement Privacy PIN/Secret Messages with a documented threat model; a preview preference is not encryption.
+9. Implement signed OTA authorization, manifest/image verification, rollback, anti-rollback, and recovery.
+10. Resolve or retire the Vercel static mirror API 404.
+11. Only after all gates pass, obtain explicit owner approval for final firmware flash and production release.
 
 ## Safety and release constraints
 
-- No firmware flashing, partition changes, SD formatting, eFuse/Secure Boot/Flash Encryption operations, D1 migrations, production secret changes, or production deployment are performed by this documentation update.
-- CI is compile/test evidence only, not physical acceptance.
-- Existing photos must be preserved; do not format or overwrite the SD archive.
+- This documentation checkpoint performs no firmware flash, partition change, SD format, eFuse/Secure Boot/Flash Encryption operation, D1 migration, production secret change, or production deployment.
+- CI is source/build/test evidence only; it is not physical acceptance.
+- Preserve existing photos. Never format or overwrite the SD archive as a troubleshooting shortcut.
 - Keep private media private and use short-lived signed reads.
-- Do not weaken fail-closed security gates to make the demo appear connected.
+- Never weaken fail-closed behavior to make setup appear functional.
 
 ## Completion standard
 
